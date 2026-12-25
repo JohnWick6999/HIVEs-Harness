@@ -435,7 +435,7 @@ open build/HiveHarness.app</code></pre>
           <p><code>web_extract</code> 接受公网 <code>http</code>/<code>https</code> URL 与可选 <code>max_chars</code>（500–20,000，默认 8,000）；<code>online_search</code> 接受 query 与 1–10 条结果（默认 5）。本机/私网 URL 拒绝。HIVE 只使用官方固定 HTTPS 端点；自定义 <code>online_endpoint</code> 值会被<strong>忽略</strong>，不能作为覆写，Beta 也没有自托管端点路径。返回内容是提供商抽取的文本，不返回原始 HTML、cookie 或浏览器截图；不保证 JS 站点、付费墙或登录内容。</p>
           <figure>
             <a href="../../assets/screenshots/09-tools.png" aria-label="打开工具设置截图查看大图"><img src="../../assets/screenshots/09-tools.png" alt="工具设置：六个本地开关与默认关闭的在线增强卡片，含 Jina Reader 和 Tavily 选项" width="1500" height="1083" loading="lazy" decoding="async"></a>
-            <figcaption><span class="fig-label">图 08</span>设置 → 工具：六个本地工具（默认开）与在线增强卡片（默认关），含提供商选择、Key 输入与外发提示。该截图早于最终的分槽 Key 文案；QA 参考截图。</figcaption>
+            <figcaption><span class="fig-label">图 08</span>设置 → 工具：六个本地工具（默认开）与在线增强卡片（默认关），含提供商选择、Key 输入与外发提示。QA 参考截图（英文 Beta 1 构建；按 provider 分槽 Key）。</figcaption>
           </figure>
           <div class="callout warn"><p class="callout-label">警告 · 验证状态与无自动回退</p><p>Beta QA 中，live Jina 请求在 QA 网络约 35 秒后超时；Tavily 未使用真实 Key 验证。协议、鉴权、SSRF 拒绝、按 provider 分槽 Key 与 taint 接线由单测和 mock 覆盖；在线链路<strong>未在真实付费服务上端到端验证成功</strong>。失败会明确报错，不会静默改用另一家或内置搜索；未实现自动 provider 回退，也未接 SearXNG、Brave、Exa、Firecrawl。没有在线工具单项开关（只有总开关与 provider 选择）、连接测试、额度或成本跟踪。</p></div>
           <p>调研、提供商对比与后续方案见 <a href="../../../docs/TOOLS_RESEARCH.md">TOOLS_RESEARCH.md</a>。应急方案始终是关闭在线增强，改用本地工具或获批的内置联网工具。</p>
@@ -492,7 +492,7 @@ open build/HiveHarness.app</code></pre>
           </ul>
           <figure>
             <a href="../../assets/screenshots/11-appearance.png" aria-label="打开外观设置截图查看大图"><img src="../../assets/screenshots/11-appearance.png" alt="外观设置：主题、玻璃强度、实时预览、侧栏宽度与 Token 用量栏开关" width="1500" height="1083" loading="lazy" decoding="async"></a>
-            <figcaption><span class="fig-label">图 09</span>语言控件加入前的 QA 外观页；主题、玻璃、预览、侧栏宽度与 Token 栏控件相同。QA 参考截图。</figcaption>
+            <figcaption><span class="fig-label">图 09</span>英文 Beta 1 构建的设置 → 外观：语言切换、主题、玻璃强度、实时预览、侧栏宽度与 Token 栏控件。QA 参考截图。</figcaption>
           </figure>
           <div class="callout warn"><p class="callout-label">警告 · 验证覆盖</p><p>QA 只系统验证了深色跟随系统外观与默认窗口尺寸；浅色主题、不同窗口尺寸/字体缩放及 VoiceOver 未系统测试。若出现布局或对比度问题，请在脱敏报告中附 macOS 版本与窗口尺寸。</p></div>
           <p>下一步：<a href="#agent">Agent</a>，或回到<a href="#settings">设置</a>查看全部页面。</p>
