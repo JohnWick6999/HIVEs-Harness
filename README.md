@@ -29,6 +29,7 @@
 | 🩺 诊断 / LSP（N7b） | SourceKit-LSP 真实诊断、`diagnostics` 工具、写后自动诊断回填 AgentLoop、diagnostic 台账事件 | ✅ |
 | 🌐 受控浏览器（N8a） | Chrome headless + CDP;双开关+域名 allowlist;逐动作强制审批;Fetch 拦截全部请求;隔离 profile/禁下载;DOM 摘要+截图 | ✅ |
 | 🖱️ 浏览器交互（N8b） | `browser_interact` click/type/press/wait/scroll 多步;步骤校验;输入文本审批脱敏;真实 httpbin 表单提交 | ✅ |
+| 🖥️ CLI / Headless / IDE 桥（N9） | `hive run --json/--jsonl`;`hive serve` loopback HTTP(health/run/stream);chat 只读 / sandbox 受控 + token;复用 AgentLoop/台账 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -282,6 +283,15 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🖥️ CLI / Headless / IDE 桥（N9）
+
+- `swift build` → `.build/debug/hive`
+- `hive run --workspace . --message "…" [--mode chat|sandbox] [--json|--jsonl]`：单轮 headless；默认 sandbox 受控工作区；`--mode chat` 只读；`--mode full` 明确拒绝（无 UI 审批）
+- `hive serve`：仅 127.0.0.1；`GET /health`、`POST /v1/run`、`POST /v1/run/stream`（NDJSON：chunk/tool/plan/context/fallback/limit/finished/outcome/error）
+- `serve` 默认 chat 只读（可无 token）；`--mode sandbox` 必须 `--token`/`HIVE_SERVE_TOKEN`（≥16 字符，Bearer 鉴权）；非交互审批一律拒绝
+- 复用 AgentLoop / SQLite 运行台账(`run_id`)/项目规则/repo map/诊断/checkpoints/hooks；`--json` 最终 outcome，`--jsonl` 实时事件流
+- 文档：[HEADLESS.md](docs/HEADLESS.md)；测试 5 个 + CLI 手工 smoke（本地回退，无真实模型调用）
 
 ## 🌐 受控浏览器（N8a）
 
@@ -708,7 +718,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 352 tests in 70 suites passed
+# 357 tests in 71 suites passed
 ```
 
 ## 🔄 与旧版的关系

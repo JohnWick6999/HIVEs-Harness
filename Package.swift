@@ -26,6 +26,10 @@ let package = Package(
             name: "HiveHarnessEval",
             targets: ["HiveHarnessEval"]
         ),
+        .executable(
+            name: "hive",
+            targets: ["HiveHarnessCLI"]
+        ),
     ],
     dependencies: [
         // 刻意保持零外部依赖:系统 SQLite3 + Foundation 已覆盖全部需求。
@@ -63,6 +67,13 @@ let package = Package(
         ),
         .executableTarget(
             name: "HiveHarnessEval",
+            dependencies: ["HiveHarnessCore"],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ],
+        ),
+        .executableTarget(
+            name: "HiveHarnessCLI",
             dependencies: ["HiveHarnessCore"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
