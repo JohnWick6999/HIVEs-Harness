@@ -184,6 +184,7 @@ Agent 内置 `http_get`(受审批保护的 HTTP GET):
 
 - 自动捕获的长期记忆先进入「待复核」,不会立刻参与检索/注入模型上下文
 - 设置 → 记忆 顶部显示待复核条目:可选择「采纳」或「忽略」
+- 检索为 FTS5 trigram 词法命中 + 字符向量余弦 + 置信度微加权的混合排序;FTS 索引随增删改自动同步
 - 采纳后变为 active,并提升置信度;忽略会删除该条
 - 同 persona/kind 的规范化正文自动去重;手动添加相同内容可将 pending 提升为 active
 - `search_memory` / 上下文注入只读取 active 记忆
@@ -561,7 +562,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 267 tests in 53 suites passed
+# 268 tests in 53 suites passed
 ```
 
 ## 🔄 与旧版的关系

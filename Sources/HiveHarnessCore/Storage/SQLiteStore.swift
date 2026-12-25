@@ -155,6 +155,28 @@ public final class SQLiteStore: @unchecked Sendable {
         for (name, definition) in additions where !memoryNames.contains(name) {
             try execLocked("ALTER TABLE memories ADD COLUMN \(name) \(definition)")
         }
+        try migrateMemoryFTSLocked()
+    }
+
+    /// FTS5 trigram 索引与触发器;旧库启动时回填。失败时检索回退字符向量。
+    private func migrateMemoryFTSLocked() throws {
+        try execLocked("""
+        CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(content, tokenize='trigram');
+        CREATE TRIGGER IF NOT EXISTS memories_fts_ai AFTER INSERT ON memories BEGIN
+            INSERT INTO memories_fts(rowid, content) VALUES (new.id, new.content);
+        END;
+        CREATE TRIGGER IF NOT EXISTS memories_fts_ad AFTER DELETE ON memories BEGIN
+            DELETE FROM memories_fts WHERE rowid = old.id;
+        END;
+        CREATE TRIGGER IF NOT EXISTS memories_fts_au AFTER UPDATE OF content ON memories BEGIN
+            DELETE FROM memories_fts WHERE rowid = old.id;
+            INSERT INTO memories_fts(rowid, content) VALUES (new.id, new.content);
+        END;
+        """)
+        _ = try executeLocked(
+            "INSERT INTO memories_fts(rowid, content) SELECT id, content FROM memories WHERE id NOT IN (SELECT rowid FROM memories_fts)",
+            []
+        )
     }
 
     // MARK: - 底层执行
@@ -511,11 +533,23 @@ public final class SQLiteStore: @unchecked Sendable {
         return sqlite3_changes(db) > 0
     }
 
-    /// 余弦相似度检索(原版 search_memories)
+    /// 混合检索:FTS5 trigram 词法命中 + 字符向量余弦 + 置信度微加权。
+    /// 只读取 active;pending/已忽略不参与。FTS 不可用或短查询时自动回退向量。
     public func searchMemories(query: String, persona: String? = nil, topK: Int = 5) throws -> [MemoryItem] {
-        let queryVector = TextEmbedding.hashVector(query)
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let queryVector = TextEmbedding.hashVector(trimmedQuery)
         lock.lock()
         defer { lock.unlock() }
+        var ftsIDs = Set<Int64>()
+        if trimmedQuery.count >= 3 {
+            let phrase = "\"" + trimmedQuery.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+            if let ftsRows = try? queryLocked(
+                "SELECT rowid FROM memories_fts WHERE memories_fts MATCH ?",
+                [.text(phrase)]
+            ) {
+                ftsIDs = Set(ftsRows.map { intValue($0["rowid"] ?? 0) })
+            }
+        }
         var sql = "SELECT id, persona, kind, content, metadata, embedding, created_at, source_thread, source_kind, confidence, use_count, last_used_at, status FROM memories WHERE status = 'active'"
         var values: [SQLiteValue] = []
         if let persona {
@@ -525,11 +559,16 @@ public final class SQLiteStore: @unchecked Sendable {
         let rows = try queryLocked(sql, values)
         let scored = rows.compactMap { row -> MemoryItem? in
             let content = textValue(row["content"] ?? "")
-            // 共享字符过滤:无任何重叠字符视为不相关(哈希向量碰撞噪声大,不能只靠余弦阈值)
-            guard TextEmbedding.hasSharedCharacters(query, content) else { return nil }
+            let id = intValue(row["id"] ?? 0)
+            let lexicalMatch = ftsIDs.contains(id)
+            // 共享字符过滤:无 FTS 命中且无任何重叠字符视为不相关。
+            guard lexicalMatch || TextEmbedding.hasSharedCharacters(trimmedQuery, content) else { return nil }
             let raw = textValue(row["embedding"] ?? "")
-            guard let stored = decodeJSONArray(raw) else { return nil }
-            let score = TextEmbedding.cosine(queryVector, stored)
+            let stored = decodeJSONArray(raw) ?? []
+            let cosine = stored.isEmpty ? 0 : TextEmbedding.cosine(queryVector, stored)
+            let confidence = (row["confidence"] as? Double) ?? 0.6
+            // 词法命中权重 + 置信度微加权;分数用于排序,不代表概率。
+            let score = cosine + (lexicalMatch ? 0.35 : 0) + max(0, confidence - 0.5) * 0.1
             return MemoryItem(
                 id: intValue(row["id"] ?? 0),
                 persona: textValue(row["persona"] ?? ""),
@@ -540,7 +579,7 @@ public final class SQLiteStore: @unchecked Sendable {
                 createdAt: textValue(row["created_at"] ?? ""),
                 sourceThread: textValue(row["source_thread"] ?? "").isEmpty ? nil : textValue(row["source_thread"] ?? ""),
                 sourceKind: textValue(row["source_kind"] ?? "manual"),
-                confidence: (row["confidence"] as? Double) ?? 0.6,
+                confidence: confidence,
                 useCount: Int(intValue(row["use_count"] ?? 0)),
                 lastUsedAt: textValue(row["last_used_at"] ?? "").isEmpty ? nil : textValue(row["last_used_at"] ?? ""),
                 status: MemoryStatus(rawValue: textValue(row["status"] ?? "active")) ?? .active
