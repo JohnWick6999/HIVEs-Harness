@@ -15,7 +15,8 @@
 | 预测任务面板迭代 3a：成功回合自动轮次滚动、完成/取消项归档、失败不滚动 | ✅ | `c39919a` |
 | 预测任务面板迭代 3b：上下移动排序、优先级菜单、显式「保留我的/采用最新」冲突选择 | ✅ | `f8999d4` |
 | 预测任务面板迭代 3c：批量完成/取消、rev 来源标识、非流式/Gateway 共用计划滚动 | ✅ | `3ad7287` |
-| P0-1a 运行恢复：失败轮次用户/部分输出持久化、running→interrupted、恢复全文 checkpoint | ✅ | 本轮 |
+| P0-1a 运行恢复：失败轮次用户/部分输出持久化、running→interrupted、恢复全文 checkpoint | ✅ | `8af0fd2` |
+| P0-1b 工具轨迹：tool calls/results/reasoning 进入持久历史；运行事件逐条落盘 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -34,8 +35,9 @@
 - ✅ 启动时 running 运行记录 → interrupted，补错误事件
 - ✅ 原始 checkpoint 不再 `suffix(40)` 硬截断；请求预算由 ContextManager 控制
 - ✅ 失败运行 `replyPreview` 保留部分输出
-- ⏳ 工具调用/结果/reasoning 写入模型可见历史（跨轮可检索）
-- ⏳ 运行中每个事件/每个工具块持久化（当前崩溃仅能确认 running→interrupted，部分文本在崩溃时可能未落盘）
+- ✅ 工具调用/结果/reasoning 写入持久 transcript，并进入下一轮模型请求（跨轮可见）
+- ✅ 运行事件逐条回调落盘（工具/步骤间隙崩溃也能保留已完成事件）
+- ⏳ 进程被强杀时的流式部分文本（当前失败/取消可恢复，SIGKILL 时只保留已落盘运行事件）
 - ⏳ 全文归档检索 UI / 按需引用
 
 **验收**

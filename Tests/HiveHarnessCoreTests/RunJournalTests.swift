@@ -66,6 +66,24 @@ struct RunJournalTests {
         #expect(saved?.first?.content.plainText == "你好")
     }
 
+    @Test("RunRecorder 逐事件回调用于运行中落盘")
+    func recorderEventCallback() {
+        final class SeenTitles: @unchecked Sendable {
+            private let lock = NSLock()
+            private var values: [String] = []
+            func append(_ value: String) { lock.withLock { values.append(value) } }
+            var snapshot: [String] { lock.withLock { values } }
+        }
+        let seen = SeenTitles()
+        let recorder = RunRecorder(threadID: "t", persona: "p")
+        recorder.onEvent = { event in seen.append(event.title) }
+        recorder.add(.started, title: "开始")
+        recorder.add(.model, title: "模型")
+        recorder.add(.tool, title: "list_dir")
+        #expect(seen.snapshot == ["开始", "模型", "list_dir"])
+        #expect(recorder.snapshot(status: .running, model: "").finishedAt == nil)
+    }
+
     @Test("问答事件配对:已回答/未回答")
     func questionAnswerPairing() {
         let answered = RunRecord(

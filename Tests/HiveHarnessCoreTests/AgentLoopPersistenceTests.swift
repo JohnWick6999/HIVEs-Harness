@@ -16,11 +16,32 @@ struct AgentLoopPersistenceTests {
         _ = try await fixture.loop.invoke(message: "把你好写进文件")
 
         let saved = try fixture.store.loadMessages(threadID: "persona:assistant", persona: "assistant")
-        #expect(saved?.count == 2)
+        // user + assistant(tool_calls) + tool(result) + final assistant
+        #expect(saved?.count == 4)
+        #expect(saved?.map(\.role) == [.user, .assistant, .tool, .assistant])
+        #expect(saved?[1].toolCalls?.first?.name == "write_file")
+        #expect(saved?[2].toolCallID == saved?[1].toolCalls?.first?.id)
+        #expect(saved?[2].toolName == "write_file")
         let assistant = saved?.last
         #expect(assistant?.role == .assistant)
         #expect(assistant?.fileAttachments.count == 1)
         #expect(assistant?.fileAttachments.first?.path.hasSuffix("out.txt") == true)
+    }
+
+    @Test("工具轨迹进入下一轮模型请求")
+    func toolTranscriptReachesNextTurn() async throws {
+        let args = #"{"path":"note.txt","content":"轨迹"}"#
+        let fixture = try makeAgentFixture(responses: [
+            LLMResponse(content: "", toolCalls: [ToolCall(name: "write_file", arguments: args)]),
+            LLMResponse(content: "已写入"),
+            LLMResponse(content: "继续完成"),
+        ])
+        _ = try await fixture.loop.invoke(message: "写入文件")
+        _ = try await fixture.loop.invoke(message: "继续处理")
+
+        let request = try #require(fixture.mock.capturedMessages().last)
+        #expect(request.contains { $0.role == .assistant && $0.toolCalls?.first?.name == "write_file" })
+        #expect(request.contains { $0.role == .tool && $0.toolCallID == request.first(where: { $0.role == .assistant && $0.toolCalls != nil })?.toolCalls?.first?.id })
     }
 
     @Test("请求携带完整历史,由上下文管理器控制预算")

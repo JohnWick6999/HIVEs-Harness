@@ -569,13 +569,19 @@ public actor AgentLoop {
         recorder.add(.started, title: "开始", detail: session.userText)
         // 运行中先落盘 running 记录;应用崩溃/被杀时启动恢复可标记 interrupted。
         try? store.saveRun(recorder.snapshot(status: .running, model: ""))
+        let transcript = TurnTranscriptBuffer()
+        let runStore = store
+        recorder.onEvent = { [weak recorder] _ in
+            guard let recorder else { return }
+            try? runStore.saveRun(recorder.snapshot(status: .running, model: ""))
+        }
         let promptTokens = TokenEstimator.estimate(session.userText)
 
         do {
             switch makeRunMode(session: session) {
             case .fallback(let reply):
                 recorder.add(.finished, title: "本地回退", detail: reply)
-                persist(session, reply: reply, traces: [])
+                persist(session, reply: reply, traces: [], transcript: transcript.value)
                 finishPlanAfterSuccess(session)
                 try? store.saveRun(recorder.snapshot(
                     status: .completed,
@@ -601,9 +607,10 @@ public actor AgentLoop {
                     registry: registry,
                     specs: specs,
                     yield: nil,
-                    recorder: recorder
+                    recorder: recorder,
+                    transcript: transcript
                 )
-                persist(session, reply: reply, traces: traces)
+                persist(session, reply: reply, traces: traces, transcript: transcript.value)
                 finishPlanAfterSuccess(session)
                 recorder.add(
                     .finished,
@@ -635,7 +642,7 @@ public actor AgentLoop {
             }
         } catch {
             recorder.add(.error, title: "失败", detail: error.localizedDescription, ok: false)
-            persistFailure(session, partialReply: nil)
+            persistFailure(session, partialReply: nil, transcript: transcript.value)
             try? store.saveRun(recorder.snapshot(status: .failed, model: ""))
             throw error
         }
@@ -689,6 +696,12 @@ public actor AgentLoop {
         let recorder = RunRecorder(threadID: session.threadID, persona: session.persona)
         recorder.add(.started, title: "开始", detail: session.userText)
         try? store.saveRun(recorder.snapshot(status: .running, model: ""))
+        let transcript = TurnTranscriptBuffer()
+        let runStore = store
+        recorder.onEvent = { [weak recorder] _ in
+            guard let recorder else { return }
+            try? runStore.saveRun(recorder.snapshot(status: .running, model: ""))
+        }
         let promptTokens = TokenEstimator.estimate(session.userText)
         let streamBuffer = StreamTextBuffer()
         let capture: @Sendable (AgentStreamEvent) -> Void = { event in
@@ -703,7 +716,7 @@ public actor AgentLoop {
             switch makeRunMode(session: session) {
             case .fallback(let reply):
                 yield(.fallback(reply))
-                persist(session, reply: reply, traces: [])
+                persist(session, reply: reply, traces: [], transcript: transcript.value)
                 finishPlanAfterSuccess(session)
                 endRun(session)
                 recorder.add(.finished, title: "本地回退", detail: reply)
@@ -732,9 +745,10 @@ public actor AgentLoop {
                     registry: registry,
                     specs: specs,
                     yield: capture,
-                    recorder: recorder
+                    recorder: recorder,
+                    transcript: transcript
                 )
-                persist(session, reply: reply, traces: traces)
+                persist(session, reply: reply, traces: traces, transcript: transcript.value)
                 finishPlanAfterSuccess(session)
                 endRun(session)
                 recorder.add(
@@ -769,7 +783,7 @@ public actor AgentLoop {
         } catch {
             recorder.add(.error, title: "失败", detail: error.localizedDescription, ok: false)
             let partial = streamBuffer.value
-            persistFailure(session, partialReply: partial)
+            persistFailure(session, partialReply: partial, transcript: transcript.value)
             try? store.saveRun(recorder.snapshot(status: .failed, model: "", replyPreview: partial))
             throw error
         }
@@ -784,7 +798,8 @@ public actor AgentLoop {
         registry: ToolRegistry,
         specs: [ToolSpec],
         yield: (@Sendable (AgentStreamEvent) -> Void)?,
-        recorder: RunRecorder
+        recorder: RunRecorder,
+        transcript: TurnTranscriptBuffer
     ) async throws -> (
         reply: String,
         traces: [ToolTrace],
@@ -917,15 +932,16 @@ public actor AgentLoop {
                 )
             }
 
-            // 回填 assistant 工具调用消息
-            messages.append(
-                ChatMessage(
-                    role: .assistant,
-                    content: .text(text),
-                    toolCalls: toolCalls,
-                    reasoningContent: reasoningContent
-                )
+            // 回填 assistant 工具调用消息;同时加入持久 transcript,
+            // 下一轮模型可看到自己调用过什么以及工具返回。
+            let assistantToolMessage = ChatMessage(
+                role: .assistant,
+                content: .text(text),
+                toolCalls: toolCalls,
+                reasoningContent: reasoningContent
             )
+            messages.append(assistantToolMessage)
+            transcript.append(assistantToolMessage)
 
             // 逐个执行工具
             for call in toolCalls {
@@ -937,6 +953,7 @@ public actor AgentLoop {
                 traces.append(trace)
                 yield?(.toolCalled(trace))
                 messages.append(toolMessage)
+                transcript.append(toolMessage)
 
                 // todowrite 或用户编辑可能改写计划,实时推给 UI;用户编辑还要注入下一轮。
                 syncExternalPlanIfNeeded()
@@ -1223,8 +1240,14 @@ public actor AgentLoop {
     // MARK: - 落盘
 
     /// 保存历史(含工具产出附件)、聊天记录与自动记忆。
-    private func persist(_ session: Session, reply: String, traces: [ToolTrace]) {
+    private func persist(
+        _ session: Session,
+        reply: String,
+        traces: [ToolTrace],
+        transcript: [ChatMessage] = []
+    ) {
         var history = session.history
+        history.append(contentsOf: transcript)
         let attachments = traces.flatMap(\.files).map { FileAttachment(path: $0) }
         history.append(
             ChatMessage(
@@ -1255,8 +1278,13 @@ public actor AgentLoop {
 
     /// 失败/取消/异常时仍保存本轮用户消息与可恢复的 assistant 部分输出。
     /// 若 App 被杀,则 running 运行记录由启动恢复标记 interrupted;用户消息至少已落盘。
-    private func persistFailure(_ session: Session, partialReply: String?) {
+    private func persistFailure(
+        _ session: Session,
+        partialReply: String?,
+        transcript: [ChatMessage] = []
+    ) {
         var history = session.history
+        history.append(contentsOf: transcript)
         let partial = partialReply?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !partial.isEmpty {
             history.append(ChatMessage(role: .assistant, content: .text(partial)))

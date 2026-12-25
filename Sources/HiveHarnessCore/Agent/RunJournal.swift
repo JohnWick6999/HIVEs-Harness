@@ -170,6 +170,8 @@ public final class RunRecorder: @unchecked Sendable {
 
     private let lock = NSLock()
     private var events: [RunEvent] = []
+    /// 每追加一个事件后回调,用于把 running 运行记录实时落盘(工具/步骤间隙可恢复)。
+    public var onEvent: (@Sendable (RunEvent) -> Void)?
 
     public init(id: String = UUID().uuidString, threadID: String, persona: String) {
         self.id = id
@@ -186,19 +188,21 @@ public final class RunRecorder: @unchecked Sendable {
         ok: Bool? = nil,
         metadata: [String: String] = [:]
     ) -> RunEvent {
-        lock.withLock {
-            let event = RunEvent(
-                seq: events.count + 1,
-                kind: kind,
-                title: title,
-                detail: String(detail.prefix(4_000)),
-                durationMs: durationMs,
-                ok: ok,
-                metadata: metadata
-            )
-            events.append(event)
-            return event
-        }
+        lock.lock()
+        let event = RunEvent(
+            seq: events.count + 1,
+            kind: kind,
+            title: title,
+            detail: String(detail.prefix(4_000)),
+            durationMs: durationMs,
+            ok: ok,
+            metadata: metadata
+        )
+        events.append(event)
+        let callback = onEvent
+        lock.unlock()
+        callback?(event)
+        return event
     }
 
     public func snapshot(
@@ -239,5 +243,22 @@ public final class StreamTextBuffer: @unchecked Sendable {
 
     public var value: String {
         lock.withLock { text }
+    }
+}
+
+
+/// 收集本轮新增的工具调用/工具结果消息,成功后并入 checkpoint 供后续轮次回看。
+public final class TurnTranscriptBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var messages: [ChatMessage] = []
+
+    public init() {}
+
+    public func append(_ message: ChatMessage) {
+        lock.withLock { messages.append(message) }
+    }
+
+    public var value: [ChatMessage] {
+        lock.withLock { messages }
     }
 }

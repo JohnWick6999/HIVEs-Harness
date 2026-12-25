@@ -99,9 +99,10 @@ struct AgentLoopTests {
         let content = try String(contentsOf: fixture.workspace.appendingPathComponent("note.txt"), encoding: .utf8)
         #expect(content == "你好")
 
-        // 检查点保存(用户 + 助手 2 条)
+        // 检查点保存(user + assistant(tool_calls) + tool + 最终 assistant)
         let saved = try fixture.store.loadMessages(threadID: "persona:assistant", persona: "assistant")
-        #expect(saved?.count == 2)
+        #expect(saved?.count == 4)
+        #expect(saved?.map(\.role) == [.user, .assistant, .tool, .assistant])
 
         // 聊天记录落库
         #expect(try fixture.store.listChatRecords().count == 2)
