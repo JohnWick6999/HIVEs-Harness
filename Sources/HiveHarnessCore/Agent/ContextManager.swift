@@ -161,7 +161,8 @@ public struct ContextManager: Sendable {
         threadID: String,
         persona: String,
         model: String,
-        client: any LLMClient
+        client: any LLMClient,
+        memoryReceipts: [MemoryReceipt] = []
     ) async throws -> (messages: [ChatMessage], state: SessionContextState) {
         let systemMessages = messages.filter { $0.role == .system }
         let body = messages.filter { $0.role != .system }
@@ -258,7 +259,8 @@ public struct ContextManager: Sendable {
             contextLimit: limit,
             budget: budget,
             compacted: state.hasCompaction,
-            coveredCount: state.coveredCount
+            coveredCount: state.coveredCount,
+            memoryReceipts: memoryReceipts
         )
         try? store.saveContextState(state, threadID: threadID, persona: persona)
 

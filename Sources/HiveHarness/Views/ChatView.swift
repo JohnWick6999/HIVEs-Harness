@@ -424,6 +424,14 @@ struct ChatView: View {
         return .accentColor
     }
 
+    private func memorySourceLabel(_ kind: String) -> String {
+        switch kind {
+        case "auto": return "自动捕获"
+        case "tool": return "工具写入"
+        default: return "手动添加"
+        }
+    }
+
     private var contextPopover: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("上下文用量")
@@ -522,6 +530,27 @@ struct ChatView: View {
                     }
                 }
                 .frame(maxHeight: 220)
+                if let receipts = bill.memoryReceipts, !receipts.isEmpty {
+                    Text("记忆注入来源")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ForEach(receipts) { receipt in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(receipt.contentPreview)
+                                .font(.caption2)
+                                .lineLimit(2)
+                            HStack(spacing: 6) {
+                                Text(memorySourceLabel(receipt.sourceKind))
+                                Text("置信 \(Int(receipt.confidence * 100))%")
+                                if let score = receipt.score {
+                                    Text(String(format: "分 %.2f", score))
+                                }
+                            }
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                        }
+                    }
+                }
                 Text("最近一次请求的模型可见上下文账单;本地估算,用于解释模型为何看到这些内容。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)

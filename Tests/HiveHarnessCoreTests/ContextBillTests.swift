@@ -74,6 +74,46 @@ struct ContextBillTests {
         #expect(persisted.bill == bill)
     }
 
+    @Test("记忆注入收据随 Context Bill 持久化")
+    func memoryReceiptsPersisted() async throws {
+        let store = try makeBillStore()
+        let manager = ContextManager(store: store, contextWindow: 32_768, maxOutputTokens: 4_096)
+        let memory = MemoryItem(
+            id: 42,
+            persona: "p",
+            kind: "long_term",
+            content: "用户喜欢冰美式咖啡",
+            metadata: nil,
+            score: 0.82,
+            createdAt: "2026-12-26T00:00:00Z",
+            sourceThread: "thread-1",
+            sourceKind: "auto",
+            confidence: 0.8
+        )
+        let receipt = MemoryReceipt(memory: memory)
+        let result = try await manager.prepare(
+            messages: [
+                ChatMessage.text(.system, "系统提示"),
+                ChatMessage.text(.system, "[长期记忆]\n- 用户喜欢冰美式咖啡"),
+                ChatMessage.text(.user, "我喝什么?"),
+            ],
+            tools: [],
+            threadID: "bill-receipts",
+            persona: "p",
+            model: "mock",
+            client: MockLLMClient(responses: []),
+            memoryReceipts: [receipt]
+        )
+        let bill = try #require(result.state.bill)
+        let receipts = try #require(bill.memoryReceipts)
+        #expect(receipts == [receipt])
+        #expect(receipts.first?.memoryID == 42)
+        #expect(receipts.first?.contentPreview == "用户喜欢冰美式咖啡")
+        #expect(receipts.first?.sourceKind == "auto")
+        let persisted = try store.loadContextState(threadID: "bill-receipts", persona: "p")
+        #expect(persisted.bill?.memoryReceipts == [receipt])
+    }
+
     @Test("压缩后 Context Bill 包含摘要分项")
     func billIncludesSummary() async throws {
         let store = try makeBillStore()

@@ -871,7 +871,8 @@ public actor AgentLoop {
                 threadID: session.threadID,
                 persona: session.persona,
                 model: activeModel,
-                client: primary.client
+                client: primary.client,
+                memoryReceipts: session.memories.map { MemoryReceipt(memory: $0) }
             )
             if prepared.state != lastContext {
                 lastContext = prepared.state

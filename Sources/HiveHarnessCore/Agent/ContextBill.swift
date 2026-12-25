@@ -26,6 +26,45 @@ public struct ContextBillSection: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
+/// 一条实际注入到本轮请求的长期记忆来源收据。
+public struct MemoryReceipt: Codable, Sendable, Equatable, Identifiable {
+    public var memoryID: Int64
+    public var contentPreview: String
+    public var confidence: Double
+    public var score: Double?
+    public var sourceKind: String
+    public var sourceThread: String?
+
+    public var id: Int64 { memoryID }
+
+    public init(
+        memoryID: Int64,
+        contentPreview: String,
+        confidence: Double,
+        score: Double? = nil,
+        sourceKind: String = "manual",
+        sourceThread: String? = nil
+    ) {
+        self.memoryID = memoryID
+        self.contentPreview = contentPreview
+        self.confidence = confidence
+        self.score = score
+        self.sourceKind = sourceKind
+        self.sourceThread = sourceThread
+    }
+
+    public init(memory: MemoryItem) {
+        self.init(
+            memoryID: memory.id,
+            contentPreview: String(memory.content.prefix(160)),
+            confidence: memory.confidence,
+            score: memory.score,
+            sourceKind: memory.sourceKind,
+            sourceThread: memory.sourceThread
+        )
+    }
+}
+
 /// 最近一次请求的 Context Bill:模型实际可见的各来源与 token 估算。
 /// 不是计费账单;用于回答“这个模型为什么会知道/看到这些内容”。
 public struct ContextBill: Codable, Sendable, Equatable {
@@ -37,6 +76,8 @@ public struct ContextBill: Codable, Sendable, Equatable {
     public var coveredCount: Int
     public var messageCount: Int
     public var sections: [ContextBillSection]
+    /// 本轮实际注入的长期记忆收据;旧账单可为 nil。
+    public var memoryReceipts: [MemoryReceipt]?
 
     public init(
         model: String,
@@ -46,7 +87,8 @@ public struct ContextBill: Codable, Sendable, Equatable {
         compacted: Bool,
         coveredCount: Int,
         messageCount: Int,
-        sections: [ContextBillSection]
+        sections: [ContextBillSection],
+        memoryReceipts: [MemoryReceipt]? = nil
     ) {
         self.model = model
         self.totalTokens = totalTokens
@@ -56,6 +98,7 @@ public struct ContextBill: Codable, Sendable, Equatable {
         self.coveredCount = coveredCount
         self.messageCount = messageCount
         self.sections = sections
+        self.memoryReceipts = memoryReceipts
     }
 
     /// 由模型可见请求视图生成账单。system 文本中的动态区块按 DSH/HIVE 标记切分。
@@ -67,7 +110,8 @@ public struct ContextBill: Codable, Sendable, Equatable {
         contextLimit: Int,
         budget: Int,
         compacted: Bool,
-        coveredCount: Int
+        coveredCount: Int,
+        memoryReceipts: [MemoryReceipt] = []
     ) -> ContextBill {
         let systemMessages = view.filter { $0.role == .system }
         let systemText = systemMessages.map(\.content.plainText).joined(separator: "\n")
@@ -200,7 +244,8 @@ public struct ContextBill: Codable, Sendable, Equatable {
             compacted: compacted,
             coveredCount: coveredCount,
             messageCount: view.count,
-            sections: sections
+            sections: sections,
+            memoryReceipts: memoryReceipts.isEmpty ? nil : memoryReceipts
         )
     }
 
