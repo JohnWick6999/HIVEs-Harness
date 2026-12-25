@@ -575,6 +575,12 @@ final class AppState {
         }
     }
 
+    /// 手动刷新任务面板(例如 revision 冲突后)。
+    func reloadTaskPlan() {
+        taskPlan = (try? store.loadTaskPlan(threadID: currentThreadID, persona: selectedPersona)) ?? .empty
+        if errorMessage?.contains("任务面板") == true { errorMessage = nil }
+    }
+
     /// 添加任务。round:1=本轮,2=下一轮,3=再下一轮。
     func addTaskPlanItem(content: String, round: Int = 1, priority: TaskPriority = .medium) {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)

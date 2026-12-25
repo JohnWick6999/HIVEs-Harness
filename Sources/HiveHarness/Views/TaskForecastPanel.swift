@@ -29,6 +29,22 @@ struct TaskForecastPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             header
+            if let error = state.errorMessage, error.contains("任务面板") {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                    Text(error)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Button("刷新") { state.reloadTaskPlan() }
+                        .buttonStyle(.plain)
+                        .font(.caption2)
+                }
+                .padding(.vertical, 3)
+            }
             if expanded {
                 if state.taskPlan.items.isEmpty {
                     Text("还没有预测任务。添加本轮或接下来几轮要完成的任务,agent 执行时会读取。")

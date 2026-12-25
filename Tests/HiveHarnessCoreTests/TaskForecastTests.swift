@@ -94,6 +94,38 @@ struct TaskForecastTests {
         #expect(newAgent.origin == .agent)
     }
 
+    @Test("运行前用户预建计划进入首轮动态上下文")
+    func preRunSeedReachesFirstRequest() async throws {
+        let store = try makeForecastStore()
+        let ws = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hiveharness-seed-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: ws, withIntermediateDirectories: true)
+        let seed = TaskItem(content: "用户预先计划", status: .pending, priority: .high, round: 2, origin: .user)
+        try store.saveTaskPlan(
+            TaskPlan(items: [seed], running: false, runID: "", revision: 1, lastEditedBy: .user),
+            threadID: "t-seed",
+            persona: "assistant"
+        )
+        let mock = MockLLMClient(responses: [LLMResponse(content: "收到")])
+        let loop = AgentLoop(
+            store: store,
+            config: .default,
+            keychain: KeychainStore(service: "com.hiveharness.test.\(UUID().uuidString)"),
+            workspace: ws,
+            clientOverride: mock
+        )
+        _ = try await loop.invoke(message: "按计划继续", threadID: "t-seed")
+        let request = try #require(mock.capturedMessages().first)
+        #expect(request.contains {
+            $0.role == .system
+                && $0.content.plainText.contains("用户预先计划")
+                && $0.content.plainText.contains("round=2")
+        })
+        let stored = try store.loadTaskPlan(threadID: "t-seed", persona: "assistant")
+        #expect(stored.items.count == 1)
+        #expect(stored.running == false)
+    }
+
     @Test("AgentLoop: 用户在工具执行中编辑计划, 下一模型步骤收到最新计划")
     func midRunUserEditReachesNextRound() async throws {
         let store = try makeForecastStore()
