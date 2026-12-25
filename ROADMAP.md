@@ -39,7 +39,8 @@
 | N7b 诊断/LSP：SourceKit-LSP stdio 诊断、`diagnostics` 工具、写后自动诊断回填、`diagnostic` 事件 | ✅ | `6174b1d` |
 | N8a 受控浏览器：Chrome headless+CDP、域名 allowlist、逐动作强制审批、Fetch 全拦截、隔离 profile、禁下载、DOM 摘要+截图 | ✅ | `31b7fb1` |
 | N8b 浏览器交互：`browser_interact` click/type/press/wait/scroll、步骤校验、审批输入脱敏、真实表单提交 | ✅ | `f0ebfbf` |
-| N9 CLI/Headless/IDE 桥：`hive run` JSON/JSONL、`hive serve` HTTP+NDJSON、chat 只读/sandbox+token、复用 AgentLoop/台账 | ✅ | 本轮 |
+| N9 CLI/Headless/IDE 桥：`hive run` JSON/JSONL、`hive serve` HTTP+NDJSON、chat 只读/sandbox+token、复用 AgentLoop/台账 | ✅ | `a617c88` |
+| N10a 成本 Governor：价格表+JSONL 账本+周期报表、运行前预算门禁、运行中 pause、设置→成本面板 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -186,7 +187,8 @@
 - **N8a ✅ 受控浏览器只读打开**：Chrome headless + CDP（Fetch 全拦截/公网校验/初始 host pin/隔离 profile/禁下载）；双开关+域名 allowlist；`browser_open` 逐动作强制审批 + taint；DOM 摘要+PNG 截图；文档 [docs/BROWSER.md](docs/BROWSER.md)
 - **N8b ✅ 浏览器交互**：`browser_interact` 单次调用内多步 click/type/press/wait/scroll（声明式、最多 12 步）；审批/结果脱敏输入文本；真实 httpbin 表单提交验收；文档 [docs/BROWSER.md](docs/BROWSER.md)（跨调用持久会话/隔离下载/Mac CUA 仍未实现，后续评估）
 - **N9 ✅ CLI / Headless / IDE 桥**：`hive run`（`--json`/`--jsonl`、sandbox 默认、chat 只读、full 拒绝、`--approval prompt` TTY）；`hive serve`（loopback HTTP `/health` `/v1/run` `/v1/run/stream` NDJSON；chat 只读可无 token / sandbox 强制 Bearer token；非交互审批拒绝）；复用 AgentLoop/运行台账/checkpoints/hooks；文档 [docs/HEADLESS.md](docs/HEADLESS.md)
-- **N10 Eval 2.0 + 成本 Governor**：真实模型重跑/A-B、pass^k、LLM judge、失败→回归；价格表、运行前预算、超限暂停/切换、成本报表；OTel/trace 导出与 CI 门禁
+- **N10a ✅ 成本 Governor**：内置示例价格表+`cost.prices` 覆盖、JSONL 账本、daily/monthly/total 报表；运行前预算门禁；运行中达到预算暂停(不执行待执行工具,`budget-paused`)；设置→成本面板；文档 [docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)（自动切换模型/OTel/CI 门禁待补）
+- **N10b ⏳ Eval 2.0**：真实模型重跑/A-B、pass^k、LLM judge、失败→回归 case；EvalLab 2.0 报告与 CI 门禁
 - **N11 产物台账 + Handoff + 供应链安全**：产物版本/hash/来源/保留期；HIVE Capsule 与 DSH Handoff 互通；插件/技能权限清单、哈希/签名、隔离/回滚（保持只执行声明式插件）
 - **N12 worktree 并行 Agent 团队**（M2/M3 交界）：2–4 个编码 agent 独立 worktree；共享预测任务面板为任务板；预算/并发/暂停恢复；合并审查与冲突解决
 
@@ -234,10 +236,10 @@ N12 worktree 并行 Agent 团队 → 远程/团队/多模态(可选，不强制�
 
 ## 当前验收基线（第 16 轮）
 
-- HIVE:`Build complete`;`357 tests in 71 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- HIVE:`Build complete`;`363 tests in 72 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
 - N1 工作区命令沙箱:`HIVE_SANDBOX_LIVE=1 ./scripts/test.sh --filter WorkspaceCommandLiveTests` → 默认策略下临时 Swift 包 `swift test` 通过(约 7.3s,网络 denied,executed 1 test);Seatbelt 越界写/敏感读/联网拒绝与审批/台账测试通过
 - 本地模型 live smoke:`HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests` → flint 经 AgentLoop 回复「本地接入成功。」(约 14s, engine=tool-loop)
 - Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
 - DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
-- 最近提交:`6174b1d`(N7b) → `31b7fb1`(N8a) → `f0ebfbf`(N8b) → 本轮(N9 CLI/Headless/IDE 桥)
-- **M1 完成；M2 已交付 N6、N7、N8、N9**;下一步:N10 Eval 2.0 + 成本 Governor → N11 产物台账/Handoff/供应链安全 → N12 worktree 并行 Agent 团队（Mac CUA 作后续独立项）
+- 最近提交:`31b7fb1`(N8a) → `f0ebfbf`(N8b) → `a617c88`(N9) → 本轮(N10a 成本 Governor)
+- **M1 完成；M2 已交付 N6–N9、N10a**;下一步:N10b Eval 2.0 → N11 产物台账/Handoff/供应链安全 → N12 worktree 并行 Agent 团队（Mac CUA 作后续独立项）

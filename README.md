@@ -30,6 +30,7 @@
 | 🌐 受控浏览器（N8a） | Chrome headless + CDP;双开关+域名 allowlist;逐动作强制审批;Fetch 拦截全部请求;隔离 profile/禁下载;DOM 摘要+截图 | ✅ |
 | 🖱️ 浏览器交互（N8b） | `browser_interact` click/type/press/wait/scroll 多步;步骤校验;输入文本审批脱敏;真实 httpbin 表单提交 | ✅ |
 | 🖥️ CLI / Headless / IDE 桥（N9） | `hive run --json/--jsonl`;`hive serve` loopback HTTP(health/run/stream);chat 只读 / sandbox 受控 + token;复用 AgentLoop/台账 | ✅ |
+| 💰 成本 Governor（N10a） | 价格表+JSONL 账本+每日/月/累计报表;运行前预算门禁;运行中达到预算暂停;设置→成本面板 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -283,6 +284,17 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 💰 成本 Governor（N10a）
+
+- 设置 → **成本**：启用记账/预算保护、周期(daily/monthly/total)、预算 USD、报表(周期花费/预算进度/按模型/最近记录)
+- 价格表：内置示例估算 + `config.json` `cost.prices` 按模型子串覆盖；未知模型 $0 标记未定价；ollama/local-fallback $0
+- 账本：`~/Library/Application Support/HiveHarness/costs/ledger.jsonl`(JSONL)；CLI `--data-dir` 用其下 `costs/`
+- 预算门禁在 AgentLoop 内：运行前已用尽 → 拒绝且不调用模型；运行中达到预算 → 暂停后续模型调用、**不执行本轮待执行工具**，返回 `budget-paused`；不自动切换模型
+- 运行事件新增 `cost`(成本预算/模型成本/成本预算暂停)；成功后写 CostRecord(`run_id/model/tokens/cost_usd/priced`)
+- 默认关闭预算保护；关闭时不记账、不限制
+- 详细定价/周期/限制：[docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)
+- ⏳ N10b Eval 2.0(真实重跑/A-B/pass^k/LLM judge/失败→回归)待续
 
 ## 🖥️ CLI / Headless / IDE 桥（N9）
 
@@ -718,7 +730,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 357 tests in 71 suites passed
+# 363 tests in 72 suites passed
 ```
 
 ## 🔄 与旧版的关系

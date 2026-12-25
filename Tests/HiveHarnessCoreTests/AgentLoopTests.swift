@@ -58,7 +58,8 @@ func makeAgentFixture(
     approvalHandler: ApprovalHandler? = nil,
     checkpointStore: WorkspaceCheckpointStore? = nil,
     toolsOverride: [any Tool]? = nil,
-    diagnosticsService: DiagnosticsService? = nil
+    diagnosticsService: DiagnosticsService? = nil,
+    costLedgerDirectory: URL? = nil
 ) throws -> (loop: AgentLoop, store: SQLiteStore, workspace: URL, mock: MockLLMClient) {
     let ws = FileManager.default.temporaryDirectory
         .appendingPathComponent("hiveharness-agent-\(UUID().uuidString)")
@@ -81,7 +82,8 @@ func makeAgentFixture(
         approvalHandler: approvalHandler,
         workspaceCheckpointStore: checkpointStore,
         skillCatalog: skillCatalog,
-        diagnosticsService: diagnosticsService
+        diagnosticsService: diagnosticsService,
+        costLedgerDirectory: costLedgerDirectory
     )
     return (loop, store, ws, mock)
 }

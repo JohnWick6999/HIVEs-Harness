@@ -49,6 +49,43 @@ public enum ReasoningEffort: String, Codable, Sendable, CaseIterable, Identifiab
 
 /// 应用配置,字段对齐原版 `config/settings.yaml`。
 /// 敏感字段(API Key)不在此结构内,统一走 `KeychainStore`。
+/// N10: 成本预算/价格表设置(默认不启用预算保护;启用后由 AgentLoop 记账并暂停超限运行)。
+public struct CostSettings: Codable, Sendable, Equatable {
+    public var enabled: Bool
+    /// 周期预算 USD;0 表示不设上限(仍可记账)。
+    public var budgetUSD: Double
+    /// daily / monthly / total
+    public var period: String
+    /// 按模型 id 子串覆盖内置示例价格;key 小写化后匹配。
+    public var prices: [String: ModelPrice]
+
+    public init(
+        enabled: Bool = false,
+        budgetUSD: Double = 0,
+        period: String = "daily",
+        prices: [String: ModelPrice] = [:]
+    ) {
+        self.enabled = enabled
+        self.budgetUSD = budgetUSD
+        self.period = period
+        self.prices = prices
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled
+        case budgetUSD = "budget_usd"
+        case period, prices
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        budgetUSD = try c.decodeIfPresent(Double.self, forKey: .budgetUSD) ?? 0
+        period = try c.decodeIfPresent(String.self, forKey: .period) ?? "daily"
+        prices = try c.decodeIfPresent([String: ModelPrice].self, forKey: .prices) ?? [:]
+    }
+}
+
 public struct AppConfig: Codable, Sendable, Equatable {
     public struct LLM: Codable, Sendable, Equatable {
         /// 供应商标识:openai_compatible / ollama / openai
@@ -212,6 +249,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var defaultModelGroup: String
     /// 本地 OpenAI 兼容网关
     public var gateway: Gateway
+    /// N10: 成本预算/账本设置
+    public var cost: CostSettings
 
     public static let `default` = AppConfig()
 
@@ -222,7 +261,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         models: [String: ModelConfig] = [:],
         modelGroups: [String: ModelGroup] = [:],
         defaultModelGroup: String = "default",
-        gateway: Gateway = .init()
+        gateway: Gateway = .init(),
+        cost: CostSettings = .init()
     ) {
         self.llm = llm
         self.agent = agent
@@ -231,10 +271,11 @@ public struct AppConfig: Codable, Sendable, Equatable {
         self.modelGroups = modelGroups
         self.defaultModelGroup = defaultModelGroup
         self.gateway = gateway
+        self.cost = cost
     }
 
     private enum CodingKeys: String, CodingKey {
-        case llm, agent, providers, models, modelGroups, defaultModelGroup, gateway
+        case llm, agent, providers, models, modelGroups, defaultModelGroup, gateway, cost
     }
 
     /// 兼容旧配置:新增字段缺失时使用默认值,避免整份配置解码失败。
@@ -247,6 +288,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         modelGroups = try container.decodeIfPresent([String: ModelGroup].self, forKey: .modelGroups) ?? [:]
         defaultModelGroup = try container.decodeIfPresent(String.self, forKey: .defaultModelGroup) ?? "default"
         gateway = try container.decodeIfPresent(Gateway.self, forKey: .gateway) ?? Gateway()
+        cost = try container.decodeIfPresent(CostSettings.self, forKey: .cost) ?? CostSettings()
     }
 
     /// 把旧版单模型配置迁移成 provider/model/group,并补齐缺失的默认值。

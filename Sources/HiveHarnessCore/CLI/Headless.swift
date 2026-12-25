@@ -37,12 +37,18 @@ public struct HeadlessRunOutcome: Sendable {
     public let threadID: String
     public let mode: HeadlessMode
     public let runID: String?
+    /// 按当前价格表估算的成本(即使 cost.enabled 关闭也计算,供调用方展示)。
+    public let costUSD: Double?
 
-    public init(result: AgentResult, threadID: String, mode: HeadlessMode, runID: String? = nil) {
+    public init(
+        result: AgentResult, threadID: String, mode: HeadlessMode,
+        runID: String? = nil, costUSD: Double? = nil
+    ) {
         self.result = result
         self.threadID = threadID
         self.mode = mode
         self.runID = runID
+        self.costUSD = costUSD
     }
 }
 
@@ -92,6 +98,7 @@ public enum HeadlessJSON {
             "trace": result.trace.map(trace),
         ]
         if let runID = outcome.runID { object["run_id"] = runID }
+        if let cost = outcome.costUSD { object["cost_usd"] = cost }
         return object
     }
 
@@ -213,7 +220,8 @@ public struct HeadlessRunner: Sendable {
             clarificationMode: .off,
             allowedToolNames: mode == .chat ? WorkMode.gatewayReadOnlyTools : nil,
             workspaceCheckpointStore: checkpoint,
-            skillCatalog: ""
+            skillCatalog: "",
+            costLedgerDirectory: dataDirectory.appendingPathComponent("costs", isDirectory: true)
         )
         var finalResult: AgentResult?
         do {
@@ -229,11 +237,15 @@ public struct HeadlessRunner: Sendable {
         }
         guard let finalResult else { throw HeadlessError.noResult }
         let latestRun = (try? store.listRuns(threadID: thread, persona: finalResult.persona, limit: 1))?.first
+        let cost = CostGovernor(configuration: config.cost).costUSD(
+            model: finalResult.activeModel, usage: finalResult.usage
+        )
         return HeadlessRunOutcome(
             result: finalResult,
             threadID: thread,
             mode: mode,
-            runID: latestRun?.id
+            runID: latestRun?.id,
+            costUSD: cost
         )
     }
 }

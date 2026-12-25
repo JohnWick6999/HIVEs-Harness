@@ -121,6 +121,8 @@ public actor AgentLoop {
     private let skillCatalog: String
     /// 测试注入:诊断服务(默认 SourceKit-LSP)
     private let diagnosticsService: DiagnosticsService?
+    /// N10: 成本账本目录(nil 使用默认 App Support/costs)
+    private let costLedgerDirectory: URL?
 
     /// 用户消息达到此长度自动写入长期记忆(对齐原版 12)
     private let autoMemoryThreshold = 12
@@ -142,7 +144,8 @@ public actor AgentLoop {
         allowedToolNames: Set<String>? = nil,
         workspaceCheckpointStore: WorkspaceCheckpointStore? = nil,
         skillCatalog: String = "",
-        diagnosticsService: DiagnosticsService? = nil
+        diagnosticsService: DiagnosticsService? = nil,
+        costLedgerDirectory: URL? = nil
     ) {
         self.store = store
         self.config = config
@@ -160,6 +163,7 @@ public actor AgentLoop {
         self.workspaceCheckpointStore = workspaceCheckpointStore
         self.skillCatalog = skillCatalog
         self.diagnosticsService = diagnosticsService
+        self.costLedgerDirectory = costLedgerDirectory
     }
 
     // MARK: - 会话准备
@@ -685,6 +689,10 @@ public actor AgentLoop {
                         ? usage.completionTokens
                         : TokenEstimator.estimate(reply)
                 ))
+                recordRunCost(
+                    recorderID: recorder.id, threadID: session.threadID, persona: session.persona,
+                    model: activeModel, engine: engine, usage: usage
+                )
                 return AgentResult(
                     success: true,
                     persona: session.persona,
@@ -824,6 +832,10 @@ public actor AgentLoop {
                         ? usage.completionTokens
                         : TokenEstimator.estimate(reply)
                 ))
+                recordRunCost(
+                    recorderID: recorder.id, threadID: session.threadID, persona: session.persona,
+                    model: activeModel, engine: engine, usage: usage
+                )
                 if let plan = currentPlan(session) { yield(.planUpdated(plan)) }
                 yield(.finished(AgentResult(
                     success: true,
@@ -889,6 +901,26 @@ public actor AgentLoop {
             }
         }
         let egressTaint = RunEgressTaint()
+        // N10: 成本预算前置门禁;启用时在超限前暂停后续模型调用。
+        let costGovernor: CostGovernor? = config.cost.enabled
+            ? CostGovernor(configuration: config.cost, ledgerDirectory: costLedgerDirectory)
+            : nil
+        var runBudgetUSD: Double?
+        if let costGovernor {
+            runBudgetUSD = try costGovernor.remainingBudgetForNewRun(now: Date())
+            let budgetText: String
+            if let runBudgetUSD {
+                budgetText = String(format: "本轮剩余预算 $%.4f(%@)", runBudgetUSD, costGovernor.configuration.period)
+            } else {
+                budgetText = "预算保护已启用但未设上限;本轮成本将记账"
+            }
+            recorder.add(.cost, title: "成本预算", detail: budgetText, metadata: [
+                "budget_usd": costGovernor.configuration.budgetUSD > 0 ? String(format: "%.6f", costGovernor.configuration.budgetUSD) : "",
+                "remaining_usd": runBudgetUSD.map { String(format: "%.6f", $0) } ?? "",
+                "period": costGovernor.configuration.period,
+            ])
+        }
+        var runCostUSD = 0.0
         await runHooks(HookTrigger(event: .runStart, subjects: [], detail: session.userText), recorder: recorder)
         var messages: [ChatMessage] = [.text(.system, session.systemPrompt)]
         if !session.dynamicContext.isEmpty,
@@ -997,6 +1029,35 @@ public actor AgentLoop {
                 durationMs: Int(Date().timeIntervalSince(modelStarted) * 1000),
                 metadata: ["round": String(round + 1)]
             )
+
+            if let costGovernor {
+                let callCost = costGovernor.costUSD(model: activeModel, usage: callUsage)
+                runCostUSD += callCost
+                recorder.add(
+                    .cost,
+                    title: "模型成本",
+                    detail: String(format: "%@ · 本轮约 $%.4f · 累计约 $%.4f", activeModel, callCost, runCostUSD),
+                    metadata: [
+                        "model": activeModel,
+                        "call_cost_usd": String(format: "%.6f", callCost),
+                        "run_cost_usd": String(format: "%.6f", runCostUSD),
+                        "budget_usd": runBudgetUSD.map { String(format: "%.6f", $0) } ?? "",
+                    ]
+                )
+                if let budget = runBudgetUSD, runCostUSD >= budget, !toolCalls.isEmpty {
+                    let pause = String(format: "已达到本轮成本预算(累计约 $%.4f / 预算 $%.4f),已暂停后续模型调用;本轮请求的 %d 个工具调用尚未执行。可在 设置→成本 调整预算或切换周期后重试。", runCostUSD, budget, toolCalls.count)
+                    recorder.add(
+                        .cost,
+                        title: "成本预算暂停",
+                        detail: pause,
+                        ok: false,
+                        metadata: ["run_cost_usd": String(format: "%.6f", runCostUSD), "budget_usd": String(format: "%.6f", budget)]
+                    )
+                    yield?(.limitReached(pause))
+                    await runHooks(HookTrigger(event: .runFinish, subjects: [], detail: "budget_paused"), recorder: recorder)
+                    return (pause, traces, "budget-paused", activeModel, usage, modelCalls, lastUsage)
+                }
+            }
 
             if toolCalls.isEmpty {
                 await runHooks(HookTrigger(event: .runFinish, subjects: [], detail: "completed"), recorder: recorder)
@@ -1212,6 +1273,19 @@ public actor AgentLoop {
     }
 
     /// 执行单个工具调用,统一产出轨迹与回填消息。
+    /// N10: 成功/预算暂停的运行写入成本账本(仅在 cost.enabled 时)。
+    private func recordRunCost(
+        recorderID: String, threadID: String, persona: String,
+        model: String, engine: String, usage: LLMUsage
+    ) {
+        guard config.cost.enabled else { return }
+        let governor = CostGovernor(configuration: config.cost, ledgerDirectory: costLedgerDirectory)
+        _ = try? governor.record(
+            runID: recorderID, threadID: threadID, persona: persona,
+            model: model, engine: engine, usage: usage
+        )
+    }
+
     /// browser_interact 审批展示时隐藏 type 步骤的文本(可能包含密码等敏感输入)。
     private static func redactedBrowserArguments(_ raw: String) -> String {
         guard let data = raw.data(using: .utf8),

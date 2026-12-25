@@ -524,6 +524,7 @@ struct RunHistoryView: View {
         case .context: return "gauge"
         case .hook: return "bolt"
         case .diagnostic: return "stethoscope"
+        case .cost: return "dollarsign.circle"
         case .finished: return "checkmark.circle"
         case .error: return "exclamationmark.triangle"
         }
@@ -541,6 +542,7 @@ struct RunHistoryView: View {
         case .context: return .teal
         case .hook: return .pink
         case .diagnostic: return .cyan
+        case .cost: return .green
         case .error: return .red
         }
     }

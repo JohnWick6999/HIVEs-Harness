@@ -86,6 +86,8 @@ final class AppState {
     // MARK: - 本地 Automations (N6b)
     var automationConfiguration: AutomationConfiguration = .disabled
     var automationRuntime: AutomationRuntimeState = .empty
+    /// N10: 最近一次成本报表(设置→成本 使用;由账本计算)
+    var costReport: CostReport = .empty
     var automationError: String?
     var automationRunningID: String?
     @ObservationIgnored private var automationLoopTask: Task<Void, Never>?
@@ -183,6 +185,7 @@ final class AppState {
         pluginProjects = pluginStudio.listProjects()
         refreshContextLimit()
         reloadAutomations()
+        refreshCostReport()
         automationLoopTask = Task { [weak self] in
             await self?.automationLoop()
         }
@@ -1108,6 +1111,7 @@ final class AppState {
             try? keychain.setString(apiKey, forKey: "llm.api_key")
         }
         refreshContextLimit()
+        refreshCostReport()
     }
 
     // MARK: - 模型配置
@@ -1618,6 +1622,11 @@ final class AppState {
         usageStats.record(usage, modelCalls: modelCalls, toolCalls: toolCalls)
         lastRunUsage = usage
         saveUsageStats()
+        refreshCostReport()
+    }
+
+    func refreshCostReport() {
+        costReport = CostGovernor(configuration: config.cost).report(now: Date())
     }
 
     func resetUsageStats() {
