@@ -94,6 +94,85 @@ struct TaskForecastTests {
         #expect(newAgent.origin == .agent)
     }
 
+    @Test("成功回合滚动: 完成/取消归档, 下一轮预测前移")
+    func rolloverArchivesAndShifts() {
+        var plan = TaskPlan(
+            items: [
+                TaskItem(content: "本轮完成", status: .completed, round: 1),
+                TaskItem(content: "本轮取消", status: .cancelled, round: 1),
+                TaskItem(content: "下轮待办", status: .pending, round: 2),
+                TaskItem(content: "再下轮待办", status: .pending, round: 3),
+            ],
+            revision: 3,
+            lastEditedBy: .user
+        )
+        plan.rolloverAfterCompletedRun()
+        #expect(plan.revision == 4)
+        #expect(plan.lastEditedBy == .agent)
+        #expect(plan.archived.map(\.content) == ["本轮完成", "本轮取消"])
+        #expect(plan.items.map(\.content) == ["下轮待办", "再下轮待办"])
+        #expect(plan.items.map(\.round) == [1, 2])
+    }
+
+    @Test("AgentLoop 成功时滚动计划; 失败时不滚动")
+    func rolloverOnlyOnSuccess() async throws {
+        let store = try makeForecastStore()
+        let ws = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hiveharness-roll-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: ws, withIntermediateDirectories: true)
+        let seed = TaskPlan(
+            items: [
+                TaskItem(content: "已完成步骤", status: .completed, round: 1),
+                TaskItem(content: "下一轮步骤", status: .pending, round: 2),
+            ],
+            running: false,
+            runID: "",
+            revision: 1
+        )
+        try store.saveTaskPlan(seed, threadID: "t-roll", persona: "assistant")
+
+        struct FailingClient: LLMClient {
+            func chat(messages: [ChatMessage], tools: [ToolSpec]?) async throws -> LLMResponse {
+                throw LLMError.invalidResponse
+            }
+            func stream(messages: [ChatMessage], tools: [ToolSpec]?) -> AsyncThrowingStream<LLMStreamChunk, Error> {
+                AsyncThrowingStream { $0.finish(throwing: LLMError.invalidResponse) }
+            }
+            func embed(text: String) async throws -> [Double]? { nil }
+        }
+
+        let failing = AgentLoop(
+            store: store,
+            config: .default,
+            keychain: KeychainStore(service: "com.hiveharness.test.\(UUID().uuidString)"),
+            workspace: ws,
+            clientOverride: FailingClient()
+        )
+        await #expect(throws: Error.self) {
+            _ = try await failing.invoke(message: "失败测试", threadID: "t-roll")
+        }
+        var afterFailure = try store.loadTaskPlan(threadID: "t-roll", persona: "assistant")
+        #expect(afterFailure.archived.isEmpty)
+        #expect(afterFailure.items.map(\.round) == [1, 2])
+        #expect(afterFailure.running == false)
+
+        let mock = MockLLMClient(responses: [LLMResponse(content: "完成")])
+        let loop = AgentLoop(
+            store: store,
+            config: .default,
+            keychain: KeychainStore(service: "com.hiveharness.test.\(UUID().uuidString)"),
+            workspace: ws,
+            clientOverride: mock
+        )
+        _ = try await loop.invoke(message: "继续", threadID: "t-roll")
+        let afterSuccess = try store.loadTaskPlan(threadID: "t-roll", persona: "assistant")
+        #expect(afterSuccess.archived.map(\.content) == ["已完成步骤"])
+        #expect(afterSuccess.items.map(\.content) == ["下一轮步骤"])
+        #expect(afterSuccess.items.map(\.round) == [1])
+        #expect(afterSuccess.running == false)
+        #expect(afterSuccess.revision == 2)
+    }
+
     @Test("运行前用户预建计划进入首轮动态上下文")
     func preRunSeedReachesFirstRequest() async throws {
         let store = try makeForecastStore()

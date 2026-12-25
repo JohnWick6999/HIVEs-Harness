@@ -313,6 +313,7 @@ Agent 已接入本机 Microsoft Office(Word / Excel / PowerPoint 16+):
 ### 预测任务面板
 
 - Agent 用 `todowrite` 预测接下来几轮的步骤;每个任务可带 `round`(1=本轮,2=下一轮,3=再下一轮)。
+- 成功结束一回合后自动滚动:round 2→1、3→2;已完成/已取消项持久化到归档区,可展开回看;失败/取消的回合不滚动。
 - 面板按轮次分组展示任务进度;空闲时也显示空面板,用户可在运行前预建计划,运行中直接添加、改内容、改状态、改轮次或删除任务;revision 冲突会在面板内提示并可刷新。
 - 用户编辑在存储层标记为 `origin=user`,Agent 的整表写回不会覆盖内容/轮次/优先级,也不会删除用户任务。
 - 每次写回递增 `revision`;用户实时编辑会在下一模型步骤注入最新计划。`todowrite` 带 `expectedRevision` 时遇到并发修改会返回冲突和最新计划,Agent 先 `todoread` 合并再重试。
@@ -505,7 +506,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 243 tests in 50 suites passed
+# 245 tests in 50 suites passed
 ```
 
 ## 🔄 与旧版的关系

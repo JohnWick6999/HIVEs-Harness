@@ -121,25 +121,29 @@ public struct TaskPlan: Codable, Sendable, Equatable {
     public var revision: Int
     /// 最近一次写回来源。运行中的 AgentLoop 据此区分用户编辑并注入最新计划。
     public var lastEditedBy: TaskOrigin
+    /// 已完成/已取消并被轮次滚动归档的历史任务;保留回看,不进入当前计划。
+    public var archived: [TaskItem]
 
     public init(
         items: [TaskItem] = [],
         running: Bool = false,
         runID: String = "",
         revision: Int = 0,
-        lastEditedBy: TaskOrigin = .agent
+        lastEditedBy: TaskOrigin = .agent,
+        archived: [TaskItem] = []
     ) {
         self.items = items
         self.running = running
         self.runID = runID
         self.revision = revision
         self.lastEditedBy = lastEditedBy
+        self.archived = archived
     }
 
     public static let empty = TaskPlan()
 
     enum CodingKeys: String, CodingKey {
-        case items, running, runID, revision, lastEditedBy
+        case items, running, runID, revision, lastEditedBy, archived
     }
 
     /// 兼容旧版 task_plans JSON:缺少的新字段使用默认值,不丢旧计划。
@@ -150,6 +154,7 @@ public struct TaskPlan: Codable, Sendable, Equatable {
         runID = try container.decodeIfPresent(String.self, forKey: .runID) ?? ""
         revision = try container.decodeIfPresent(Int.self, forKey: .revision) ?? 0
         lastEditedBy = try container.decodeIfPresent(TaskOrigin.self, forKey: .lastEditedBy) ?? .agent
+        archived = try container.decodeIfPresent([TaskItem].self, forKey: .archived) ?? []
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -159,6 +164,7 @@ public struct TaskPlan: Codable, Sendable, Equatable {
         try container.encode(runID, forKey: .runID)
         try container.encode(revision, forKey: .revision)
         try container.encode(lastEditedBy, forKey: .lastEditedBy)
+        try container.encode(archived, forKey: .archived)
     }
 
     /// 校验并返回自身(顺序:数量 → 内容 → 并发状态)。
@@ -185,6 +191,23 @@ public struct TaskPlan: Codable, Sendable, Equatable {
 
     public var progressText: String {
         "\(completedCount)/\(items.count)"
+    }
+
+    /// 成功结束一轮后滚动预测:归档完成/取消项,把下一轮预测提前一轮。
+    /// 失败/取消的回合不调用此方法,避免未完成步骤被提前或错误归档。
+    public mutating func rolloverAfterCompletedRun() {
+        let finalized = items.filter { $0.status == .completed || $0.status == .cancelled }
+        if !finalized.isEmpty {
+            archived.append(contentsOf: finalized)
+            if archived.count > 200 { archived = Array(archived.suffix(200)) }
+            items.removeAll { $0.status == .completed || $0.status == .cancelled }
+        }
+        for index in items.indices {
+            let round = items[index].round ?? 1
+            items[index].round = max(1, round - 1)
+        }
+        revision += 1
+        lastEditedBy = .agent
     }
 
     /// 注入系统提示词的任务进度文本;空计划返回空串。

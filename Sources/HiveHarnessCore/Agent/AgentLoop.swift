@@ -576,6 +576,7 @@ public actor AgentLoop {
             case .fallback(let reply):
                 recorder.add(.finished, title: "本地回退", detail: reply)
                 persist(session, reply: reply, traces: [])
+                finishPlanAfterSuccess(session)
                 try? store.saveRun(recorder.snapshot(
                     status: .completed,
                     model: "local-fallback",
@@ -603,6 +604,7 @@ public actor AgentLoop {
                     recorder: recorder
                 )
                 persist(session, reply: reply, traces: traces)
+                finishPlanAfterSuccess(session)
                 recorder.add(
                     .finished,
                     title: "完成",
@@ -695,6 +697,7 @@ public actor AgentLoop {
             case .fallback(let reply):
                 yield(.fallback(reply))
                 persist(session, reply: reply, traces: [])
+                finishPlanAfterSuccess(session)
                 endRun(session)
                 recorder.add(.finished, title: "本地回退", detail: reply)
                 try? store.saveRun(recorder.snapshot(
@@ -725,6 +728,7 @@ public actor AgentLoop {
                     recorder: recorder
                 )
                 persist(session, reply: reply, traces: traces)
+                finishPlanAfterSuccess(session)
                 endRun(session)
                 recorder.add(
                     .finished,
@@ -1196,6 +1200,14 @@ public actor AgentLoop {
     private func endRun(_ session: Session) {
         guard var plan = currentPlan(session), plan.runID == session.runID else { return }
         plan.running = false
+        try? store.saveTaskPlan(plan, threadID: session.threadID, persona: session.persona)
+    }
+
+    /// 成功完成一轮后滚动预测计划:归档完成/取消项,下一轮预测提前。
+    /// 只在成功路径调用;失败/取消路径由 endRun 仅清除 running,保留原轮次。
+    private func finishPlanAfterSuccess(_ session: Session) {
+        guard var plan = currentPlan(session), plan.running, plan.runID == session.runID else { return }
+        plan.rolloverAfterCompletedRun()
         try? store.saveTaskPlan(plan, threadID: session.threadID, persona: session.persona)
     }
 

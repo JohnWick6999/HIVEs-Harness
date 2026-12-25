@@ -9,6 +9,7 @@ struct TaskForecastPanel: View {
     @State private var editingID: UUID?
     @State private var editingText = ""
     @State private var adding = false
+    @State private var showArchived = false
     @State private var newContent = ""
     @State private var newRound = 1
 
@@ -62,6 +63,9 @@ struct TaskForecastPanel: View {
                     .frame(maxHeight: 240)
                     .scrollIndicators(.hidden)
                 }
+                if !state.taskPlan.archived.isEmpty {
+                    archivedSection
+                }
                 if adding {
                     addRow
                 } else {
@@ -80,6 +84,33 @@ struct TaskForecastPanel: View {
             }
         }
         .hiveCard(padding: 10, corner: 12)
+    }
+
+    private var archivedSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                showArchived.toggle()
+            } label: {
+                Label("已归档 \(state.taskPlan.archived.count)", systemImage: showArchived ? "chevron.up" : "chevron.down")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            if showArchived {
+                ForEach(state.taskPlan.archived) { item in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: item.status == .completed ? "checkmark.circle.fill" : "xmark.circle")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text(item.content)
+                            .font(.caption2)
+                            .strikethrough(item.status == .completed, color: .secondary)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+            }
+        }
     }
 
     private var header: some View {
