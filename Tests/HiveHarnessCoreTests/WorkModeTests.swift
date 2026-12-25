@@ -79,6 +79,11 @@ struct WorkModeTests {
 
         #expect(WorkMode.sandbox.allows(tool: "write_file"))
         #expect(WorkMode.sandbox.allows(tool: "read_file"))
+        #expect(WorkMode.sandbox.allows(tool: "run_command"))
+        #expect(!WorkMode.sandbox.allows(tool: "shell"))
+        #expect(!WorkMode.chat.allows(tool: "run_command"))
+        #expect(WorkMode.full.allows(tool: "run_command"))
+        #expect(!WorkMode.requiresExecutionApproval(for: "run_command"), "run_command 由工具内部 policy 审批")
         #expect(!WorkMode.sandbox.allows(tool: "run_local_agent"))
         #expect(!WorkMode.sandbox.allows(tool: "call_mcp"))
 
@@ -213,6 +218,7 @@ struct WorkModeTests {
         #expect(WorkMode.gatewayReadOnlyTools.contains("read_file"))
         #expect(!WorkMode.gatewayReadOnlyTools.contains("write_file"))
         #expect(!WorkMode.gatewayReadOnlyTools.contains("shell"))
+        #expect(!WorkMode.gatewayReadOnlyTools.contains("run_command"))
         #expect(!WorkMode.gatewayReadOnlyTools.contains("add_memory"))
         #expect(!WorkMode.gatewayReadOnlyTools.contains("todowrite"))
         #expect(!WorkMode.gatewayReadOnlyTools.contains("run_subagent"))

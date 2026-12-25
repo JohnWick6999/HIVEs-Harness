@@ -35,15 +35,19 @@ public struct ToolResult: Sendable, Equatable {
     public let files: [URL]
     /// 文本文件写入前后的快照(用于聊天内 diff 提示)
     public let changes: [FileChange]
+    /// 工具执行结果是否代表失败(例如命令非零退出/超时);默认 false。
+    public let isError: Bool
 
     public init(
         text: String,
         files: [URL] = [],
-        changes: [FileChange] = []
+        changes: [FileChange] = [],
+        isError: Bool = false
     ) {
         self.text = text
         self.files = files
         self.changes = changes
+        self.isError = isError
     }
 }
 

@@ -51,6 +51,14 @@ struct ApprovalPolicyTests {
             ApprovalTarget.describe(tool: "shell", arguments: #"{"command":"git -c x.y status"}"#)
                 == "shell:git -c x.y status"
         )
+        #expect(
+            ApprovalTarget.describe(tool: "run_command", arguments: #"{"command":"swift test --filter Foo"}"#)
+                == "run_command:swift test"
+        )
+        #expect(
+            ApprovalTarget.describe(tool: "run_command", arguments: #"{"command":"pwd"}"#)
+                == "run_command:pwd"
+        )
     }
 
     @Test("HTTP 作用域包含方法与 host，不把不同 host 合并")

@@ -22,7 +22,7 @@ public enum WorkMode: String, Codable, Sendable, Equatable, CaseIterable {
         case .chat:
             return "只读:可列目录、读取任意本地路径,禁止写文件与执行外部代码。"
         case .sandbox:
-            return "安全:可读任意本地路径,只能写工作区,禁止未隔离的外部代码执行。"
+            return "安全:可读任意本地路径,只能写工作区;可在 Seatbelt 沙箱中运行白名单测试/构建命令(run_command),网络默认关闭;禁止 shell/MCP/未隔离的外部执行。"
         case .full:
             return "完全控制:可写工作区外文件、执行本机 Agent,外部写入与执行会请求审批。"
         }
@@ -36,7 +36,8 @@ public enum WorkMode: String, Codable, Sendable, Equatable, CaseIterable {
         case .chat:
             return Self.readOnlyTools.contains(name)
         case .sandbox:
-            return !Self.externalExecutionTools.contains(name)
+            // run_command 由工作区 Seatbelt 沙箱 + 策略引擎单独约束,不依赖 full 模式。
+            return name == "run_command" || !Self.externalExecutionTools.contains(name)
         case .full:
             return true
         }
@@ -73,6 +74,9 @@ public enum WorkMode: String, Codable, Sendable, Equatable, CaseIterable {
         "run_local_agent", "call_mcp", "shell", "http_get", "web_search",
         "office_read", "office_create", "office_export_pdf",
     ]
+
+    /// 由工具自身做 policy + 审批的受控执行工具(不进入 full-only 外部执行集)。
+    public static let policyGatedTools: Set<String> = ["run_command"]
 }
 
 /// 审批类型。

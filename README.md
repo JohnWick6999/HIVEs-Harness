@@ -18,6 +18,7 @@
 | 🧩 API 协议 | Chat Completions(默认)/ Responses / Anthropic Messages 三种格式 | ✅ |
 | 🎭 通用人格 | 7 个通用内置人格;可覆盖、恢复默认;自定义人格可增删 | ✅ |
 | 🛠️ 工具与审批 | 底部权限切换、按问题选工具、多工具并行、默认 12 轮 | ✅ |
+| 🛡️ 工作区命令沙箱 | sandbox 模式可在 Seatbelt 内运行白名单测试/构建命令;网络默认关闭、敏感读取/越界写/危险命令拦截、审批与运行台账 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -271,6 +272,18 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🛡️ 工作区命令沙箱（N1）
+
+`sandbox` 模式新增受控工具 `run_command`,不用切到完全控制也能跑测试:
+
+- 策略文件 `.hive/policy.json`:测试/构建/只读检查白名单;删除/提权/网络/发布/push 等默认拒绝;未知命令需审批
+- **Seatbelt 沙箱**:默认拒绝网络;写只限工作区、临时目录、构建缓存;`~/.ssh`/Keychains/HIVE 数据等凭据路径读取被拒;环境变量不继承 API Key
+- 只接受单一简单命令(无管道/重定向/串联/`$()`);任意 shell 语义仍在完全控制模式 `shell`
+- SwiftPM 自动加 `--disable-sandbox`(外层已是 Seatbelt,避免嵌套沙箱被系统拒绝)
+- 非零退出/超时会标记工具失败并进入运行台账;审批事件带 `run_command` 标题与 decision
+- 详细策略、边界、示例与已知限制:[docs/COMMAND_SANDBOX.md](docs/COMMAND_SANDBOX.md)、[docs/policy.example.json](docs/policy.example.json)
+- 真实验收:`HIVE_SANDBOX_LIVE=1 ./scripts/test.sh --filter WorkspaceCommandLiveTests` → 默认策略下 `swift test` 通过(约 7.3s,网络 denied)
 
 ## 🖥️ 本地模型接入（Ollama）
 
@@ -587,7 +600,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 282 tests in 56 suites passed
+# 293 tests in 58 suites passed
 ```
 
 ## 🔄 与旧版的关系

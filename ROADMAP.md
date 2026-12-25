@@ -27,7 +27,8 @@
 | P1-4e Memory v2d：时间衰减/使用权重排序、无损归档/恢复、搜索 offset 分页 | ✅ | `1f6089e` |
 | P1-4f Memory v2e：会话删除记忆级联/解绑孤儿来源；30 天未复核自动记忆归档 | ✅ | `aec8cad` |
 | P1-4g Memory v2f：管理页搜索框（待复核/已启用/已归档实时过滤） | ✅ | `59436d3` |
-| P1-5a 本地模型接入：Ollama 自动发现、一键设为首选、视觉/上下文识别、跨提供商切换、真实 flint live smoke | ✅ | 本轮 |
+| P1-5a 本地模型接入：Ollama 自动发现、一键设为首选、视觉/上下文识别、跨提供商切换、真实 flint live smoke | ✅ | `ca026b4` |
+| N1 工作区命令沙箱 + 策略引擎：`.hive/policy.json` 白名单、Seatbelt、默认禁网、敏感读取/越界写拒绝、审批/审计、真实 `swift test` 验收 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -155,7 +156,7 @@
 
 | ID | 新能力 | 关键验收 | 优先级 |
 |---|---|---|---|
-| N1 | **工作区命令沙箱 + 策略引擎**：Seatbelt 优先，容器适配可选；sandbox 模式可跑项目白名单命令；网络默认关闭/allowlist；结构化 stdout/stderr/exit/timeout 进运行台账 | sandbox 下可跑测试；越界读写/联网/危险命令被拒；事件可回放；不破坏现有 282 测试 | P0 |
+| N1 ✅ | **工作区命令沙箱 + 策略引擎**：Seatbelt 优先，容器适配可选；sandbox 模式可跑项目白名单命令；网络默认关闭/allowlist；结构化 stdout/stderr/exit/timeout 进运行台账；文档 [docs/COMMAND_SANDBOX.md](docs/COMMAND_SANDBOX.md) | sandbox 下真实 `swift test` 通过；越界写/敏感读/联网/危险命令被拒；审批与 tool.ok=false 进台账；全量测试通过 | P0 |
 | N2 | **项目指令/规则层级**：`.hive/rules/*.md` + `HIVE.md` + `AGENTS.md` + `CLAUDE.md`，按目录就近覆盖 | 嵌套规则优先级；Context Bill 显示规则来源/token；规则只读、不自动执行 | P0 |
 | N3 | **文件级 Checkpoint / Rewind**：每轮工作区 manifest + 受影响文件内容寻址快照；diff 审查；恢复单文件/整轮 | 非 Git 工作区可用；保留/GC 可配置；不覆盖用户未提交改动；有自动测试 | P0 |
 | N4 | **Git/PR 工作流**：branch/worktree/stage/commit/PR 草稿与创建（`gh`/GitHub MCP）、PR review 摘要；push/PR 显式审批 | 临时仓库 branch/commit/diff 测试；mock `gh` PR 测试；无远端可本地完成；审计事件完整 | P0 |
@@ -217,9 +218,10 @@ N12 worktree 并行 Agent 团队 → 远程/团队/多模态(可选，不强制�
 
 ## 当前验收基线（第 16 轮）
 
-- HIVE:`Build complete`;`282 tests in 56 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- HIVE:`Build complete`;`293 tests in 58 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- N1 工作区命令沙箱:`HIVE_SANDBOX_LIVE=1 ./scripts/test.sh --filter WorkspaceCommandLiveTests` → 默认策略下临时 Swift 包 `swift test` 通过(约 7.3s,网络 denied,executed 1 test);Seatbelt 越界写/敏感读/联网拒绝与审批/台账测试通过
 - 本地模型 live smoke:`HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests` → flint 经 AgentLoop 回复「本地接入成功。」(约 14s, engine=tool-loop)
 - Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
 - DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
-- 最近提交:`aec8cad`(Memory 生命周期) → `59436d3`(管理页搜索 + 验收基线) → 本轮(本地 Ollama 接入)
-- 仍待后续:DSH 真实 compaction e2e / 回放评测;P0-1 SIGKILL 部分文本、归档搜索 UI;P0-2 DNS pinning / gateway token Keychain / taint;Eval 真实模型重跑与 pass^k;Context Bill 发送前预检;P1-5 产物与 P2 Governor
+- 最近提交:`59436d3`(管理页搜索 + 验收基线) → `ca026b4`(本地 Ollama 接入) → `590578c`(竞品差距/下一阶段策划) → 本轮(N1 工作区命令沙箱)
+- 下一步(M1):N2 项目规则 → N3 文件 Checkpoint → N4 Git/PR → N5 安全收尾

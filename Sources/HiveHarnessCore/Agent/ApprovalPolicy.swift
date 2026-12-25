@@ -49,9 +49,9 @@ public enum ApprovalTarget {
         else { return tool }
 
         switch tool {
-        case "shell":
+        case "shell", "run_command":
             guard let command = object["command"] as? String, !command.isEmpty else { return tool }
-            return "shell:" + shellScope(command)
+            return "\(tool):" + shellScope(command)
         case "http_get":
             guard let raw = object["url"] as? String, let url = URL(string: raw) else { return tool }
             let method = (object["method"] as? String ?? "GET").uppercased()
@@ -70,7 +70,7 @@ public enum ApprovalTarget {
     }
 
     /// 开发命令允许“可执行文件 + 子命令”复用；删除/脚本/网络等命令保持完整匹配。
-    private static func shellScope(_ command: String) -> String {
+    static func shellScope(_ command: String) -> String {
         let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         let tokens = trimmed

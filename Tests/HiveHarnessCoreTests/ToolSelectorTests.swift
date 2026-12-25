@@ -11,6 +11,7 @@ struct ToolSelectorTests {
             ToolSpec(name: "grep", description: "grep"),
             ToolSpec(name: "edit_file", description: "edit"),
             ToolSpec(name: "shell", description: "shell"),
+            ToolSpec(name: "run_command", description: "controlled command"),
             ToolSpec(name: "web_search", description: "search"),
             ToolSpec(name: "read_pdf", description: "pdf"),
             ToolSpec(name: "office_read", description: "office"),
@@ -47,6 +48,7 @@ struct ToolSelectorTests {
         #expect(code.contains("write_file"))
         #expect(code.contains("edit_file"))
         #expect(code.contains("run_subagent"))
+        #expect(code.contains("run_command"))
     }
 
     @Test("无关键词时回退到全部工具")
@@ -59,6 +61,7 @@ struct ToolSelectorTests {
     func specialized() {
         let shell = Set(ToolSelector.select(specs: specs(), query: "运行测试并构建", mode: .full).map(\.name))
         #expect(shell.contains("shell"))
+        #expect(shell.contains("run_command"))
 
         let web = Set(ToolSelector.select(specs: specs(), query: "搜索最新新闻", mode: .full).map(\.name))
         #expect(web.contains("web_search"))

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "allowCommands": [
+    "swift test",
+    "swift build",
+    "npm test",
+    "npm run build",
+    "pnpm test",
+    "pnpm run build",
+    "pytest",
+    "cargo test",
+    "go test",
+    "git status",
+    "git diff",
+    "git log",
+    "echo"
+  ],
+  "denyCommands": [
+    "rm",
+    "sudo",
+    "chmod",
+    "curl",
+    "wget",
+    "ssh",
+    "git push",
+    "git commit",
+    "npm publish",
+    "npm install"
+  ],
+  "allowNetwork": false,
+  "defaultTimeoutSeconds": 60,
+  "maxTimeoutSeconds": 300
+}

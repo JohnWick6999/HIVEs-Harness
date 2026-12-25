@@ -384,8 +384,8 @@ public actor AgentLoop {
     // MARK: - 客户端与工具装配
 
     /// 解析客户端:测试注入 > Ollama > OpenAI 兼容;无 Key 时返回本地回退。
-    private func makeRunMode(session: Session) -> RunMode {
-        let (registry, specs) = makeToolRegistry(session: session)
+    private func makeRunMode(session: Session, recorder: RunRecorder?) -> RunMode {
+        let (registry, specs) = makeToolRegistry(session: session, recorder: recorder)
 
         // 测试注入:单客户端,保持既有测试路径
         if let clientOverride {
@@ -484,8 +484,8 @@ public actor AgentLoop {
         """
     }
 
-    private func makeToolRegistry(session: Session) -> (ToolRegistry, [ToolSpec]) {
-        let tools = toolsOverride ?? buildDefaultTools(session: session)
+    private func makeToolRegistry(session: Session, recorder: RunRecorder? = nil) -> (ToolRegistry, [ToolSpec]) {
+        let tools = toolsOverride ?? buildDefaultTools(session: session, recorder: recorder)
         // 同时应用工作模式与可选白名单;未允许的工具根本不注册,防止模型幻觉调用。
         let allowedTools = tools.filter { tool in
             config.agent.workMode.allows(tool: tool.name)
@@ -510,7 +510,7 @@ public actor AgentLoop {
     }
 
     /// 内置工具集(绑定当前人格、工作区、会话与运行标识)
-    private func buildDefaultTools(session: Session) -> [any Tool] {
+    private func buildDefaultTools(session: Session, recorder: RunRecorder? = nil) -> [any Tool] {
         let policy = FileAccessPolicy(mode: config.agent.workMode, approval: approvalHandler)
         var tools: [any Tool] = [
             BuiltinTools.ListDirTool(workspace: workspace, policy: policy),
@@ -551,6 +551,28 @@ public actor AgentLoop {
         #if os(macOS)
         tools.append(BuiltinTools.RunLocalAgentTool())
         tools.append(ShellTool(workspace: workspace))
+        // run_command 的 policy 审批发生在工具内部;这里包装 approvalHandler 以把审批写入运行台账。
+        let commandApproval: ApprovalHandler?
+        if let approvalHandler {
+            if let recorder {
+                commandApproval = { request in
+                    let decision = await approvalHandler(request)
+                    recorder.add(
+                        .approval,
+                        title: "run_command",
+                        detail: request.detail,
+                        ok: decision != .reject,
+                        metadata: ["decision": decision.rawValue, "subject": request.subject ?? ""]
+                    )
+                    return decision
+                }
+            } else {
+                commandApproval = approvalHandler
+            }
+        } else {
+            commandApproval = nil
+        }
+        tools.append(RunCommandTool(workspace: workspace, approval: commandApproval))
         tools.append(OfficeReadTool(workspace: workspace))
         tools.append(OfficeCreateTool(workspace: workspace))
         tools.append(OfficeExportPDFTool(workspace: workspace))
@@ -587,7 +609,7 @@ public actor AgentLoop {
         let promptTokens = TokenEstimator.estimate(session.userText)
 
         do {
-            switch makeRunMode(session: session) {
+            switch makeRunMode(session: session, recorder: recorder) {
             case .fallback(let reply):
                 recorder.add(.finished, title: "本地回退", detail: reply)
                 persist(session, reply: reply, traces: [], transcript: transcript.value)
@@ -722,7 +744,7 @@ public actor AgentLoop {
         }
 
         do {
-            switch makeRunMode(session: session) {
+            switch makeRunMode(session: session, recorder: recorder) {
             case .fallback(let reply):
                 yield(.fallback(reply))
                 persist(session, reply: reply, traces: [], transcript: transcript.value)
@@ -1170,9 +1192,10 @@ public actor AgentLoop {
         let result: ToolResult
         do {
             result = try await registry.execute(name: call.name, arguments: arguments)
+            if result.isError { ok = false }
         } catch {
             ok = false
-            result = ToolResult(text: "工具执行失败: \(error.localizedDescription)")
+            result = ToolResult(text: "工具执行失败: \(error.localizedDescription)", isError: true)
         }
         let trace = ToolTrace(
             tool: call.name,

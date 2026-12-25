@@ -44,6 +44,7 @@ public enum ToolSelector {
         if hasWrite {
             names.insert("write_file")
             names.insert("edit_file")
+            names.insert("run_command")
         }
         if hasNet {
             names.insert("http_get")
@@ -52,6 +53,7 @@ public enum ToolSelector {
         if hasCLI {
             names.insert("run_local_agent")
             names.insert("shell")
+            names.insert("run_command")
         }
         if hasPlugin { names.insert("create_plugin") }
         if hasSubagent {
