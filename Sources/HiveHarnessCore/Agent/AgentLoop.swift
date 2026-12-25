@@ -119,6 +119,8 @@ public actor AgentLoop {
     private let workspaceCheckpointStore: WorkspaceCheckpointStore?
     /// 已启用技能的渐进披露索引(name + description),注入 system prompt
     private let skillCatalog: String
+    /// 测试注入:诊断服务(默认 SourceKit-LSP)
+    private let diagnosticsService: DiagnosticsService?
 
     /// 用户消息达到此长度自动写入长期记忆(对齐原版 12)
     private let autoMemoryThreshold = 12
@@ -139,7 +141,8 @@ public actor AgentLoop {
         extraTools: [any Tool] = [],
         allowedToolNames: Set<String>? = nil,
         workspaceCheckpointStore: WorkspaceCheckpointStore? = nil,
-        skillCatalog: String = ""
+        skillCatalog: String = "",
+        diagnosticsService: DiagnosticsService? = nil
     ) {
         self.store = store
         self.config = config
@@ -156,6 +159,7 @@ public actor AgentLoop {
         self.allowedToolNames = allowedToolNames
         self.workspaceCheckpointStore = workspaceCheckpointStore
         self.skillCatalog = skillCatalog
+        self.diagnosticsService = diagnosticsService
     }
 
     // MARK: - 会话准备
@@ -542,6 +546,7 @@ public actor AgentLoop {
             GrepTool(workspace: workspace, policy: policy),
             RepoMapTool(workspace: workspace),
             SymbolSearchTool(workspace: workspace),
+            DiagnosticsTool(workspace: workspace, service: diagnosticsService ?? DiagnosticsService()),
             EditFileTool(workspace: workspace, policy: policy),
             ReadPDFTool(workspace: workspace, policy: policy),
             WebSearchTool(),
@@ -1051,6 +1056,18 @@ public actor AgentLoop {
                         let branch = (try? GitWorkflowService(root: workspace).currentBranch()) ?? nil
                         await runHooks(HookTrigger(event: .gitCommit, subjects: branch.map { [$0] } ?? [], detail: trace.result), recorder: recorder)
                     }
+                    // N7b: 写入 Swift 后自动诊断,把错误/警告回填给模型(可在后续轮次修复)。
+                    if config.agent.autoDiagnosticsEnabled {
+                        let swiftPaths = changedPaths.filter { $0.lowercased().hasSuffix(".swift") }
+                        if !swiftPaths.isEmpty {
+                            let feedback = await runAutoDiagnostics(paths: swiftPaths, recorder: recorder)
+                            if let feedback {
+                                let message = ChatMessage.text(.system, feedback)
+                                messages.append(message)
+                                transcript.append(message)
+                            }
+                        }
+                    }
                 }
 
                 // todowrite 或用户编辑可能改写计划,实时推给 UI;用户编辑还要注入下一轮。
@@ -1193,6 +1210,29 @@ public actor AgentLoop {
     }
 
     /// 执行单个工具调用,统一产出轨迹与回填消息。
+    /// N7b: 自动诊断。只记录/回填 errors/warnings;服务不可用时静默跳过,不阻塞工具流程。
+    private func runAutoDiagnostics(paths: [String], recorder: RunRecorder) async -> String? {
+        let urls = Array(paths.prefix(4)).map { workspace.appendingPathComponent($0) }
+        let service = diagnosticsService ?? DiagnosticsService()
+        let report = await service.diagnose(workspace: workspace, files: urls, timeout: 20)
+        guard report.provider != "unavailable", report.provider != "none" else { return nil }
+        let ok = report.error == nil && report.errorCount == 0
+        recorder.add(
+            .diagnostic,
+            title: ok ? "自动诊断" : "自动诊断(有错误)",
+            detail: report.text(maxItems: 20),
+            durationMs: report.durationMs,
+            ok: ok,
+            metadata: [
+                "provider": report.provider,
+                "files": String(urls.count),
+                "errors": String(report.errorCount),
+                "warnings": String(report.warningCount),
+            ]
+        )
+        return report.modelFeedback(maxItems: 12)
+    }
+
     /// N6: 执行匹配的工作区 hooks。全局 hooksEnabled 默认关闭;命令经 RunCommandTool(策略+Seatbelt+审批)。
     private func runHooks(_ trigger: HookTrigger, recorder: RunRecorder) async {
         guard config.agent.hooksEnabled else { return }

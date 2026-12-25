@@ -18,6 +18,7 @@ public enum RunEventKind: String, Codable, Sendable, Equatable {
     case plan
     case context
     case hook
+    case diagnostic
     case finished
     case error
 }

@@ -408,6 +408,10 @@ private struct AgentSettingsView: View {
                     in: 1...40
                 )
                 Toggle("成功后自动提炼技能提案", isOn: $state.config.agent.autoEvolveSkills)
+                Toggle("工具写入 Swift 后自动诊断（SourceKit-LSP）", isOn: $state.config.agent.autoDiagnosticsEnabled)
+                Text("默认开启。写入/修改 Swift 文件后运行本地 SourceKit-LSP,把错误/警告回填给 Agent 并写入诊断运行事件;服务不可用时静默跳过。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 Picker("主动提问", selection: $state.config.agent.clarificationMode) {
                     ForEach(ClarificationMode.allCases, id: \.rawValue) { mode in
                         Text(mode.title).tag(mode)

@@ -62,7 +62,7 @@ public enum WorkMode: String, Codable, Sendable, Equatable, CaseIterable {
         "search_memory", "add_memory", "todowrite", "todoread",
         "list_skills", "run_skill", "ask_user",
         "run_subagent", "run_subagent_cluster", "spawn_background_task",
-        "repo_map", "symbol_search",
+        "repo_map", "symbol_search", "diagnostics",
     ]
 
     /// 本地网关只读白名单:不写文件、不写记忆/任务面板、不启动子代理、不调用外部执行。

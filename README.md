@@ -26,6 +26,7 @@
 | ⚡ 本地 Hooks（N6a） | `.hive/hooks.json` + 全局显式开关;run/tool/file/git 事件触发受控命令;审批与运行台账 | ✅ |
 | ⏰ 本地 Automations（N6b） | cron 定时/文件监听/Git HEAD 触发只读 Agent;默认关闭、状态/审计持久化、设置页立即运行 | ✅ |
 | 🗺️ 仓库地图（N7a） | 增量符号索引、repo map 注入上下文/Context Bill、repo_map/symbol_search 只读工具 | ✅ |
+| 🩺 诊断 / LSP（N7b） | SourceKit-LSP 真实诊断、`diagnostics` 工具、写后自动诊断回填 AgentLoop、diagnostic 台账事件 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -279,6 +280,16 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🩺 诊断 / SourceKit-LSP（N7b）
+
+- 本机 SourceKit-LSP(stdio JSON-RPC):initialize → didOpen → publishDiagnostics;行列转 1-based;超时/关闭清理
+- `diagnostics` 只读工具:按工作区 `.swift` 路径诊断(省略则前 8 个已索引文件);路径越界/非 Swift 拒绝;gateway 不暴露
+- 自动诊断:工具写入/修改 Swift 后(默认开启,`autoDiagnosticsEnabled`)运行诊断,错误/警告作为 `[自动诊断]` 回填下一轮模型消息并随 transcript 落盘
+- 运行台账新增 `diagnostic` 事件(provider/files/errors/warnings),UI stethoscope 图标
+- LSP 不可用时静默跳过自动诊断;工具返回可解释错误
+- 实测真实 SourceKit-LSP:`Bad.swift` → 1 error(`Cannot convert value of type 'String' to specified type 'Int'`)
+- 详细协议/限制/测试:[docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md)
 
 ## 🗺️ 仓库地图与符号索引（N7a）
 
@@ -684,7 +695,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 337 tests in 67 suites passed
+# 343 tests in 68 suites passed
 ```
 
 ## 🔄 与旧版的关系

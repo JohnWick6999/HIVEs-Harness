@@ -75,7 +75,7 @@
 
 ## 已知限制 / N7b 待续
 
-- **诊断/LSP 尚未接入**（N7b）：计划支持 SourceKit-LSP/clangd 或命令型诊断（`swiftc -typecheck`/`tsc --noEmit`/`pyright` 等），把诊断回填 AgentLoop/评审
+- **诊断/LSP**：N7b 已接入 SourceKit-LSP（Swift）、`diagnostics` 工具与写后自动回填，见 [DIAGNOSTICS.md](DIAGNOSTICS.md)；clangd/命令型诊断与引用查找仍待后续
 - 符号索引是启发式，不支持引用查找/调用图/精确作用域；后续可接 LSP workspace symbol/references
 - 仓库地图为文件/符号摘要，不是语义搜索/向量索引
 - 无持久化磁盘缓存；超大仓库首次索引耗时；符号选择是简单优先级，不是 pagerank
