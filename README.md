@@ -36,6 +36,7 @@
 | 🛡️ 供应链安全（N11b） | `.hive-supplychain.json` 权限/哈希清单;Ed25519 签名+信任库;篡改检测/审计;隔离/恢复;`hive supplychain` CLI | ✅ |
 | 🧑‍💻 worktree 团队（N12a） | 每任务独立 worktree/分支;并发 2–4;暂停/恢复/取消;软预算;自动提交;合并审查/冲突策略;`hive team` CLI | ✅ |
 | 👥 团队面板（N12b） | 设置→团队:用预测任务面板创建团队;任务状态回写 TaskPlan;暂停/恢复/取消;审查/合并;进度实时刷新 | ✅ |
+| 🪟 自适应任务面板（UX-1） | 无任务隐藏;有任务右上角小胶囊;点击展开紧凑卡片(336pt/滚动);header 快速添加任务 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -573,14 +574,16 @@ Agent 已接入本机 Microsoft Office(Word / Excel / PowerPoint 16+):
 前提:本机安装 Microsoft Word / Excel / PowerPoint。未安装时工具返回明确错误。
 
 
-### 预测任务面板
+### 预测任务面板（UX-1 自适应）
 
 - Agent 用 `todowrite` 预测接下来几轮的步骤;每个任务可带 `round`(1=本轮,2=下一轮,3=再下一轮)。
-- 成功结束一回合后自动滚动:round 2→1、3→2;已完成/已取消项持久化到归档区,可展开回看;失败/取消的回合不滚动。面板支持全部完成/全部取消，并显示 rev 与最近写回来源。
-- 面板按轮次分组展示任务进度;空闲时也显示空面板,用户可在运行前预建计划,运行中直接添加、改内容、改状态、改轮次或删除任务;revision 冲突会在面板内提示并可刷新。
-- 用户编辑在存储层标记为 `origin=user`,Agent 的整表写回不会覆盖内容/轮次/优先级,也不会删除用户任务。
-- 每次写回递增 `revision`;用户实时编辑会在下一模型步骤注入最新计划。`todowrite` 带 `expectedRevision` 时遇到并发修改会返回冲突和最新计划,Agent 先 `todoread` 合并再重试。
-- 旧的平铺 task plan JSON 可直接读取;缺少的 revision/origin/round 使用默认值。
+- **不再常驻占顶部**:无任务/全部完成或取消且空闲时隐藏;有 `pending`/`inProgress` 任务时在**消息区右上角**显示一个小胶囊(进度 + 当前焦点);点击胶囊展开紧凑悬浮卡片。
+- 展开卡片固定窄宽 336pt;1–2 个任务自适应高度,>2 个任务内部滚动(最大 208pt);不挤占正文/输入框布局;收起后变回胶囊。
+- Header 右侧 `checklist.badge.plus` 可随时快速添加任务(内容 + 本轮/下一轮/后续);添加后胶囊出现;Agent 仍可通过 `todowrite` 自动写计划。
+- 保留:行内编辑/状态/优先级/轮次/上下移/删除、全部完成/取消、归档、revision 冲突提示;运行中可编辑;`origin=user` 保护与 `expectedRevision` 冲突合并不变。
+- 成功结束一回合后自动滚动:round 2→1、3→2;已完成/已取消项持久化到归档区;失败/取消的回合不滚动。
+- 团队面板任务状态仍回写 TaskPlan;胶囊/卡片展示同一份计划。
+- 旧 task plan JSON 兼容;详细设计与限制:[docs/TASK_PANEL_UX.md](docs/TASK_PANEL_UX.md)
 
 ## 🧰 原生工具集
 
@@ -769,7 +772,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 383 tests in 76 suites passed
+# 386 tests in 77 suites passed
 ```
 
 ## 🔄 与旧版的关系

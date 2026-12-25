@@ -12,8 +12,10 @@ struct ChatView: View {
     @State private var showWorkbench = false
     @State private var showRunHistory = false
     @State private var showBackgroundTasks = false
-    @State private var planExpanded = true
     @State private var showContext = false
+    @State private var showTaskAdd = false
+    @State private var taskQuickAddText = ""
+    @State private var taskQuickAddRound = 1
     @AppStorage("sidebarExpanded") private var sidebarExpanded = true
     @AppStorage(HiveTheme.appearanceKey) private var appearance = HiveAppearance.system.rawValue
     @AppStorage(HiveTheme.showUsageBarKey) private var showUsageBar = true
@@ -43,9 +45,6 @@ struct ChatView: View {
                 )
                 VStack(spacing: 0) {
                     header
-                TaskForecastPanel()
-                    .padding(.horizontal, 12)
-                    .padding(.top, 8)
                 ZStack(alignment: .leading) {
                     messageList
                         .overlay(alignment: .topTrailing) {
@@ -67,7 +66,7 @@ struct ChatView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .help("回到最新对话")
-                                .padding(.top, 12)
+                                .padding(.top, showsTaskPill ? 56 : 12)
                                 .padding(.trailing, 22)
                                 .transition(.opacity.combined(with: .move(edge: .top)))
                             }
@@ -84,6 +83,12 @@ struct ChatView: View {
                         .padding(.leading, 4)
                         .zIndex(10)
                     }
+                }
+                .overlay(alignment: .topTrailing) {
+                    TaskForecastPanel()
+                        .padding(.top, 10)
+                        .padding(.trailing, 16)
+                        .zIndex(20)
                 }
                 if let question = state.pendingQuestion {
                     HiveQuestionCard(
@@ -177,6 +182,10 @@ struct ChatView: View {
 
     // MARK: - 头部
 
+    private var showsTaskPill: Bool {
+        TaskPanelPolicy.shouldShow(items: state.taskPlan.items, isBusy: state.isBusy)
+    }
+
     private var header: some View {
         HStack(spacing: 9) {
             Menu {
@@ -210,6 +219,21 @@ struct ChatView: View {
             sessionMenu
 
             Spacer()
+
+            Button {
+                showTaskAdd.toggle()
+            } label: {
+                Image(systemName: "checklist.badge.plus")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+                    .hiveGlass(corner: 8, tint: HiveTheme.amber.opacity(0.02), interactive: true)
+            }
+            .buttonStyle(.plain)
+            .help("添加任务到任务面板")
+            .popover(isPresented: $showTaskAdd, arrowEdge: .bottom) {
+                taskQuickAddPopover
+            }
 
             Button {
                 showArtifactMenu.toggle()
@@ -582,63 +606,44 @@ struct ChatView: View {
         .frame(width: 380)
     }
 
-    // MARK: - 任务计划
+    // MARK: - 任务快速添加 (UX-1)
 
-    private var planPanel: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.15)) { planExpanded.toggle() }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "checklist")
-                        .foregroundStyle(.secondary)
-                    Text("任务计划")
-                        .font(.caption.weight(.semibold))
-                    Text(state.taskPlan.progressText)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Image(systemName: planExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+    private var taskQuickAddPopover: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("添加任务")
+                .font(.caption.weight(.semibold))
+            TextField("任务内容", text: $taskQuickAddText)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 270)
+                .onSubmit { submitTaskQuickAdd() }
+            HStack(spacing: 8) {
+                Picker("预计轮次", selection: $taskQuickAddRound) {
+                    Text("本轮").tag(1)
+                    Text("下一轮").tag(2)
+                    Text("后续").tag(3)
                 }
-                .contentShape(Rectangle())
+                .pickerStyle(.segmented)
+                .frame(width: 190)
+                Spacer()
+                Button("添加") { submitTaskQuickAdd() }
+                    .disabled(taskQuickAddText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .buttonStyle(.plain)
-
-            if planExpanded {
-                ForEach(state.taskPlan.items) { item in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: statusIcon(item.status))
-                            .font(.caption2)
-                            .foregroundStyle(statusColor(item.status))
-                        Text(item.content)
-                            .font(.caption)
-                            .strikethrough(item.status == .completed, color: .secondary)
-                            .foregroundStyle(item.status == .completed ? .secondary : .primary)
-                    }
-                }
-            }
+            Text("添加后任务面板以右上角小胶囊出现;点击胶囊可展开编辑。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .hiveCard(padding: 10, corner: 12)
+        .padding(12)
+        .frame(width: 300)
     }
 
-    private func statusIcon(_ status: TaskStatus) -> String {
-        switch status {
-        case .pending: return "circle"
-        case .inProgress: return "circle.dotted"
-        case .completed: return "checkmark.circle.fill"
-        case .cancelled: return "xmark.circle"
-        }
-    }
-
-    private func statusColor(_ status: TaskStatus) -> Color {
-        switch status {
-        case .pending: return .secondary
-        case .inProgress: return .accentColor
-        case .completed: return .green
-        case .cancelled: return .secondary
-        }
+    private func submitTaskQuickAdd() {
+        let trimmed = taskQuickAddText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        state.addTaskPlanItem(content: trimmed, round: taskQuickAddRound)
+        taskQuickAddText = ""
+        taskQuickAddRound = 1
+        showTaskAdd = false
     }
 
     // MARK: - 消息列表
