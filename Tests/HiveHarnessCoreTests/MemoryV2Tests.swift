@@ -159,6 +159,70 @@ struct MemoryV2Tests {
         #expect(Set(firstPage.map(\.id)).isDisjoint(with: Set(secondPage.map(\.id))))
     }
 
+    @Test("删除会话级联: 清理未复核自动记忆, 保留已启用/手动记忆并解除来源")
+    func cascadeOnSessionDelete() throws {
+        let store = try makeMemoryV2Store()
+        let pendingAuto = try store.addMemory(
+            persona: "p", content: "待复核自动记忆 冰美式一号", sourceThread: "thread-1",
+            sourceKind: "auto", confidence: 0.5, status: .pending
+        )
+        let activeAuto = try store.addMemory(
+            persona: "p", content: "已启用自动记忆 冰美式二号", sourceThread: "thread-1",
+            sourceKind: "auto", confidence: 0.8, status: .active
+        )
+        let manual = try store.addMemory(
+            persona: "p", content: "手动记忆 冰美式三号", sourceThread: "thread-1",
+            sourceKind: "manual", confidence: 1.0, status: .active
+        )
+        let otherPending = try store.addMemory(
+            persona: "p", content: "另一会话待复核 冰美式四号", sourceThread: "thread-2",
+            sourceKind: "auto", confidence: 0.5, status: .pending
+        )
+        try store.deleteSession(threadID: "thread-1", persona: "p")
+
+        let pending = try store.listMemories(persona: "p", status: .pending)
+        #expect(pending.map(\.id) == [otherPending])
+        #expect(!pending.contains { $0.id == pendingAuto })
+        let active = try store.listMemories(persona: "p", status: .active)
+        #expect(Set(active.map(\.id)) == Set([activeAuto, manual]))
+        #expect(active.allSatisfy { $0.sourceThread == nil })
+        #expect(try store.searchMemories(query: "冰美式", persona: "p", topK: 10).allSatisfy { $0.status == .active })
+        #expect(try store.searchMemories(query: "冰美式", persona: "p", topK: 10).contains { $0.id == activeAuto })
+        #expect(try store.searchMemories(query: "冰美式", persona: "p", topK: 10).contains { $0.id == manual })
+    }
+
+    @Test("30 天未复核的自动记忆自动归档, 已启用记忆不受影响")
+    func expireStalePending() throws {
+        let dbDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hive-memory-expire-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dbDir, withIntermediateDirectories: true)
+        let path = dbDir.appendingPathComponent("agent.db").path
+        let old = Date().addingTimeInterval(-45 * 86_400)
+        var store: SQLiteStore? = try SQLiteStore(path: path)
+        let pendingID = try #require(try? store!.addMemory(
+            persona: "p", content: "很久以前未复核的记忆", sourceKind: "auto", confidence: 0.5,
+            status: .pending, createdAt: old
+        ))
+        let activeID = try #require(try? store!.addMemory(
+            persona: "p", content: "很久以前已启用的记忆", sourceKind: "auto", confidence: 0.8,
+            status: .active, createdAt: old
+        ))
+        let recent = try #require(try? store!.addMemory(
+            persona: "p", content: "刚捕获的待复核记忆", sourceKind: "auto", confidence: 0.5,
+            status: .pending, createdAt: Date()
+        ))
+        store = nil
+        let reopened = try SQLiteStore(path: path)
+        let pending = try reopened.listMemories(persona: "p", status: .pending)
+        #expect(pending.map(\.id) == [recent])
+        let archived = try reopened.listMemories(persona: "p", status: .archived)
+        #expect(archived.map(\.id) == [pendingID])
+        let active = try reopened.listMemories(persona: "p", status: .active)
+        #expect(active.map(\.id) == [activeID])
+        _ = pendingID
+        _ = activeID
+    }
+
     @Test("不同内容不会误去重")
     func distinctContentsKept() throws {
         let store = try makeMemoryV2Store()

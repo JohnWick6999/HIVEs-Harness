@@ -156,6 +156,18 @@ public final class SQLiteStore: @unchecked Sendable {
             try execLocked("ALTER TABLE memories ADD COLUMN \(name) \(definition)")
         }
         try migrateMemoryFTSLocked()
+        try archiveExpiredPendingMemoriesLocked()
+    }
+
+    /// 未复核的自动捕获记忆超过 30 天未处理则归档(不删除,可恢复),避免收件箱无限增长。
+    private func archiveExpiredPendingMemoriesLocked(olderThanDays: Int = 30) throws {
+        let cutoff = ISO8601DateFormatter().string(
+            from: Date().addingTimeInterval(-Double(max(1, olderThanDays)) * 86_400)
+        )
+        _ = try executeLocked(
+            "UPDATE memories SET status = 'archived' WHERE status = 'pending' AND source_kind = 'auto' AND created_at < ?",
+            [.text(cutoff)]
+        )
     }
 
     /// FTS5 trigram 索引与触发器;旧库启动时回填。失败时检索回退字符向量。
@@ -979,6 +991,16 @@ public final class SQLiteStore: @unchecked Sendable {
         _ = try executeLocked(
             "DELETE FROM runs WHERE thread_id = ? AND persona = ?",
             [.text(threadID), .text(persona)]
+        )
+        // 会话删除的记忆策略:未复核的自动捕获随会话清理;已启用/手动/归档记忆保留,
+        // 但解除 source_thread,避免留下指向已删除会话的孤儿来源。
+        _ = try executeLocked(
+            "DELETE FROM memories WHERE persona = ? AND source_thread = ? AND source_kind = 'auto' AND status = 'pending'",
+            [.text(persona), .text(threadID)]
+        )
+        _ = try executeLocked(
+            "UPDATE memories SET source_thread = NULL WHERE persona = ? AND source_thread = ?",
+            [.text(persona), .text(threadID)]
         )
     }
 

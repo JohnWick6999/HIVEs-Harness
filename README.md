@@ -192,6 +192,7 @@ Agent 内置 `http_get`(受审批保护的 HTTP GET):
 - 检索排序:词法命中 + 字符向量 + 置信度 + 时间衰减(30 天半衰期,最近使用优先) + 使用次数微加权
 - 记忆可「归档」:不删除、不参与检索/上下文;在「已归档」中可恢复或彻底删除
 - 检索 API 支持 `offset` 分页
+- 删除会话时:未复核的自动记忆随之清理;已启用/手动/归档记忆保留并解除来源会话;启动时 30 天未复核自动记忆自动归档
 
 ## 🧾 Context Bill
 
@@ -565,7 +566,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 274 tests in 54 suites passed
+# 276 tests in 54 suites passed
 ```
 
 ## 🔄 与旧版的关系
