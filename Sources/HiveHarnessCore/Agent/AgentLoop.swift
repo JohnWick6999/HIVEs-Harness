@@ -872,6 +872,7 @@ public actor AgentLoop {
             }
         }
         let egressTaint = RunEgressTaint()
+        await runHooks(HookTrigger(event: .runStart, subjects: [], detail: session.userText), recorder: recorder)
         var messages: [ChatMessage] = [.text(.system, session.systemPrompt)]
         if !session.dynamicContext.isEmpty,
            let lastUser = session.history.lastIndex(where: { $0.role == .user }) {
@@ -981,6 +982,7 @@ public actor AgentLoop {
             )
 
             if toolCalls.isEmpty {
+                await runHooks(HookTrigger(event: .runFinish, subjects: [], detail: "completed"), recorder: recorder)
                 return (
                     text,
                     traces,
@@ -1015,6 +1017,31 @@ public actor AgentLoop {
                 yield?(.toolCalled(trace))
                 messages.append(toolMessage)
                 transcript.append(toolMessage)
+
+                // N6: 工具后 / 文件写入 / Git commit 事件触发工作区 hooks(默认关闭)。
+                await runHooks(HookTrigger(event: .toolAfter, subjects: [call.name], detail: trace.result), recorder: recorder)
+                if !trace.result.hasPrefix("工具执行失败") {
+                    let parsedArgs = Self.parseArguments(call.arguments)
+                    var changedPaths: [String] = []
+                    for change in trace.changes {
+                        if let relative = workspaceRelativePath(change.path), !changedPaths.contains(relative) {
+                            changedPaths.append(relative)
+                        }
+                    }
+                    if changedPaths.isEmpty,
+                       let rawPath = parsedArgs["path"]?.value as? String,
+                       let relative = workspaceRelativePath(rawPath) {
+                        changedPaths.append(relative)
+                    }
+                    if !changedPaths.isEmpty {
+                        await runHooks(HookTrigger(event: .fileWrite, subjects: changedPaths, detail: trace.result), recorder: recorder)
+                    }
+                    if call.name == "git_workflow",
+                       (parsedArgs["action"]?.value as? String ?? "").lowercased() == "commit" {
+                        let branch = (try? GitWorkflowService(root: workspace).currentBranch()) ?? nil
+                        await runHooks(HookTrigger(event: .gitCommit, subjects: branch.map { [$0] } ?? [], detail: trace.result), recorder: recorder)
+                    }
+                }
 
                 // todowrite 或用户编辑可能改写计划,实时推给 UI;用户编辑还要注入下一轮。
                 syncExternalPlanIfNeeded()
@@ -1055,11 +1082,13 @@ public actor AgentLoop {
             if streaming {
                 yield?(.chunk(finalText))
             }
+            await runHooks(HookTrigger(event: .runFinish, subjects: [], detail: "completed"), recorder: recorder)
             return (finalText, traces, "tool-loop-final", activeModel, usage, modelCalls, lastUsage)
         } catch {
             let limitText = "工具调用轮次过多,已停止。请把问题拆小后再试。"
             recorder.add(.error, title: "轮次上限", detail: limitText, ok: false)
             yield?(.limitReached(limitText))
+            await runHooks(HookTrigger(event: .runFinish, subjects: [], detail: "limit"), recorder: recorder)
             return (limitText, traces, "tool-loop-limit", activeModel, usage, modelCalls, lastUsage)
         }
     }
@@ -1154,6 +1183,90 @@ public actor AgentLoop {
     }
 
     /// 执行单个工具调用,统一产出轨迹与回填消息。
+    /// N6: 执行匹配的工作区 hooks。全局 hooksEnabled 默认关闭;命令经 RunCommandTool(策略+Seatbelt+审批)。
+    private func runHooks(_ trigger: HookTrigger, recorder: RunRecorder) async {
+        guard config.agent.hooksEnabled else { return }
+        let engine = HookEngine(workspace: workspace)
+        let hooks: [HookDefinition]
+        do {
+            hooks = try engine.matchingHooks(for: trigger, globallyEnabled: true)
+        } catch {
+            recorder.add(
+                .hook,
+                title: "hooks 配置无效",
+                detail: error.localizedDescription,
+                ok: false,
+                metadata: ["event": trigger.event.rawValue]
+            )
+            return
+        }
+        guard !hooks.isEmpty else { return }
+        for hook in hooks {
+            let started = Date()
+            let approval: ApprovalHandler?
+            if let approvalHandler {
+                approval = { request in
+                    let decision = await approvalHandler(request)
+                    recorder.add(
+                        .approval,
+                        title: "hook:\(hook.id)",
+                        detail: request.detail,
+                        ok: decision != .reject,
+                        metadata: [
+                            "decision": decision.rawValue,
+                            "hook": hook.id,
+                            "event": trigger.event.rawValue,
+                        ]
+                    )
+                    return decision
+                }
+            } else {
+                approval = nil
+            }
+            let tool = RunCommandTool(workspace: workspace, approval: approval)
+            var args: [String: AnyCodable] = ["command": AnyCodable(hook.command)]
+            if let timeout = hook.timeoutSeconds {
+                args["timeout_seconds"] = AnyCodable(timeout)
+            }
+            let duration: () -> Int = { Int(Date().timeIntervalSince(started) * 1000) }
+            do {
+                let result = try await tool.run(arguments: args)
+                recorder.add(
+                    .hook,
+                    title: "hook:\(hook.id)",
+                    detail: "\(trigger.event.rawValue) · \(hook.command)\n\(result.text)",
+                    durationMs: duration(),
+                    ok: !result.isError,
+                    metadata: [
+                        "hook": hook.id,
+                        "event": trigger.event.rawValue,
+                        "command": hook.command,
+                    ]
+                )
+            } catch {
+                recorder.add(
+                    .hook,
+                    title: "hook:\(hook.id)",
+                    detail: "\(trigger.event.rawValue) · \(hook.command)\n失败: \(error.localizedDescription)",
+                    durationMs: duration(),
+                    ok: false,
+                    metadata: [
+                        "hook": hook.id,
+                        "event": trigger.event.rawValue,
+                        "command": hook.command,
+                    ]
+                )
+            }
+        }
+    }
+
+    private func workspaceRelativePath(_ path: String) -> String? {
+        let root = WorkspaceCheckpointStore.realPath(workspace.path)
+        let real = WorkspaceCheckpointStore.realPath(path)
+        guard real.hasPrefix(root + "/") else { return nil }
+        return String(real.dropFirst(root.count + 1))
+    }
+
     private func execute(
         _ call: ToolCall,
         registry: ToolRegistry,

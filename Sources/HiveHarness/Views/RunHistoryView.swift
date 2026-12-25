@@ -522,6 +522,7 @@ struct RunHistoryView: View {
         case .answer: return "checkmark.bubble"
         case .plan: return "checklist"
         case .context: return "gauge"
+        case .hook: return "bolt"
         case .finished: return "checkmark.circle"
         case .error: return "exclamationmark.triangle"
         }
@@ -537,6 +538,7 @@ struct RunHistoryView: View {
         case .answer: return .green
         case .plan: return .purple
         case .context: return .teal
+        case .hook: return .pink
         case .error: return .red
         }
     }

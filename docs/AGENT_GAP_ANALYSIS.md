@@ -146,7 +146,7 @@ HIVE 目前在“运行命令（默认 sandbox 禁止 shell）→ 文件级回�
 
 ### 里程碑 M2「自动化与可观测」（M1 后）
 
-- N6 Hooks + 本地 Automations（事件/文件/定时/Git；默认关、可审计）
+- N6 Hooks + 本地 Automations（N6a ✅ 事件 hooks；N6b ⏳ cron/文件/Git 自动化调度）
 - N7 仓库索引/符号/LSP 诊断（大仓库 token 与正确率）
 - N8 受控浏览器（先浏览器，后 Mac Computer Use）
 - N9 `hive` CLI / JSONL / Agent Server / IDE 桥

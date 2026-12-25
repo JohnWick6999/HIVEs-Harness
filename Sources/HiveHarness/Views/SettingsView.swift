@@ -414,6 +414,17 @@ private struct AgentSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("Hooks / 本地自动化") {
+                Toggle("启用工作区 Hooks（N6）", isOn: $state.config.agent.hooksEnabled)
+                Text("""
+                默认关闭。开启后才会读取工作区 .hive/hooks.json(enabled=true),在 run.start / run.finish / run.error / tool.after / file.write / git.commit 事件后执行受控命令。
+                命令仍经过 .hive/policy.json 白名单 + Seatbelt;不在白名单的命令需要审批;全部写入运行台账。
+                """)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section("存储") {
                 LabeledContent("工作区") {
                     Text(state.workspace.path)

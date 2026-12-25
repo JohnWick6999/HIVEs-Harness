@@ -23,6 +23,7 @@
 | 🧷 文件检查点 | 每轮自动快照文本文件;运行日志「文件」页签看 diff;恢复单文件/整轮;hash 冲突保护、force、保留/GC | ✅ |
 | 🌿 Git/PR 工作流 | 分支/暂存/提交/worktree/推送/PR;变更与远端操作强制审批;从不 force/自动 push | ✅ |
 | 🔐 安全收尾（N5） | 网关 Token 入 Keychain;`http_get` 固定 DNS IP + 逐跳重校验;读取不可信网页后再联网强制重审 | ✅ |
+| ⚡ 本地 Hooks（N6a） | `.hive/hooks.json` + 全局显式开关;run/tool/file/git 事件触发受控命令;审批与运行台账 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -276,6 +277,20 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## ⚡ 本地 Hooks（N6a）
+
+默认关闭、双重开关、受控执行:
+
+- 全局开关:设置 → Agent →「启用工作区 Hooks（N6）」(`hooksEnabled` 默认 false)
+- 工作区:`.hive/hooks.json` 且 `"enabled": true` 才加载
+- 事件:`run.start` / `run.finish` / `run.error` / `tool.after` / `file.write` / `git.commit`
+- matcher:工具名 / 工作区相对路径 glob / Git 分支名
+- 命令由 N1 `run_command` 执行 → `.hive/policy.json` 白名单 + Seatbelt + 默认禁网;非白名单需审批;危险命令拒绝
+- 每次执行写 `hook` 运行事件(`RunEventKind.hook`),审批写 `hook:<id>` approval 事件;不进入模型上下文
+- 配置无效 fail-closed 并记 hook 错误事件;hooks 不会递归触发 tool.after
+- 示例:[hooks.example.json](docs/hooks.example.json);完整语义/限制:[docs/HOOKS.md](docs/HOOKS.md)
+- ⏳ N6b 本地 Automations(cron/文件监听/Git hook 触发器 + 后台执行)待续
 
 ## 🔐 安全收尾（N5）
 
@@ -647,7 +662,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 322 tests in 64 suites passed
+# 326 tests in 65 suites passed
 ```
 
 ## 🔄 与旧版的关系

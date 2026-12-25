@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "enabled": true,
+  "hooks": [
+    {
+      "id": "start-log",
+      "event": "run.start",
+      "command": "echo hook-start"
+    },
+    {
+      "id": "after-write-swift",
+      "event": "file.write",
+      "matcher": "Sources/**/*.swift",
+      "command": "echo hook-after-swift-write",
+      "timeoutSeconds": 30
+    },
+    {
+      "id": "after-tool",
+      "event": "tool.after",
+      "matcher": "write_file",
+      "command": "echo hook-tool"
+    },
+    {
+      "id": "after-commit",
+      "event": "git.commit",
+      "matcher": "feature/*",
+      "command": "echo hook-commit"
+    }
+  ]
+}
