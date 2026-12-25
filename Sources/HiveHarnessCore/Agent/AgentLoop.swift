@@ -116,8 +116,6 @@ public actor AgentLoop {
     /// 已启用技能的渐进披露索引(name + description),注入 system prompt
     private let skillCatalog: String
 
-    /// 历史保留条数(对齐原版 40)
-    private let historyLimit = 40
     /// 用户消息达到此长度自动写入长期记忆(对齐原版 12)
     private let autoMemoryThreshold = 12
     private let imageHint = "不要调用 read_file 去读 png/jpg/gif/webp。"
@@ -569,6 +567,8 @@ public actor AgentLoop {
         defer { endRun(session) }
         let recorder = RunRecorder(threadID: session.threadID, persona: session.persona)
         recorder.add(.started, title: "开始", detail: session.userText)
+        // 运行中先落盘 running 记录;应用崩溃/被杀时启动恢复可标记 interrupted。
+        try? store.saveRun(recorder.snapshot(status: .running, model: ""))
         let promptTokens = TokenEstimator.estimate(session.userText)
 
         do {
@@ -635,6 +635,7 @@ public actor AgentLoop {
             }
         } catch {
             recorder.add(.error, title: "失败", detail: error.localizedDescription, ok: false)
+            persistFailure(session, partialReply: nil)
             try? store.saveRun(recorder.snapshot(status: .failed, model: ""))
             throw error
         }
@@ -687,7 +688,13 @@ public actor AgentLoop {
         defer { endRun(session) }
         let recorder = RunRecorder(threadID: session.threadID, persona: session.persona)
         recorder.add(.started, title: "开始", detail: session.userText)
+        try? store.saveRun(recorder.snapshot(status: .running, model: ""))
         let promptTokens = TokenEstimator.estimate(session.userText)
+        let streamBuffer = StreamTextBuffer()
+        let capture: @Sendable (AgentStreamEvent) -> Void = { event in
+            if case .chunk(let delta) = event { streamBuffer.append(delta) }
+            yield(event)
+        }
         if !session.plan.items.isEmpty {
             yield(.planUpdated(session.plan))
         }
@@ -724,7 +731,7 @@ public actor AgentLoop {
                     pool: pool,
                     registry: registry,
                     specs: specs,
-                    yield: yield,
+                    yield: capture,
                     recorder: recorder
                 )
                 persist(session, reply: reply, traces: traces)
@@ -761,7 +768,9 @@ public actor AgentLoop {
             }
         } catch {
             recorder.add(.error, title: "失败", detail: error.localizedDescription, ok: false)
-            try? store.saveRun(recorder.snapshot(status: .failed, model: ""))
+            let partial = streamBuffer.value
+            persistFailure(session, partialReply: partial)
+            try? store.saveRun(recorder.snapshot(status: .failed, model: "", replyPreview: partial))
             throw error
         }
     }
@@ -1224,10 +1233,11 @@ public actor AgentLoop {
                 fileAttachments: attachments
             )
         )
+        // 原始 checkpoint 保留全文;请求预算由 ContextManager 按模型窗口压缩,不再硬截断 40 条。
         try? store.saveMessages(
             threadID: session.threadID,
             persona: session.persona,
-            messages: Array(history.suffix(historyLimit))
+            messages: history
         )
         try? store.addChatRecord(persona: session.persona, role: "user", content: session.userText, threadID: session.threadID)
         try? store.addChatRecord(persona: session.persona, role: "assistant", content: reply, threadID: session.threadID)
@@ -1239,6 +1249,35 @@ public actor AgentLoop {
                 sourceThread: session.threadID,
                 sourceKind: "auto",
                 confidence: 0.5
+            )
+        }
+    }
+
+    /// 失败/取消/异常时仍保存本轮用户消息与可恢复的 assistant 部分输出。
+    /// 若 App 被杀,则 running 运行记录由启动恢复标记 interrupted;用户消息至少已落盘。
+    private func persistFailure(_ session: Session, partialReply: String?) {
+        var history = session.history
+        let partial = partialReply?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !partial.isEmpty {
+            history.append(ChatMessage(role: .assistant, content: .text(partial)))
+        }
+        try? store.saveMessages(
+            threadID: session.threadID,
+            persona: session.persona,
+            messages: history
+        )
+        try? store.addChatRecord(
+            persona: session.persona,
+            role: "user",
+            content: session.userText,
+            threadID: session.threadID
+        )
+        if !partial.isEmpty {
+            try? store.addChatRecord(
+                persona: session.persona,
+                role: "assistant",
+                content: partial,
+                threadID: session.threadID
             )
         }
     }

@@ -164,6 +164,8 @@ final class AppState {
         selectedPersona = loadedConfig.agent.defaultPersona
         store = try! SQLiteStore(path: base.appendingPathComponent("agent.db").path)
 
+        // 上次进程崩溃/退出时遗留的 running 运行在启动时标为 interrupted。
+        _ = try? store.recoverInterruptedRuns()
         loadSessions()
         loadBackgroundTasks()
         if personas.load(id: selectedPersona) == nil {

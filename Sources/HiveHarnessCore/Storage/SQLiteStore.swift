@@ -927,6 +927,48 @@ public final class SQLiteStore: @unchecked Sendable {
         return try? JSONDecoder().decode(RunRecord.self, from: data)
     }
 
+    /// 上次进程遗留的 running 运行在启动时标记为 interrupted。
+    /// 不删除任何事件;补充一条"运行中断"错误事件以便运行日志回看。
+    @discardableResult
+    public func recoverInterruptedRuns() throws -> [RunRecord] {
+        lock.lock()
+        defer { lock.unlock() }
+        let rows = try queryLocked(
+            "SELECT record_json FROM runs WHERE status = ?",
+            [.text(RunStatus.running.rawValue)]
+        )
+        var recovered: [RunRecord] = []
+        let formatter = ISO8601DateFormatter()
+        let finished = Date()
+        for row in rows {
+            guard let data = textValue(row["record_json"] ?? "").data(using: .utf8),
+                  var run = try? JSONDecoder().decode(RunRecord.self, from: data)
+            else { continue }
+            run.status = .interrupted
+            run.finishedAt = finished
+            let nextSeq = (run.events.map(\.seq).max() ?? 0) + 1
+            run.events.append(RunEvent(
+                seq: nextSeq,
+                kind: .error,
+                title: "运行中断",
+                detail: "应用退出时运行尚未完成;已保留运行记录与可恢复的用户/部分输出。",
+                ok: false
+            ))
+            let json = try encodeJSON(run)
+            _ = try executeLocked(
+                "UPDATE runs SET status = ?, finished_at = ?, record_json = ? WHERE id = ?",
+                [
+                    .text(run.status.rawValue),
+                    .text(formatter.string(from: finished)),
+                    .text(json),
+                    .text(run.id),
+                ]
+            )
+            recovered.append(run)
+        }
+        return recovered
+    }
+
     public func deleteRun(id: String) throws {
         lock.lock()
         defer { lock.unlock() }

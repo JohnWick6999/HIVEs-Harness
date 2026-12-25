@@ -4,6 +4,8 @@ public enum RunStatus: String, Codable, Sendable, Equatable {
     case running
     case completed
     case failed
+    /// 应用退出/崩溃时仍未完成的运行;启动时由 SQLiteStore 标记。
+    case interrupted
 }
 
 public enum RunEventKind: String, Codable, Sendable, Equatable {
@@ -220,5 +222,22 @@ public final class RunRecorder: @unchecked Sendable {
             completionTokens: completionTokens,
             events: snapshotEvents
         )
+    }
+}
+
+
+/// 收集流式响应的部分文本,供失败/取消时持久化恢复。线程安全。
+public final class StreamTextBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var text = ""
+
+    public init() {}
+
+    public func append(_ delta: String) {
+        lock.withLock { text += delta }
+    }
+
+    public var value: String {
+        lock.withLock { text }
     }
 }

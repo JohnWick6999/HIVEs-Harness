@@ -32,7 +32,7 @@
 | 🧾 代码变更 | 写文件后底部浮窗;悬停查看行级 diff | ✅ |
 | 📊 Microsoft Office | Word/Excel/PowerPoint 读取、创建、导出 PDF | ✅ |
 | 📋 预测任务面板 | 下一轮/后续任务预测、用户执行中实时增删改、Agent 自动更新与 revision 合并 | ✅ |
-| 🧾 运行日志 | 模型/工具/审批/压缩时间线,事件回放、问答回看与 JSON 导出 | ✅ |
+| 🧾 运行日志 | 模型/工具/审批/压缩时间线,事件回放、问答回看与 JSON 导出;失败轮次恢复与中断检测 | ✅ |
 | 📊 AI 用量 | 底部状态条:token、缓存命中、模型轮数、运行/工具次数;按会话持久化 | ✅ |
 | ❓ 内置帮助 | 设置 → 帮助;左侧分组索引 + 搜索,内嵌完整设置/操作/故障文档 | ✅ |
 | 🧩 MCP | stdio + Streamable HTTP;`servers.json` 管理 | ✅ |
@@ -506,7 +506,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 247 tests in 50 suites passed
+# 250 tests in 50 suites passed
 ```
 
 ## 🔄 与旧版的关系

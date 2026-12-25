@@ -61,6 +61,9 @@ struct RunJournalTests {
         #expect(runs.count == 1)
         #expect(runs.first?.status == .failed)
         #expect(runs.first?.events.contains { $0.kind == .error } == true)
+        let saved = try store.loadMessages(threadID: "persona:assistant", persona: "assistant")
+        #expect(saved?.map(\.role) == [.user])
+        #expect(saved?.first?.content.plainText == "你好")
     }
 
     @Test("问答事件配对:已回答/未回答")
@@ -155,4 +158,84 @@ struct RunJournalTests {
         try store.deleteRun(id: "run-1")
         #expect(try store.listRuns(persona: "p").isEmpty)
     }
+    @Test("流式失败保留部分 assistant 输出")
+    func streamingFailureKeepsPartialReply() async throws {
+        struct PartialFailingClient: LLMClient {
+            func chat(messages: [ChatMessage], tools: [ToolSpec]?) async throws -> LLMResponse {
+                throw LLMError.transport("模拟断线")
+            }
+            func stream(messages: [ChatMessage], tools: [ToolSpec]?) -> AsyncThrowingStream<LLMStreamChunk, Error> {
+                AsyncThrowingStream { continuation in
+                    continuation.yield(LLMStreamChunk(delta: "这是失败前的一部分输出"))
+                    continuation.finish(throwing: LLMError.transport("模拟断线"))
+                }
+            }
+            func embed(text: String) async throws -> [Double]? { nil }
+        }
+        let ws = try tempDir()
+        let dbDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hiveharness-partial-db-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dbDir, withIntermediateDirectories: true)
+        let store = try SQLiteStore(path: dbDir.appendingPathComponent("agent.db").path)
+        let loop = AgentLoop(
+            store: store,
+            config: .default,
+            keychain: KeychainStore(service: "com.hiveharness.test.\(UUID().uuidString)"),
+            workspace: ws,
+            clientOverride: PartialFailingClient()
+        )
+        await #expect(throws: Error.self) {
+            for try await _ in await loop.stream(message: "测试部分输出", threadID: "t-partial") {}
+        }
+        let saved = try store.loadMessages(threadID: "t-partial", persona: "assistant")
+        #expect(saved?.map(\.role) == [.user, .assistant])
+        #expect(saved?.last?.content.plainText == "这是失败前的一部分输出")
+        let run = try store.listRuns(threadID: "t-partial", persona: "assistant").first
+        #expect(run?.status == .failed)
+        #expect(run?.replyPreview.contains("这是失败前的一部分输出") == true)
+    }
+
+    @Test("启动恢复: running 运行标记为 interrupted 并保留事件")
+    func interruptedRecovery() throws {
+        let dbDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hiveharness-interrupt-db-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dbDir, withIntermediateDirectories: true)
+        let store = try SQLiteStore(path: dbDir.appendingPathComponent("agent.db").path)
+        let original = RunRecord(
+            id: "run-running",
+            threadID: "t",
+            persona: "p",
+            status: .running,
+            events: [RunEvent(seq: 1, kind: .started, title: "开始")]
+        )
+        try store.saveRun(original)
+        let recovered = try store.recoverInterruptedRuns()
+        #expect(recovered.count == 1)
+        #expect(recovered.first?.status == .interrupted)
+        let loaded = try #require(try store.loadRun(id: "run-running"))
+        #expect(loaded.status == .interrupted)
+        #expect(loaded.finishedAt != nil)
+        #expect(loaded.events.last?.kind == .error)
+        #expect(loaded.events.map(\.seq) == [1, 2])
+        #expect(try store.recoverInterruptedRuns().isEmpty)
+    }
+
+    @Test("原始 checkpoint 不再硬截断 40 条")
+    func fullHistoryIsKept() async throws {
+        let fixture = try makeAgentFixture(responses: [LLMResponse(content: "收到")])
+        let history: [ChatMessage] = (0..<45).map { index in
+            ChatMessage(role: index.isMultiple(of: 2) ? .user : .assistant, content: .text("历史 \(index)"))
+        }
+        try fixture.store.saveMessages(
+            threadID: "persona:assistant",
+            persona: "assistant",
+            messages: history
+        )
+        _ = try await fixture.loop.invoke(message: "最后的问题")
+        let saved = try fixture.store.loadMessages(threadID: "persona:assistant", persona: "assistant")
+        #expect(saved?.count == 47)
+        #expect(saved?.first?.content.plainText == "历史 0")
+        #expect(saved?.last?.content.plainText == "收到")
+    }
+
 }

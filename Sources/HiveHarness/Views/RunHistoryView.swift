@@ -348,6 +348,7 @@ struct RunHistoryView: View {
         case .running: return .orange
         case .completed: return .green
         case .failed: return .red
+        case .interrupted: return .orange
         }
     }
 
