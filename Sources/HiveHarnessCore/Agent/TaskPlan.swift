@@ -15,23 +15,70 @@ public enum TaskPriority: String, Codable, Sendable, Equatable, CaseIterable {
     case low
 }
 
+/// 任务最近一次编辑来源。用户编辑过的条目在生产计划时受保护。
+public enum TaskOrigin: String, Codable, Sendable, Equatable {
+    case agent
+    case user
+}
+
 /// 会话任务计划中的一项。
 public struct TaskItem: Codable, Sendable, Equatable, Identifiable {
     public var id: UUID
     public var content: String
     public var status: TaskStatus
     public var priority: TaskPriority
+    /// 预测轮次:1 = 当前轮,2 = 下一轮,3 = 再下一轮;nil 兼容旧计划,按当前轮展示。
+    public var round: Int?
+    /// 最近编辑来源。user 条目在 agent 全量写回时保留其内容/轮次/优先级。
+    public var origin: TaskOrigin
 
     public init(
         id: UUID = UUID(),
         content: String,
         status: TaskStatus = .pending,
-        priority: TaskPriority = .medium
+        priority: TaskPriority = .medium,
+        round: Int? = nil,
+        origin: TaskOrigin = .agent
     ) {
         self.id = id
         self.content = content
         self.status = status
         self.priority = priority
+        self.round = round
+        self.origin = origin
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, content, status, priority, round, origin
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        content = try container.decode(String.self, forKey: .content)
+        status = try container.decodeIfPresent(TaskStatus.self, forKey: .status) ?? .pending
+        priority = try container.decodeIfPresent(TaskPriority.self, forKey: .priority) ?? .medium
+        round = try container.decodeIfPresent(Int.self, forKey: .round)
+        origin = try container.decodeIfPresent(TaskOrigin.self, forKey: .origin) ?? .agent
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(content, forKey: .content)
+        try container.encode(status, forKey: .status)
+        try container.encode(priority, forKey: .priority)
+        try container.encodeIfPresent(round, forKey: .round)
+        try container.encode(origin, forKey: .origin)
+    }
+
+    public static func roundTitle(_ round: Int?) -> String {
+        switch round ?? 1 {
+        case 1: return "本轮"
+        case 2: return "下一轮"
+        case 3: return "再下一轮"
+        default: return "第 \(round ?? 1) 轮"
+        }
     }
 }
 
@@ -43,6 +90,8 @@ public enum TaskPlanError: Error, Sendable, Equatable {
     case multipleInProgress
     case missingTodos
     case invalidItem
+    case invalidRound(Int)
+    case revisionConflict(Int)
     case runEnded
 }
 
@@ -55,6 +104,8 @@ extension TaskPlanError: LocalizedError {
         case .multipleInProgress: return "同一时间只能有一个正在执行的任务"
         case .missingTodos: return "缺少 todos 参数,且必须是数组"
         case .invalidItem: return "任务项格式无效"
+        case .invalidRound(let round): return "预测轮次 \(round) 无效(允许 1–12)"
+        case .revisionConflict(let current): return "任务计划已被更新(当前 revision \(current)),请重新读取后再修改"
         case .runEnded: return "本轮任务已经结束,无法更新任务计划"
         }
     }
@@ -66,14 +117,49 @@ public struct TaskPlan: Codable, Sendable, Equatable {
     public var items: [TaskItem]
     public var running: Bool
     public var runID: String
+    /// 每次用户或 agent 写回递增;用于实时同步与乐观并发控制。
+    public var revision: Int
+    /// 最近一次写回来源。运行中的 AgentLoop 据此区分用户编辑并注入最新计划。
+    public var lastEditedBy: TaskOrigin
 
-    public init(items: [TaskItem] = [], running: Bool = false, runID: String = "") {
+    public init(
+        items: [TaskItem] = [],
+        running: Bool = false,
+        runID: String = "",
+        revision: Int = 0,
+        lastEditedBy: TaskOrigin = .agent
+    ) {
         self.items = items
         self.running = running
         self.runID = runID
+        self.revision = revision
+        self.lastEditedBy = lastEditedBy
     }
 
     public static let empty = TaskPlan()
+
+    enum CodingKeys: String, CodingKey {
+        case items, running, runID, revision, lastEditedBy
+    }
+
+    /// 兼容旧版 task_plans JSON:缺少的新字段使用默认值,不丢旧计划。
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        items = try container.decodeIfPresent([TaskItem].self, forKey: .items) ?? []
+        running = try container.decodeIfPresent(Bool.self, forKey: .running) ?? false
+        runID = try container.decodeIfPresent(String.self, forKey: .runID) ?? ""
+        revision = try container.decodeIfPresent(Int.self, forKey: .revision) ?? 0
+        lastEditedBy = try container.decodeIfPresent(TaskOrigin.self, forKey: .lastEditedBy) ?? .agent
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(items, forKey: .items)
+        try container.encode(running, forKey: .running)
+        try container.encode(runID, forKey: .runID)
+        try container.encode(revision, forKey: .revision)
+        try container.encode(lastEditedBy, forKey: .lastEditedBy)
+    }
 
     /// 校验并返回自身(顺序:数量 → 内容 → 并发状态)。
     @discardableResult
@@ -83,6 +169,9 @@ public struct TaskPlan: Codable, Sendable, Equatable {
             let trimmed = item.content.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { throw TaskPlanError.emptyContent }
             guard trimmed.count <= 1000 else { throw TaskPlanError.contentTooLong(trimmed.count) }
+            if let round = item.round, !(1...12).contains(round) {
+                throw TaskPlanError.invalidRound(round)
+            }
         }
         guard items.filter({ $0.status == .inProgress }).count <= 1 else {
             throw TaskPlanError.multipleInProgress
@@ -99,16 +188,28 @@ public struct TaskPlan: Codable, Sendable, Equatable {
     }
 
     /// 注入系统提示词的任务进度文本;空计划返回空串。
+    /// 包含 id / round / revision,便于 agent 合并用户编辑与预测后续轮次。
     public var promptText: String {
         guard !items.isEmpty else { return "" }
-        let lines = items.map { "- [\($0.status.rawValue)] \($0.content)" }
-        return "[当前会话任务进度]\n" + lines.joined(separator: "\n")
+        let lines = items.map { item in
+            let round = item.round.map(String.init) ?? "1"
+            return "- [\(item.status.rawValue)] [id=\(item.id.uuidString)] [round=\(round)] \(item.content)"
+        }
+        return "[当前会话任务进度]\n"
+            + "(revision=\(revision); round 1=本轮, 2=下一轮; 用户可实时修改)\n"
+            + lines.joined(separator: "\n")
     }
 
     /// 工具结果中的可读列表。
     public var displayText: String {
-        guard !items.isEmpty else { return "当前没有任务计划。" }
-        return (["任务进度 \(progressText)"] + items.map { "- [\($0.status.rawValue)] \($0.content)" })
+        guard !items.isEmpty else {
+            return "当前没有任务计划。(revision=\(revision))"
+        }
+        let lines = items.map { item in
+            let round = item.round.map(String.init) ?? "1"
+            return "- [\(item.status.rawValue)] [id=\(item.id.uuidString)] [round=\(round)] \(item.content)"
+        }
+        return (["任务进度 \(progressText) (revision \(revision))"] + lines)
             .joined(separator: "\n")
     }
 }

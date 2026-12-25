@@ -544,6 +544,111 @@ final class AppState {
 
     // MARK: - 工作模式与审批
 
+    // MARK: - 预测任务面板(用户实时编辑)
+
+    /// 用户编辑任务面板。写入带 revision 的原子更新;用户编辑过的条目
+    /// 标记为 origin=.user,agent 的 todowrite 不会覆盖或删除它们。
+    private func editUserTaskPlan(_ transform: (inout TaskPlan) -> Void) {
+        let thread = currentThreadID
+        let persona = selectedPersona
+        let expected = taskPlan.revision
+        do {
+            let updated = try store.updateTaskPlan(
+                threadID: thread,
+                persona: persona,
+                expectedRevision: expected
+            ) { plan in
+                transform(&plan)
+                plan.lastEditedBy = .user
+            }
+            if thread == currentThreadID, persona == selectedPersona {
+                taskPlan = updated
+                errorMessage = nil
+            }
+        } catch TaskPlanError.revisionConflict(let current) {
+            if thread == currentThreadID, persona == selectedPersona {
+                taskPlan = (try? store.loadTaskPlan(threadID: thread, persona: persona)) ?? taskPlan
+                errorMessage = "任务面板刚被更新到 revision \(current),已刷新;请复核后重试。"
+            }
+        } catch {
+            errorMessage = "任务面板更新失败:\(error.localizedDescription)"
+        }
+    }
+
+    /// 添加任务。round:1=本轮,2=下一轮,3=再下一轮。
+    func addTaskPlanItem(content: String, round: Int = 1, priority: TaskPriority = .medium) {
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        editUserTaskPlan { plan in
+            let item = TaskItem(
+                content: trimmed,
+                status: .pending,
+                priority: priority,
+                round: round,
+                origin: .user
+            )
+            plan.items.append(item)
+        }
+    }
+
+    /// 用户修改任务内容。保留 id/status/round/priority,并标记为 user 来源。
+    func editTaskPlanContent(_ id: UUID, content: String) {
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        editUserTaskPlan { plan in
+            guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
+            plan.items[index].content = trimmed
+            plan.items[index].origin = .user
+        }
+    }
+
+    /// 用户设置任务状态。只允许一个 in_progress;设置新的 in_progress 会把旧的降为 pending。
+    func setTaskPlanStatus(_ id: UUID, status: TaskStatus) {
+        editUserTaskPlan { plan in
+            guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
+            if status == .inProgress {
+                for other in plan.items.indices where plan.items[other].id != id
+                    && plan.items[other].status == .inProgress {
+                    plan.items[other].status = .pending
+                }
+            }
+            plan.items[index].status = status
+            plan.items[index].origin = .user
+        }
+    }
+
+    /// 用户设置预测轮次。
+    func setTaskPlanRound(_ id: UUID, round: Int) {
+        guard (1...12).contains(round) else { return }
+        editUserTaskPlan { plan in
+            guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
+            plan.items[index].round = round
+            plan.items[index].origin = .user
+        }
+    }
+
+    /// 用户设置优先级。
+    func setTaskPlanPriority(_ id: UUID, priority: TaskPriority) {
+        editUserTaskPlan { plan in
+            guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
+            plan.items[index].priority = priority
+            plan.items[index].origin = .user
+        }
+    }
+
+    /// 用户删除任务。
+    func deleteTaskPlanItem(_ id: UUID) {
+        editUserTaskPlan { plan in
+            plan.items.removeAll { $0.id == id }
+        }
+    }
+
+    /// 应用 agent 的 planUpdated 事件:忽略比当前用户编辑更旧的 revision。
+    private func applyAgentPlanUpdate(_ plan: TaskPlan) {
+        guard plan.revision >= taskPlan.revision else { return }
+        taskPlan = plan
+    }
+
     /// 切换工作模式;进入完全控制前必须通过系统身份验证(Touch ID / 登录密码)。
     func setWorkMode(_ mode: WorkMode) async {
         guard mode != config.agent.workMode else { return }
@@ -788,7 +893,7 @@ final class AppState {
                         messages[index] = message
                     }
                 case .planUpdated(let plan):
-                    if requestThread == currentThreadID { taskPlan = plan }
+                    if requestThread == currentThreadID { applyAgentPlanUpdate(plan) }
                 case .contextUpdated(let context):
                     if requestThread == currentThreadID { contextState = context }
                 case .fallback(let text):

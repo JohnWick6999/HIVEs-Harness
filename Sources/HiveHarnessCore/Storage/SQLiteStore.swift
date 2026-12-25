@@ -620,6 +620,49 @@ public final class SQLiteStore: @unchecked Sendable {
         )
     }
 
+    /// 在单个数据库锁内读取 → 校验 revision → 修改 → 校验计划 → 写回。
+    /// 用户与 agent 都通过这里写计划,避免 load/save 之间的丢更新。
+    @discardableResult
+    public func updateTaskPlan(
+        threadID: String,
+        persona: String,
+        expectedRevision: Int? = nil,
+        transform: (inout TaskPlan) throws -> Void
+    ) throws -> TaskPlan {
+        lock.lock()
+        defer { lock.unlock() }
+        let rows = try queryLocked(
+            "SELECT plan_json FROM task_plans WHERE thread_id = ? AND persona = ?",
+            [.text(threadID), .text(persona)]
+        )
+        var plan: TaskPlan
+        if let row = rows.first,
+           let data = textValue(row["plan_json"] ?? "").data(using: .utf8),
+           let decoded = try? JSONDecoder().decode(TaskPlan.self, from: data) {
+            plan = decoded
+        } else {
+            plan = .empty
+        }
+        if let expected = expectedRevision, expected != plan.revision {
+            throw TaskPlanError.revisionConflict(plan.revision)
+        }
+        try transform(&plan)
+        try plan.validated()
+        plan.revision += 1
+        let json = try encodeJSON(plan)
+        _ = try executeLocked(
+            """
+            INSERT INTO task_plans(thread_id, persona, plan_json, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(thread_id, persona) DO UPDATE SET
+                plan_json=excluded.plan_json,
+                updated_at=excluded.updated_at
+            """,
+            [.text(threadID), .text(persona), .text(json), .text(now())]
+        )
+        return plan
+    }
+
     /// 读取任务计划;不存在时返回空计划(不创建行)。
     public func loadTaskPlan(threadID: String, persona: String) throws -> TaskPlan {
         lock.lock()

@@ -342,8 +342,12 @@ public actor AgentLoop {
         若用户要求写到桌面或其他目录,在安全模式下将文件写入工作区并说明实际完整路径;在完全控制模式下可以直接写入。
 
         [任务计划]
-        多步骤执行任务开始时使用 todowrite 创建具体任务列表,只将当前步骤标为 in_progress,每完成一个步骤就更新。
+        多步骤执行任务开始时使用 todowrite 创建预测任务面板:除当前步骤外,尽量预测接下来几轮要完成的任务。
+        每个任务的 round 表示预计轮次(1=本轮,2=下一轮,3=再下一轮);只将当前步骤标为 in_progress,每完成一个步骤就更新。
         验证后才标为 completed。中断或失败时保留未完成状态,不要虚报完成;简单问答不需要计划。
+        用户可以在执行中实时修改任务面板。以最新计划与 revision 为准,不要删除或回退用户新增/修改的任务;
+        写回已有任务时保留 id 并带上 expectedRevision。若收到 revision 冲突,先 todoread 读取最新计划,合并后再重试。
+        若看到“[用户更新了任务面板]”,下一轮立即按用户的新计划调整,不要继续旧步骤。
 
         \(clarificationSection)
 
@@ -799,6 +803,24 @@ public actor AgentLoop {
         var usage = LLMUsage.zero
         var modelCalls = 0
         var lastUsage = LLMUsage.zero
+
+        /// 用户可以在 agent 执行中实时编辑任务面板。每个模型步骤前以及工具
+        /// 执行后重新读取存储;有变化就推送 UI,用户编辑还追加一条系统提示,
+        /// 让下一轮模型以最新计划为准。
+        func syncExternalPlanIfNeeded() {
+            guard let latest = currentPlan(session), latest != lastPlan else { return }
+            lastPlan = latest
+            recorder.add(.plan, title: "任务计划", detail: latest.displayText)
+            yield?(.planUpdated(latest))
+            if latest.lastEditedBy == .user {
+                messages.append(.text(.system, """
+                [用户更新了任务面板]
+                用户刚刚修改了任务计划,请以以下最新计划为准,不要回退或删除用户编辑:
+                \(latest.promptText)
+                """))
+            }
+        }
+
         let contextManager = ContextManager(
             store: store,
             contextWindow: pool.contextWindow,
@@ -806,6 +828,7 @@ public actor AgentLoop {
         )
 
         for round in 0..<max(config.agent.maxRounds, 1) {
+            syncExternalPlanIfNeeded()
             // 每次模型调用前检查预算;压缩只影响请求视图,不改动完整历史
             let prepared = try await contextManager.prepare(
                 messages: messages,
@@ -902,16 +925,13 @@ public actor AgentLoop {
                 yield?(.toolCalled(trace))
                 messages.append(toolMessage)
 
-                // todowrite 等工具可能改写计划,实时推给 UI
-                if let updated = currentPlan(session), updated != lastPlan {
-                    lastPlan = updated
-                    recorder.add(.plan, title: "任务计划", detail: updated.displayText)
-                    yield?(.planUpdated(updated))
-                }
+                // todowrite 或用户编辑可能改写计划,实时推给 UI;用户编辑还要注入下一轮。
+                syncExternalPlanIfNeeded()
             }
         }
 
         // 到达轮次上限时不再硬停:让模型基于已有结果做一次无工具总结。
+        syncExternalPlanIfNeeded()
         let limitInstruction = "已达到本轮工具轮次上限。请基于已有工具结果给出最终答复,不要再调用工具;如果仍未完成,说明剩余工作和下一步。"
         var finalMessages = messages
         finalMessages.append(.text(.system, limitInstruction))

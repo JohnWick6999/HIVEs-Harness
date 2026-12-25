@@ -43,8 +43,8 @@ struct ChatView: View {
                 )
                 VStack(spacing: 0) {
                     header
-                if !state.taskPlan.items.isEmpty {
-                    planPanel
+                if !state.taskPlan.items.isEmpty || state.isBusy {
+                    TaskForecastPanel()
                         .padding(.horizontal, 12)
                         .padding(.top, 8)
                 }

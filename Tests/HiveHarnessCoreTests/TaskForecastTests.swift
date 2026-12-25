@@ -1,0 +1,154 @@
+import Foundation
+@testable import HiveHarnessCore
+import Testing
+
+private func makeForecastStore() throws -> SQLiteStore {
+    let dbDir = FileManager.default.temporaryDirectory
+        .appendingPathComponent("hiveharness-forecast-db-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dbDir, withIntermediateDirectories: true)
+    return try SQLiteStore(path: dbDir.appendingPathComponent("agent.db").path)
+}
+
+private func todoArguments(
+    expectedRevision: Int?,
+    items: [[String: Any]]
+) -> [String: AnyCodable] {
+    var args: [String: AnyCodable] = ["todos": AnyCodable(items)]
+    if let expectedRevision { args["expectedRevision"] = AnyCodable(expectedRevision) }
+    return args
+}
+
+@Suite("预测任务面板")
+struct TaskForecastTests {
+    @Test("旧版 task_plans JSON 缺少新字段时仍能读取")
+    func legacyDecodeDefaults() throws {
+        let id = UUID().uuidString
+        let json = """
+        {"items":[{"id":"\(id)","content":"旧任务","status":"pending","priority":"medium"}],"running":false,"runID":""}
+        """
+        let plan = try JSONDecoder().decode(TaskPlan.self, from: Data(json.utf8))
+        #expect(plan.items.count == 1)
+        #expect(plan.items[0].content == "旧任务")
+        #expect(plan.revision == 0)
+        #expect(plan.lastEditedBy == .agent)
+        #expect(plan.items[0].origin == .agent)
+        #expect(plan.items[0].round == nil)
+    }
+
+    @Test("todowrite: revision 冲突返回最新计划; 用户编辑与用户任务被保留")
+    func agentMergePreservesUserEdits() throws {
+        let store = try makeForecastStore()
+        let oldID = UUID()
+        let old = TaskItem(
+            id: oldID,
+            content: "原任务",
+            status: .pending,
+            priority: .high,
+            round: 1,
+            origin: .user
+        )
+        let userAdded = TaskItem(
+            content: "用户新任务",
+            status: .pending,
+            priority: .medium,
+            round: 2,
+            origin: .user
+        )
+        try store.saveTaskPlan(
+            TaskPlan(items: [old, userAdded], running: true, runID: "run-1", revision: 5, lastEditedBy: .user),
+            threadID: "t",
+            persona: "p"
+        )
+        let tool = TaskPlanTools.TodoWriteTool(store: store, threadID: "t", persona: "p", runID: "run-1")
+        let payload = [
+            ["id": oldID.uuidString, "content": "agent 改写的旧内容", "status": "in_progress", "priority": "low", "round": 1] as [String: Any],
+            ["content": "agent 新任务", "status": "pending", "priority": "high", "round": 3] as [String: Any],
+        ]
+
+        // Stale or missing revision: refuse the whole replacement, keep plan.
+        let stale = try tool.run(arguments: todoArguments(expectedRevision: 4, items: payload))
+        #expect(stale.text.contains("写回冲突"))
+        #expect(stale.text.contains("用户新任务"))
+        #expect(try store.loadTaskPlan(threadID: "t", persona: "p").revision == 5)
+
+        let noRevision = try tool.run(arguments: todoArguments(expectedRevision: nil, items: payload))
+        #expect(noRevision.text.contains("写回冲突"))
+        #expect(try store.loadTaskPlan(threadID: "t", persona: "p").revision == 5)
+
+        // Fresh revision: IDs/origin/round merge and user-owned items survive.
+        let merged = try tool.run(arguments: todoArguments(expectedRevision: 5, items: payload))
+        #expect(!merged.text.contains("写回冲突"))
+        let plan = try store.loadTaskPlan(threadID: "t", persona: "p")
+        #expect(plan.revision == 6)
+        #expect(plan.lastEditedBy == .agent)
+        #expect(plan.items.count == 3)
+        let oldAfter = try #require(plan.items.first { $0.id == oldID })
+        #expect(oldAfter.content == "原任务")
+        #expect(oldAfter.priority == .high)
+        #expect(oldAfter.round == 1)
+        #expect(oldAfter.status == .inProgress)
+        #expect(oldAfter.origin == .user)
+        #expect(plan.items.contains { $0.content == "用户新任务" && $0.origin == .user })
+        let newAgent = try #require(plan.items.first { $0.content == "agent 新任务" })
+        #expect(newAgent.round == 3)
+        #expect(newAgent.origin == .agent)
+    }
+
+    @Test("AgentLoop: 用户在工具执行中编辑计划, 下一模型步骤收到最新计划")
+    func midRunUserEditReachesNextRound() async throws {
+        let store = try makeForecastStore()
+        let ws = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hiveharness-forecast-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: ws, withIntermediateDirectories: true)
+
+        struct UserEditTool: Tool {
+            let store: SQLiteStore
+            let name = "todowrite"
+            let spec = ToolSpec(name: "todowrite", description: "test user edit", parameters: [:])
+            func run(arguments: [String: AnyCodable]) async throws -> ToolResult {
+                try store.updateTaskPlan(threadID: "t-plan", persona: "assistant") { plan in
+                    plan.items = [
+                        TaskItem(content: "用户实时插入的任务", status: .inProgress, priority: .high, round: 1, origin: .user)
+                    ]
+                    plan.lastEditedBy = .user
+                }
+                return ToolResult(text: "用户编辑已记录")
+            }
+        }
+
+        let mock = MockLLMClient(
+            responses: [],
+            streamResponses: [
+                [LLMStreamChunk(delta: "", toolCallAccumulator: [ToolCall(name: "todowrite", arguments: "{}")])],
+                [LLMStreamChunk(delta: "已按用户新计划处理")],
+            ]
+        )
+        let loop = AgentLoop(
+            store: store,
+            config: .default,
+            keychain: KeychainStore(service: "com.hiveharness.test.\(UUID().uuidString)"),
+            workspace: ws,
+            clientOverride: mock,
+            extraTools: [UserEditTool(store: store)]
+        )
+
+        var plans: [TaskPlan] = []
+        var reply = ""
+        for try await event in await loop.stream(message: "先做个计划", threadID: "t-plan") {
+            if case .planUpdated(let plan) = event { plans.append(plan) }
+            if case .finished(let result) = event { reply = result.reply }
+        }
+
+        #expect(reply == "已按用户新计划处理")
+        #expect(plans.contains { $0.items.contains { $0.content == "用户实时插入的任务" } })
+        let requests = mock.capturedMessages()
+        #expect(requests.count >= 2)
+        let second = try #require(requests.last)
+        #expect(second.contains { $0.role == .system && $0.content.plainText.contains("[用户更新了任务面板]") })
+        #expect(second.contains { $0.role == .system && $0.content.plainText.contains("用户实时插入的任务") })
+
+        let stored = try store.loadTaskPlan(threadID: "t-plan", persona: "assistant")
+        #expect(stored.items.contains { $0.content == "用户实时插入的任务" && $0.origin == .user })
+        #expect(stored.running == false)
+    }
+}

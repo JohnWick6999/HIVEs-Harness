@@ -29,7 +29,7 @@
 | 🕒 后台任务 | 子代理后台运行、状态/结果面板、取消、重启恢复与手动重试 | ✅ |
 | 🧾 代码变更 | 写文件后底部浮窗;悬停查看行级 diff | ✅ |
 | 📊 Microsoft Office | Word/Excel/PowerPoint 读取、创建、导出 PDF | ✅ |
-| 📋 任务计划 | todo 工具、计划面板、超预算摘要压缩 | ✅ |
+| 📋 预测任务面板 | 下一轮/后续任务预测、用户执行中实时增删改、Agent 自动更新与 revision 合并 | ✅ |
 | 🧾 运行日志 | 模型/工具/审批/压缩时间线,事件回放、问答回看与 JSON 导出 | ✅ |
 | 📊 AI 用量 | 底部状态条:token、缓存命中、模型轮数、运行/工具次数;按会话持久化 | ✅ |
 | ❓ 内置帮助 | 设置 → 帮助;左侧分组索引 + 搜索,内嵌完整设置/操作/故障文档 | ✅ |
@@ -307,6 +307,15 @@ Agent 已接入本机 Microsoft Office(Word / Excel / PowerPoint 16+):
 
 前提:本机安装 Microsoft Word / Excel / PowerPoint。未安装时工具返回明确错误。
 
+
+### 预测任务面板
+
+- Agent 用 `todowrite` 预测接下来几轮的步骤;每个任务可带 `round`(1=本轮,2=下一轮,3=再下一轮)。
+- 面板按轮次分组展示任务进度;用户可以在 Agent 执行中直接添加、改内容、改状态、改轮次或删除任务。
+- 用户编辑在存储层标记为 `origin=user`,Agent 的整表写回不会覆盖内容/轮次/优先级,也不会删除用户任务。
+- 每次写回递增 `revision`;用户实时编辑会在下一模型步骤注入最新计划。`todowrite` 带 `expectedRevision` 时遇到并发修改会返回冲突和最新计划,Agent 先 `todoread` 合并再重试。
+- 旧的平铺 task plan JSON 可直接读取;缺少的 revision/origin/round 使用默认值。
+
 ## 🧰 原生工具集
 
 - **文件检索**:`glob` 按模式找文件,`grep` 按正则搜内容
@@ -315,7 +324,7 @@ Agent 已接入本机 Microsoft Office(Word / Excel / PowerPoint 16+):
 - **联网**:`http_get` 支持 GET/POST/PUT/PATCH/DELETE、headers、body;`web_search` 搜索公开网页
 - **文档**:`read_pdf` 提取 PDF 文本,按页返回
 - **代码/工作区**:`read_file`、`write_file`、`list_dir`
-- **记忆/计划**:`search_memory`、`add_memory`、`todowrite`、`todoread`
+- **记忆/计划**:`search_memory`、`add_memory`、`todowrite`、`todoread`;预测任务面板支持轮次分组与 revision 合并
 - **技能/插件**:`list_skills`、`run_skill`、`create_plugin`
 - **子代理**:`run_subagent`、`run_subagent_cluster`、`spawn_background_task`
 - **MCP**:启用的服务器工具动态注册为 `mcp__<server>__<tool>`
@@ -494,7 +503,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 239 tests in 49 suites passed
+# 242 tests in 50 suites passed
 ```
 
 ## 🔄 与旧版的关系
