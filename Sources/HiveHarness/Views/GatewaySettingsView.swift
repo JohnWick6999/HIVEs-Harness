@@ -5,6 +5,8 @@ import HiveHarnessCore
 /// 本地 OpenAI 兼容网关设置。
 struct GatewaySettingsView: View {
     @Environment(AppState.self) private var state
+    @State private var tokenDraft = ""
+    @State private var didLoadToken = false
 
     var body: some View {
         @Bindable var state = state
@@ -30,10 +32,10 @@ struct GatewaySettingsView: View {
                         .disabled(state.gatewayRunning)
                     Text("仅监听 127.0.0.1").font(.caption).foregroundStyle(.secondary)
                 }
-                SecureField("Bearer Token(必填)", text: $state.config.gateway.token)
+                SecureField("Bearer Token(必填;保存在 Keychain)", text: $tokenDraft)
                     .textFieldStyle(.roundedBorder)
-                if state.config.gateway.token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text("启动前必须设置 Bearer Token;空 Token 不再开放网关。")
+                if tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("启动前必须设置 Bearer Token;空 Token 不再开放网关。Token 存入 Keychain,不写入 config.json。")
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 }
@@ -49,11 +51,15 @@ struct GatewaySettingsView: View {
                         }
                     } else {
                         Button("启动网关") {
+                            state.setGatewayToken(tokenDraft)
                             Task { await state.startGateway() }
                         }
                         .keyboardShortcut(.defaultAction)
                     }
-                    Button("保存配置") { state.saveConfig() }
+                    Button("保存配置") {
+                        state.setGatewayToken(tokenDraft)
+                        state.saveConfig()
+                    }
                     Spacer()
                 }
             }
@@ -96,5 +102,15 @@ struct GatewaySettingsView: View {
             }
         }
         .padding()
+        .onAppear {
+            state.migrateGatewayTokenIfNeeded()
+            if !didLoadToken {
+                tokenDraft = state.gatewayToken
+                didLoadToken = true
+            }
+        }
+        .onDisappear {
+            if didLoadToken { state.setGatewayToken(tokenDraft) }
+        }
     }
 }

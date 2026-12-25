@@ -29,6 +29,15 @@ public struct ApprovalLeaseStore: Sendable {
         return expiry > now
     }
 
+    /// 审批请求级判定:forcePrompt(taint guard)永远不复用租约。
+    public mutating func isAllowed(request: ApprovalRequest, now: Date = Date()) -> Bool {
+        guard !request.forcePrompt else {
+            prune(now: now)
+            return false
+        }
+        return isAllowed(key: request.key, now: now)
+    }
+
     public mutating func removeAll() {
         leases.removeAll()
     }

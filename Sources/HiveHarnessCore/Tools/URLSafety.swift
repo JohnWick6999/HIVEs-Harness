@@ -12,13 +12,20 @@ public enum URLSafety {
     }
 
     /// 校验 URL 协议/主机,并解析所有地址;任何私网/环回/保留地址都拒绝。
-    public static func validate(_ url: URL, dnsResolver: Resolver = systemResolver) async throws {
+    /// 返回已校验的地址列表,供调用方把连接固定到其中某个 IP(防 DNS rebinding)。
+    public static func validateAndResolve(
+        _ url: URL,
+        dnsResolver: Resolver = systemResolver
+    ) async throws -> [String] {
         guard let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
               let host = url.host?.trimmingCharacters(in: .whitespacesAndNewlines),
               !host.isEmpty
         else {
             throw ToolError.invalidArguments("需要完整的 http/https URL")
+        }
+        guard url.user == nil, url.password == nil else {
+            throw ToolError.invalidArguments("URL 不允许包含用户名/密码凭据")
         }
         let normalizedHost = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
         guard !isPrivateHost(normalizedHost) else {
@@ -31,6 +38,11 @@ public enum URLSafety {
         for address in addresses where isPrivateAddress(address) {
             throw ToolError.permissionDenied("http_get 主机解析到本机或私网地址: \(host) → \(address)")
         }
+        return addresses
+    }
+
+    public static func validate(_ url: URL, dnsResolver: Resolver = systemResolver) async throws {
+        _ = try await validateAndResolve(url, dnsResolver: dnsResolver)
     }
 
     /// 同步校验(供 URLSession 重定向委托使用):字面量 + 系统 DNS 结果都必须是公网。
@@ -41,6 +53,9 @@ public enum URLSafety {
               !host.isEmpty
         else {
             throw ToolError.invalidArguments("需要完整的 http/https URL")
+        }
+        guard url.user == nil, url.password == nil else {
+            throw ToolError.invalidArguments("URL 不允许包含用户名/密码凭据")
         }
         let normalizedHost = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
         guard !isPrivateHost(normalizedHost) else {

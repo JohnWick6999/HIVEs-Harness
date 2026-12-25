@@ -768,7 +768,8 @@ final class AppState {
 
     /// Agent 调用:等待用户在界面上选择一次/始终/拒绝。
     func requestApproval(_ request: ApprovalRequest) async -> ApprovalDecision {
-        if approvalLeases.isAllowed(key: request.key) { return .once }
+        // forcePrompt(taint guard):即使同一 subject 仍在 10 分钟租约内,也必须重新让用户确认。
+        if approvalLeases.isAllowed(request: request) { return .once }
         return await withCheckedContinuation { continuation in
             approvalContinuation = continuation
             pendingApproval = request
@@ -1081,6 +1082,14 @@ final class AppState {
 
     /// 持久化配置与 API Key
     func saveConfig() {
+        // 网关 Token 不落 config.json:保存前迁入 Keychain;迁移失败时保留旧值避免丢 Token。
+        if !GatewayTokenStore.normalized(config.gateway.token).isEmpty {
+            if migrateGatewayTokenIfNeeded() {
+                config.gateway.token = ""
+            } else {
+                gatewayError = "网关 Token 写入 Keychain 失败;为免丢失暂时保留旧配置字段,请检查钥匙串权限。"
+            }
+        }
         let normalized = config.normalized()
         config = normalized
         try? configStore.save(normalized)
@@ -1673,11 +1682,42 @@ final class AppState {
         "http://127.0.0.1:\(gatewayPort ?? config.gateway.port)/v1"
     }
 
+    /// 网关 Token 只从 Keychain 读取(兼容尚未迁移的旧 config 字段);不写入 config.json。
+    var gatewayToken: String {
+        GatewayTokenStore.load(keychain: keychain, legacyConfigToken: config.gateway.token)
+    }
+
+    /// 把旧 config 明文 Token 迁入 Keychain;失败时保留旧字段供本次使用并返回 false。
+    @discardableResult
+    func migrateGatewayTokenIfNeeded() -> Bool {
+        let legacy = GatewayTokenStore.normalized(config.gateway.token)
+        guard !legacy.isEmpty else { return true }
+        if GatewayTokenStore.migrateLegacy(configToken: legacy, keychain: keychain) {
+            config.gateway.token = ""
+            try? configStore.save(config.normalized())
+            return true
+        }
+        return false
+    }
+
+    /// 保存/清除 Keychain 中的网关 Token;不把 Token 写入配置文件。
+    func setGatewayToken(_ token: String) {
+        do {
+            try GatewayTokenStore.save(token, keychain: keychain)
+            config.gateway.token = ""
+            try? configStore.save(config.normalized())
+            gatewayError = nil
+        } catch {
+            gatewayError = "网关 Token 写入 Keychain 失败: \(error.localizedDescription)"
+        }
+    }
+
     func startGateway() async {
         guard !gatewayRunning else { return }
+        migrateGatewayTokenIfNeeded()
         let normalized = config.normalized()
         let modelIDs = normalized.models.keys.sorted()
-        let token = normalized.gateway.token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let token = gatewayToken.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !token.isEmpty else {
             gatewayError = "本地网关必须设置 Bearer Token 才能启动;请在设置中填写。"
             gatewayRunning = false

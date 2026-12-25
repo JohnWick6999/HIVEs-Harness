@@ -22,6 +22,7 @@
 | 📜 项目规则 | 自动加载 `HIVE.md`/`AGENTS.md`/`CLAUDE.md`/`.hive/rules`;目录越深越优先;Context Bill 来源/条数;设置页查看/开关 | ✅ |
 | 🧷 文件检查点 | 每轮自动快照文本文件;运行日志「文件」页签看 diff;恢复单文件/整轮;hash 冲突保护、force、保留/GC | ✅ |
 | 🌿 Git/PR 工作流 | 分支/暂存/提交/worktree/推送/PR;变更与远端操作强制审批;从不 force/自动 push | ✅ |
+| 🔐 安全收尾（N5） | 网关 Token 入 Keychain;`http_get` 固定 DNS IP + 逐跳重校验;读取不可信网页后再联网强制重审 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -275,6 +276,14 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🔐 安全收尾（N5）
+
+- **网关 Token 入 Keychain**：account `gateway.bearer_token`;旧 `config.gateway.token` 仅迁移;保存/启动/打开网关设置时迁移并清空明文;迁移失败保留旧值并报错不丢 Token
+- **DNS pinning**：默认 `http_get` 使用 `curl --resolve host:port:公网IP` 固定连接目标,保留原 host 的 Host/SNI/证书校验;禁环境代理;每个重定向目标重新校验 + 重新解析固定;拒绝 userinfo;不允许 `--insecure`
+- **taint 外发守卫**：本轮 `http_get`/`web_search` 成功读取内容后,后续联网请求 `forcePrompt=true`,不复用 10 分钟审批租约,审批 detail/运行台账标注 `taint guard`
+- 真实验收:`HIVE_PINNED_HTTP_LIVE=1 ./scripts/test.sh --filter PinnedHTTPTests` → 默认 `HTTPGetTool` 拉取 `https://example.com/` HTTP 200
+- 详细边界/限制/测试:[docs/SECURITY_N5.md](docs/SECURITY_N5.md)
 
 ## 🌿 Git / PR 工作流（N4）
 
@@ -638,7 +647,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 311 tests in 61 suites passed
+# 322 tests in 64 suites passed
 ```
 
 ## 🔄 与旧版的关系

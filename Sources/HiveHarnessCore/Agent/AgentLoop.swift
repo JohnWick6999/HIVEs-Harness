@@ -871,6 +871,7 @@ public actor AgentLoop {
                 _ = try? checkpointRecorder.finalize(status: "completed")
             }
         }
+        let egressTaint = RunEgressTaint()
         var messages: [ChatMessage] = [.text(.system, session.systemPrompt)]
         if !session.dynamicContext.isEmpty,
            let lastUser = session.history.lastIndex(where: { $0.role == .user }) {
@@ -1007,7 +1008,8 @@ public actor AgentLoop {
                 let (trace, toolMessage) = await execute(
                     call,
                     registry: registry,
-                    recorder: recorder
+                    recorder: recorder,
+                    taint: egressTaint
                 )
                 traces.append(trace)
                 yield?(.toolCalled(trace))
@@ -1155,7 +1157,8 @@ public actor AgentLoop {
     private func execute(
         _ call: ToolCall,
         registry: ToolRegistry,
-        recorder: RunRecorder
+        recorder: RunRecorder,
+        taint: RunEgressTaint
     ) async -> (trace: ToolTrace, message: ChatMessage) {
         let started = Date()
         let mode = config.agent.workMode
@@ -1178,17 +1181,23 @@ public actor AgentLoop {
             return output
         }
         if mode.requiresExecutionApproval, WorkMode.requiresExecutionApproval(for: call.name) {
+            // N5 taint 外发守卫:本轮已读取不可信网页/搜索结果后,后续联网必须重新审批,不复用租约。
+            let forceFresh = EgressGuard.requiresFreshApproval(tainted: taint.isTainted, tool: call.name)
+            let taintNote = forceFresh
+                ? "\n\n[taint guard] 本轮已读取不可信网页/搜索内容;为防止提示注入驱动数据外发,本次联网需要重新审批,不复用之前租约。"
+                : ""
             let decision = await askApproval(
                 .toolExecution,
-                detail: "\(call.name)\n\(argumentText)",
-                subject: ApprovalTarget.describe(tool: call.name, arguments: call.arguments)
+                detail: "\(call.name)\n\(argumentText)\(taintNote)",
+                subject: ApprovalTarget.describe(tool: call.name, arguments: call.arguments),
+                forcePrompt: forceFresh
             )
             recorder.add(
                 .approval,
                 title: call.name,
-                detail: "工具执行审批",
+                detail: "工具执行审批" + (forceFresh ? " · taint guard 强制重审" : ""),
                 ok: decision != .reject,
-                metadata: ["decision": decision.rawValue]
+                metadata: ["decision": decision.rawValue, "taint": forceFresh ? "1" : "0"]
             )
             guard decision != .reject else {
                 let output = denied(call, reason: "用户拒绝执行工具 \(call.name)。")
@@ -1223,6 +1232,9 @@ public actor AgentLoop {
         } catch {
             ok = false
             result = ToolResult(text: "工具执行失败: \(error.localizedDescription)", isError: true)
+        }
+        if ok, EgressGuard.isOutboundUntrustedTool(call.name) {
+            taint.mark()
         }
         let trace = ToolTrace(
             tool: call.name,
@@ -1267,11 +1279,12 @@ public actor AgentLoop {
     private func askApproval(
         _ kind: ApprovalKind,
         detail: String,
-        subject: String? = nil
+        subject: String? = nil,
+        forcePrompt: Bool = false
     ) async -> ApprovalDecision {
         guard let approvalHandler else { return .reject }
         return await approvalHandler(
-            ApprovalRequest(kind: kind, detail: detail, subject: subject)
+            ApprovalRequest(kind: kind, detail: detail, subject: subject, forcePrompt: forcePrompt)
         )
     }
 

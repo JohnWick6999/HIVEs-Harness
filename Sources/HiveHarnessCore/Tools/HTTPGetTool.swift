@@ -29,25 +29,32 @@ public struct HTTPGetTool: Tool {
         ]
     )
 
-    private let session: URLSession
-    private let redirectGuard: HTTPRedirectGuard
+    private let session: URLSession?
+    private let redirectGuard: HTTPRedirectGuard?
+    private let pinnedClient: PinnedHTTPClient?
     private let dnsResolver: URLSafety.Resolver
 
-    /// 默认使用带重定向守卫的新 URLSession;测试可传入带 URLProtocol 的 session,
-    /// 但仍会继承相同的重定向守卫与 DNS 校验。
+    /// 默认(N5):使用固定 DNS IP 的 curl 传输(`--resolve`),每次请求/重定向都重新校验;
+    /// 测试可传入带 URLProtocol 的 session,沿用重定向守卫与 DNS 校验(不做真实网络)。
     public init(
         session: URLSession? = nil,
         dnsResolver: @escaping URLSafety.Resolver = URLSafety.systemResolver
     ) {
-        let guardDelegate = HTTPRedirectGuard()
-        self.redirectGuard = guardDelegate
         self.dnsResolver = dnsResolver
-        let configuration = session?.configuration ?? .ephemeral
-        self.session = URLSession(
-            configuration: configuration,
-            delegate: guardDelegate,
-            delegateQueue: nil
-        )
+        if let session {
+            let guardDelegate = HTTPRedirectGuard()
+            self.redirectGuard = guardDelegate
+            self.pinnedClient = nil
+            self.session = URLSession(
+                configuration: session.configuration,
+                delegate: guardDelegate,
+                delegateQueue: nil
+            )
+        } else {
+            self.redirectGuard = nil
+            self.pinnedClient = PinnedHTTPClient(dnsResolver: dnsResolver)
+            self.session = nil
+        }
     }
 
     public func run(arguments: [String: AnyCodable]) async throws -> ToolResult {
@@ -89,22 +96,43 @@ public struct HTTPGetTool: Tool {
             }
         }
 
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw ToolError.execution("非 HTTP 响应")
+        let statusCode: Int
+        let data: Data
+        let finalURL: URL
+        if let pinnedClient {
+            let response = try await pinnedClient.fetch(
+                method: method,
+                url: url,
+                headers: request.allHTTPHeaderFields ?? [:],
+                body: request.httpBody,
+                timeout: 20
+            )
+            statusCode = response.statusCode
+            data = response.body
+            finalURL = response.finalURL
+        } else if let session {
+            let (received, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else {
+                throw ToolError.execution("非 HTTP 响应")
+            }
+            statusCode = http.statusCode
+            data = received
+            finalURL = http.url ?? url
+        } else {
+            throw ToolError.execution("http_get 未配置网络传输")
         }
-        guard (200..<300).contains(http.statusCode) else {
+        guard (200..<300).contains(statusCode) else {
             let body = String(data: data.prefix(2_000), encoding: .utf8) ?? ""
-            throw ToolError.execution("HTTP \(http.statusCode): \(body)")
+            throw ToolError.execution("HTTP \(statusCode): \(body)")
         }
         let text = String(data: data.prefix(256_000), encoding: .utf8)
             ?? String(data: data.prefix(256_000), encoding: .isoLatin1)
             ?? ""
         guard !text.isEmpty else {
-            return ToolResult(text: "HTTP \(http.statusCode) 返回空响应")
+            return ToolResult(text: "HTTP \(statusCode) 返回空响应")
         }
         let capped = String(text.prefix(16_000))
-        return ToolResult(text: "HTTP \(http.statusCode) \(method) \(url.absoluteString)\n\n\(capped)")
+        return ToolResult(text: "HTTP \(statusCode) \(method) \(finalURL.absoluteString)\n\n\(capped)")
     }
 
     /// 这些请求头可能携带凭据/伪造源站,默认禁止 http_get 外发。

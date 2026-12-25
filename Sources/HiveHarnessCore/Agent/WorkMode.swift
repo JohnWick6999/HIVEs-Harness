@@ -104,19 +104,23 @@ public struct ApprovalRequest: Identifiable, Sendable, Equatable {
     /// 去重主体:工具名 / 文件路径等。未提供时退回 detail。
     public let subject: String?
     public let createdAt: Date
+    /// 为 true 时不复用 10 分钟审批租约,必须重新向用户确认(例如读取不可信网页后的联网)。
+    public let forcePrompt: Bool
 
     public init(
         id: UUID = UUID(),
         kind: ApprovalKind,
         detail: String,
         subject: String? = nil,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        forcePrompt: Bool = false
     ) {
         self.id = id
         self.kind = kind
         self.detail = detail
         self.subject = subject
         self.createdAt = createdAt
+        self.forcePrompt = forcePrompt
     }
 
     /// “始终允许”去重键:同一工具/同一路径只问一次,与本次参数无关。
