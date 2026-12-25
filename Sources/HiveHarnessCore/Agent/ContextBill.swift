@@ -115,6 +115,7 @@ public struct ContextBill: Codable, Sendable, Equatable {
     ) -> ContextBill {
         let systemMessages = view.filter { $0.role == .system }
         let systemText = systemMessages.map(\.content.plainText).joined(separator: "\n")
+        let rules = section("[项目规则]", in: systemText)
         let memory = section("[长期记忆]", in: systemText)
         let skills = section("[技能索引]", in: systemText)
         let plan = section("[当前会话任务进度]", in: systemText)
@@ -122,7 +123,7 @@ public struct ContextBill: Codable, Sendable, Equatable {
             .map(\.content.plainText)
             .filter { $0.hasPrefix("[会话压缩摘要") }
         let summaryText = summaryTexts.joined(separator: "\n")
-        let dynamicTokens = [memory, skills, plan, summaryText]
+        let dynamicTokens = [rules, memory, skills, plan, summaryText]
             .compactMap { $0 }
             .reduce(0) { $0 + TokenEstimator.estimate($1) }
         let systemTokens = max(0, TokenEstimator.estimate(systemText) - dynamicTokens)
@@ -153,6 +154,17 @@ public struct ContextBill: Codable, Sendable, Equatable {
             tokens: systemTokens,
             detail: "人格、工作模式与工具规则"
         ))
+        if let rules {
+            let ruleCount = rules.split(separator: "\n").filter { $0.hasPrefix("### 规则") }.count
+            sections.append(ContextBillSection(
+                id: "rules",
+                title: "项目规则",
+                symbol: "doc.text",
+                tokens: TokenEstimator.estimate(rules),
+                count: ruleCount,
+                detail: preview(rules)
+            ))
+        }
         if let memory {
             sections.append(ContextBillSection(
                 id: "memory",

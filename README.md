@@ -19,6 +19,7 @@
 | 🎭 通用人格 | 7 个通用内置人格;可覆盖、恢复默认;自定义人格可增删 | ✅ |
 | 🛠️ 工具与审批 | 底部权限切换、按问题选工具、多工具并行、默认 12 轮 | ✅ |
 | 🛡️ 工作区命令沙箱 | sandbox 模式可在 Seatbelt 内运行白名单测试/构建命令;网络默认关闭、敏感读取/越界写/危险命令拦截、审批与运行台账 | ✅ |
+| 📜 项目规则 | 自动加载 `HIVE.md`/`AGENTS.md`/`CLAUDE.md`/`.hive/rules`;目录越深越优先;Context Bill 来源/条数;设置页查看/开关 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -272,6 +273,18 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 📜 项目规则层级（N2）
+
+工作区里的项目约定会自动进入 Agent 上下文（只读、不执行）:
+
+- 支持 `HIVE.md`、`AGENTS.md`、`CLAUDE.md`，以及 `.hive/rules/**/*.md`
+- 目录越深优先级越高；同目录 `.hive/rules/*.md > HIVE.md > AGENTS.md > CLAUDE.md`；子目录规则可覆盖根规则
+- 跳过 `.git`/`.build`/`node_modules` 等；指向工作区外的 symlink 规则忽略
+- 预算：单文件 12k 字符、24 条、总 32k 字符；超限优先保留高优先级规则
+- Context Bill 新增「项目规则」分项（条数/token/来源）；设置 →「规则」可查看、重新扫描、启用/禁用
+- 开关 `projectRulesEnabled` 默认开启，旧配置自动兼容
+- 详细规则与边界:[docs/PROJECT_RULES.md](docs/PROJECT_RULES.md)
 
 ## 🛡️ 工作区命令沙箱（N1）
 
@@ -600,7 +613,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 293 tests in 58 suites passed
+# 298 tests in 59 suites passed
 ```
 
 ## 🔄 与旧版的关系

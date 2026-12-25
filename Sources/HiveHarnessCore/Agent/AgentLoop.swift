@@ -258,6 +258,9 @@ public actor AgentLoop {
         plan.running = true
         try? store.saveTaskPlan(plan, threadID: thread, persona: current)
 
+        let projectRules = config.agent.projectRulesEnabled
+            ? ProjectRulesLoader.load(workspace: workspace)
+            : .empty
         return Session(
             persona: current,
             threadID: thread,
@@ -267,7 +270,7 @@ public actor AgentLoop {
             runID: runID,
             plan: plan,
             systemPrompt: buildSystemPrompt(persona: current),
-            dynamicContext: buildDynamicContext(memories: memories, plan: plan)
+            dynamicContext: buildDynamicContext(memories: memories, plan: plan, projectRules: projectRules)
         )
     }
 
@@ -365,8 +368,15 @@ public actor AgentLoop {
     }
 
     /// 动态上下文放在消息末尾;前缀(稳定系统 + 历史)可被自动缓存。
-    private func buildDynamicContext(memories: [MemoryItem], plan: TaskPlan) -> String {
+    private func buildDynamicContext(
+        memories: [MemoryItem],
+        plan: TaskPlan,
+        projectRules: ProjectRulesSnapshot = .empty
+    ) -> String {
         var sections: [String] = []
+        if let rulesText = projectRules.promptSection {
+            sections.append(rulesText)
+        }
         let memoryText = memories.isEmpty
             ? "暂无长期记忆。"
             : memories.map { "- \($0.content)" }.joined(separator: "\n")

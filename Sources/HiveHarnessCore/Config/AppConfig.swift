@@ -111,6 +111,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         public var clarificationMode: ClarificationMode
         /// 推理等级
         public var reasoningEffort: ReasoningEffort
+        /// 是否自动加载工作区项目规则(HIVE.md/AGENTS.md/CLAUDE.md/.hive/rules)。
+        public var projectRulesEnabled: Bool
 
         public init(
             maxRounds: Int = 12,
@@ -119,7 +121,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
             workMode: WorkMode = .sandbox,
             autoEvolveSkills: Bool = true,
             clarificationMode: ClarificationMode = .balanced,
-            reasoningEffort: ReasoningEffort = .medium
+            reasoningEffort: ReasoningEffort = .medium,
+            projectRulesEnabled: Bool = true
         ) {
             self.maxRounds = maxRounds
             self.systemPrompt = systemPrompt
@@ -128,10 +131,12 @@ public struct AppConfig: Codable, Sendable, Equatable {
             self.autoEvolveSkills = autoEvolveSkills
             self.clarificationMode = clarificationMode
             self.reasoningEffort = reasoningEffort
+            self.projectRulesEnabled = projectRulesEnabled
         }
 
         private enum CodingKeys: String, CodingKey {
             case maxRounds, systemPrompt, defaultPersona, workMode, autoEvolveSkills, clarificationMode, reasoningEffort
+            case projectRulesEnabled
         }
 
         /// 兼容旧配置文件:workMode 缺失时按安全模式处理。
@@ -146,6 +151,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
             autoEvolveSkills = try container.decodeIfPresent(Bool.self, forKey: .autoEvolveSkills) ?? true
             clarificationMode = try container.decodeIfPresent(ClarificationMode.self, forKey: .clarificationMode) ?? .balanced
             reasoningEffort = try container.decodeIfPresent(ReasoningEffort.self, forKey: .reasoningEffort) ?? .medium
+            projectRulesEnabled = try container.decodeIfPresent(Bool.self, forKey: .projectRulesEnabled) ?? true
         }
     }
 
