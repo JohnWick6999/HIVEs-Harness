@@ -185,3 +185,5 @@ _本文是策划输入，不改变当前已完成/已验收基线；实现时每
 ## 后续增强（2026-12-26）
 
 - **OBS-1 ✅ 可观测性 / CI**：`RunTraceExporter` OTLP JSON/JSONL（确定性 trace/span；gen_ai/tool/approval/diagnostic/cost 属性；脱敏/截断）；`hive trace export|list`；`CostGate` + `hive cost report|gate`（max-spent/max-single-run/max-unpriced 门禁）；详见 [OBSERVABILITY.md](OBSERVABILITY.md)。未做：OTLP HTTP 推送/collector、UI viewer、自动模型切换/降级。
+
+- **COST-2 ✅ 成本超限自动切换/降级**：`cost.on_budget_exceeded = pause|switch`、`fallback_model_id`；switch 时保留本轮工具并切到 fallback 下一轮继续；fallback 缺失回退暂停；实际累计成本（`AgentResult.costUSD/costPriced`）记账；设置 UI；详见 [COST_GOVERNOR.md](COST_GOVERNOR.md)。未做：多级 fallback、自动切回主模型、按任务智能路由。

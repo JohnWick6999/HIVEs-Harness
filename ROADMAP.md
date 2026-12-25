@@ -48,7 +48,8 @@
 | N12b App 团队面板：用预测任务面板创建团队、状态回写 TaskPlan、暂停恢复取消、审查/合并、进度刷新 | ✅ | `1526107` |
 | UX-1 自适应任务面板：无任务隐藏、右上角小胶囊、按需展开紧凑卡片、header 快速添加 | ✅ | `ea68ac1` |
 | UX-1 修复：任务看板入口 SF Symbol 空白→可见 checklist+任务 | ✅ | `c4c98d4` |
-| OBS-1 可观测性/CI：trace OTLP JSON/JSONL 导出 + `hive cost report|gate` 成本门禁 | ✅ | 本轮 |
+| OBS-1 可观测性/CI：trace OTLP JSON/JSONL 导出 + `hive cost report|gate` 成本门禁 | ✅ | `17d7a84` |
+| COST-2 成本超限自动切换/降级：`on_budget_exceeded=switch` + fallback 模型、实际成本记账、设置 UI | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -204,7 +205,8 @@
 - **M2 状态：N6–N12 全部交付**;验收汇总 [docs/M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md);后续可选增强:Mac CUA、OTel/自动模型切换、DSH 自动发现、安装自动盖章、worktree 自动清理/CI 门禁
 - **UX-1 ✅ 自适应任务面板（用户反馈）**：用户反馈"任务面板不应一直显示、占顶部空间,可移到右上角/合并预览";采用右上角悬浮胶囊 + 点击展开紧凑卡片(336pt 宽,>2 项内部滚动 208pt),无任务/全部完成空闲时隐藏;header 快速添加任务;`TaskPanelPolicy` 纯逻辑单测;文档 [docs/TASK_PANEL_UX.md](docs/TASK_PANEL_UX.md);原 ChatView 未使用 `planPanel` 已移除
 - **UX-1 修复 ✅ 任务看板入口图标**：`checklist.badge.plus` 在系统不存在导致空白 → 改为可见的 `checklist` 图标 + 「任务」小胶囊（有任务时琥珀色高亮）；提交 `c4c98d4`
-- **OBS-1 ✅ 可观测性/CI 增强**：`RunTraceExporter` OTLP JSON/JSONL（确定性 trace/span、root+事件子 span、gen_ai/tool/approval/diagnostic/cost 属性、脱敏截断）；`CostGate` + `hive cost report|gate`（max-spent/max-single-run/max-unpriced 门禁，exit 1）；`hive trace export|list`；文档 [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)（无 OTLP 推送/collector/UI viewer；自动模型切换仍待补）
+- **OBS-1 ✅ 可观测性/CI 增强**：`RunTraceExporter` OTLP JSON/JSONL（确定性 trace/span、root+事件子 span、gen_ai/tool/approval/diagnostic/cost 属性、脱敏截断）；`CostGate` + `hive cost report|gate`（max-spent/max-single-run/max-unpriced 门禁，exit 1）；`hive trace export|list`；文档 [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)（无 OTLP 推送/collector/UI viewer）
+- **COST-2 ✅ 成本超限自动切换/降级**：`cost.on_budget_exceeded=pause|switch`、`fallback_model_id`；switch 时保留本轮工具、下一轮切 fallback 继续、记录「成本降级切换/降级模型继续」事件；fallback 缺失回退暂停；`AgentResult.costUSD/costPriced` 实际累计成本写入账本（主模型 billing、含切换前费用）；设置→成本新增超限动作/fallback 输入；`CostSwitchTests` 3 个；文档 [docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)（仅单次切换/无自动切回/降级后可超原预算）
 
 ### M3「平台化」（探索，不承诺时间）
 
@@ -250,10 +252,10 @@ N12 worktree 并行 Agent 团队 → 远程/团队/多模态(可选，不强制�
 
 ## 当前验收基线（第 16 轮）
 
-- HIVE:`Build complete`;`390 tests in 78 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- HIVE:`Build complete`;`393 tests in 79 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
 - N1 工作区命令沙箱:`HIVE_SANDBOX_LIVE=1 ./scripts/test.sh --filter WorkspaceCommandLiveTests` → 默认策略下临时 Swift 包 `swift test` 通过(约 7.3s,网络 denied,executed 1 test);Seatbelt 越界写/敏感读/联网拒绝与审批/台账测试通过
 - 本地模型 live smoke:`HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests` → flint 经 AgentLoop 回复「本地接入成功。」(约 14s, engine=tool-loop)
 - Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
 - DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
-- 最近提交:`c6613d3`(N12a) → `1526107`(N12b) → `ea68ac1`(UX-1) → `c4c98d4`(图标修复) → 本轮(OBS-1 trace/成本门禁)
-- **M1 + M2（N6–N12）全部交付；UX-1 与 OBS-1 已交付**;验收汇总 [docs/M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md)（Mac CUA、自动模型切换等列为后续增强）
+- 最近提交:`1526107`(N12b) → `ea68ac1`(UX-1) → `c4c98d4`(图标修复) → `17d7a84`(OBS-1) → 本轮(COST-2 自动降级)
+- **M1 + M2（N6–N12）全部交付；UX-1、OBS-1、COST-2 已交付**;验收汇总 [docs/M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md)（Mac CUA、DSH 自动发现等列为后续增强）

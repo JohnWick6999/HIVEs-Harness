@@ -247,7 +247,8 @@ public struct HeadlessRunner: Sendable {
         }
         guard let finalResult else { throw HeadlessError.noResult }
         let latestRun = (try? store.listRuns(threadID: thread, persona: finalResult.persona, limit: 1))?.first
-        let cost = CostGovernor(configuration: config.cost).costUSD(
+        // COST-2: 优先使用运行内实际累计成本(含降级切换/多模型);未启用成本时仍估算展示。
+        let cost = finalResult.costUSD ?? CostGovernor(configuration: config.cost).costUSD(
             model: finalResult.activeModel, usage: finalResult.usage
         )
         return HeadlessRunOutcome(

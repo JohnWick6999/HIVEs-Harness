@@ -410,7 +410,7 @@ public actor TeamCoordinator {
                     commitHash = head
                 }
             }
-            let cost = CostGovernor(configuration: costConfiguration).costUSD(
+            let cost = result.costUSD ?? CostGovernor(configuration: costConfiguration).costUSD(
                 model: result.activeModel, usage: result.usage
             )
             return TeamTaskOutcome(taskID: task.id, result: result, commitHash: commitHash, error: nil, costUSD: cost)

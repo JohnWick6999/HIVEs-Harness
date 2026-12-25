@@ -30,7 +30,7 @@
 | 🌐 受控浏览器（N8a） | Chrome headless + CDP;双开关+域名 allowlist;逐动作强制审批;Fetch 拦截全部请求;隔离 profile/禁下载;DOM 摘要+截图 | ✅ |
 | 🖱️ 浏览器交互（N8b） | `browser_interact` click/type/press/wait/scroll 多步;步骤校验;输入文本审批脱敏;真实 httpbin 表单提交 | ✅ |
 | 🖥️ CLI / Headless / IDE 桥（N9） | `hive run --json/--jsonl`;`hive serve` loopback HTTP(health/run/stream);chat 只读 / sandbox 受控 + token;复用 AgentLoop/台账 | ✅ |
-| 💰 成本 Governor（N10a） | 价格表+JSONL 账本+每日/月/累计报表;运行前预算门禁;运行中达到预算暂停;设置→成本面板 | ✅ |
+| 💰 成本 Governor（N10a + COST-2） | 价格表+JSONL 账本+周期报表;运行前门禁;运行中达预算暂停/可选自动切换降级模型;设置→成本面板 | ✅ |
 | 🧪 Eval 2.0（N10b） | `rerun` 真实重跑、pass@k/pass^k、A/B 对比、LLM judge、失败→回归、CI 门禁 | ✅ |
 | 📦 产物台账 / Handoff（N11a） | 独立产物索引(版本/hash/blob/保留期/恢复);DSH 兼容 Capsule 导出/导入;`hive capsule` CLI | ✅ |
 | 🛡️ 供应链安全（N11b） | `.hive-supplychain.json` 权限/哈希清单;Ed25519 签名+信任库;篡改检测/审计;隔离/恢复;`hive supplychain` CLI | ✅ |
@@ -298,7 +298,8 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 
 ## 💰 成本 Governor（N10a）
 
-- 设置 → **成本**：启用记账/预算保护、周期(daily/monthly/total)、预算 USD、报表(周期花费/预算进度/按模型/最近记录)
+- 设置 → **成本**：启用记账/预算保护、周期(daily/monthly/total)、预算 USD、**超限动作(暂停/切换降级模型)+ fallback 模型 id**、报表(周期花费/预算进度/按模型/最近记录)
+- **COST-2 自动切换/降级**：`cost.on_budget_exceeded = "switch"` + `cost.fallback_model_id`;预算到达且本轮有工具调用时,若 fallback 可用则记录「成本降级切换」、保留执行本轮工具、下一轮切换到 fallback 继续;找不到 fallback 回退暂停;fallback 上不再反复暂停;实际累计成本/定价写入账本(`AgentResult.costUSD/costPriced`),下一次新运行仍被预检阻止;详见 [COST_GOVERNOR.md](docs/COST_GOVERNOR.md)
 - 价格表：内置示例估算 + `config.json` `cost.prices` 按模型子串覆盖；未知模型 $0 标记未定价；ollama/local-fallback $0
 - 账本：`~/Library/Application Support/HiveHarness/costs/ledger.jsonl`(JSONL)；CLI `--data-dir` 用其下 `costs/`
 - 预算门禁在 AgentLoop 内：运行前已用尽 → 拒绝且不调用模型；运行中达到预算 → 暂停后续模型调用、**不执行本轮待执行工具**，返回 `budget-paused`；不自动切换模型
@@ -782,7 +783,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 390 tests in 78 suites passed
+# 393 tests in 79 suites passed
 ```
 
 ## 🔄 与旧版的关系

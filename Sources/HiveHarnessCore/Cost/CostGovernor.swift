@@ -303,14 +303,23 @@ public struct CostGovernor: Sendable {
 
     public func record(
         runID: String, threadID: String, persona: String,
-        model: String, engine: String, usage: LLMUsage, at: Date = Date()
+        model: String, engine: String, usage: LLMUsage, at: Date = Date(),
+        costOverride: Double? = nil, pricedOverride: Bool? = nil
     ) throws -> CostRecord {
         var priced: Bool? = false
-        let cost = costUSD(model: model, usage: usage, priced: &priced)
+        let cost: Double
+        let finalPriced: Bool
+        if let costOverride {
+            cost = costOverride
+            finalPriced = pricedOverride ?? true
+        } else {
+            cost = costUSD(model: model, usage: usage, priced: &priced)
+            finalPriced = priced ?? false
+        }
         let record = CostRecord(
             runID: runID, threadID: threadID, persona: persona, model: model, engine: engine,
             promptTokens: usage.promptTokens, completionTokens: usage.completionTokens,
-            cachedTokens: usage.cachedTokens, costUSD: cost, priced: priced ?? false, recordedAt: at
+            cachedTokens: usage.cachedTokens, costUSD: cost, priced: finalPriced, recordedAt: at
         )
         try ledger.append(record)
         return record

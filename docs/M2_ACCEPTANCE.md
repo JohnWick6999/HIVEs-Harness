@@ -67,7 +67,8 @@
 ## 后续 UX / OBS 跟进（2026-12-26）
 
 - **UX-1** 自适应任务面板（`ea68ac1`）；**入口图标修复**（`c4c98d4`：`checklist.badge.plus` 不存在 → `checklist` + 任务）
-- **OBS-1** 可观测性/CI：trace OTLP/JSONL 导出 + 成本门禁；详见 [OBSERVABILITY.md](OBSERVABILITY.md)
+- **OBS-1** 可观测性/CI：trace OTLP/JSONL 导出 + 成本门禁；详见 [OBSERVABILITY.md](OBSERVABILITY.md)（`17d7a84`）
+- **COST-2** 成本超限自动切换/降级：`on_budget_exceeded=switch` + `fallback_model_id`；实际累计成本记入账本；设置→成本；详见 [COST_GOVERNOR.md](COST_GOVERNOR.md)
 
 ## 复核入口
 

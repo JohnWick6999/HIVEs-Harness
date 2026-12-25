@@ -41,6 +41,10 @@ public struct AgentResult: Sendable, Equatable {
     public let modelCalls: Int
     /// 最后一次模型调用的真实 usage(用于上下文占用显示)
     public let lastUsage: LLMUsage
+    /// COST-2: 本次运行实际累计成本(仅 cost.enabled 时);含切换/回退多模型的实际花费
+    public let costUSD: Double?
+    /// COST-2: 本次运行所有模型调用均有价格(未定价模型为 false)
+    public let costPriced: Bool?
 
     public init(
         success: Bool,
@@ -52,7 +56,9 @@ public struct AgentResult: Sendable, Equatable {
         activeModel: String = "",
         usage: LLMUsage = .zero,
         modelCalls: Int = 1,
-        lastUsage: LLMUsage = .zero
+        lastUsage: LLMUsage = .zero,
+        costUSD: Double? = nil,
+        costPriced: Bool? = nil
     ) {
         self.success = success
         self.persona = persona
@@ -64,6 +70,8 @@ public struct AgentResult: Sendable, Equatable {
         self.usage = usage
         self.modelCalls = modelCalls
         self.lastUsage = lastUsage
+        self.costUSD = costUSD
+        self.costPriced = costPriced
     }
 }
 
@@ -93,6 +101,15 @@ public enum AgentStreamEvent: Sendable {
 /// 2. `makeRunMode` 解析客户端(含无 Key 本地回退)并装配工具注册表;
 /// 3. `runToolLoop` 执行模型/工具循环(流式或非流式);
 /// 4. `persist` 落盘历史、聊天记录与自动记忆。
+
+/// COST-2: 单次运行内累计实际成本与计费模型;供 runToolLoop 写入并让 finalization/runner 使用。
+final class RunCostAccumulator: @unchecked Sendable {
+    var enabled = false
+    var costUSD = 0.0
+    var allPriced = true
+    var billingModel = ""
+}
+
 public actor AgentLoop {
     private let store: SQLiteStore
     private let config: AppConfig
@@ -455,6 +472,18 @@ public actor AgentLoop {
             }
             candidates = matched
         }
+        // COST-2: switch 模式下把降级模型加入候选池(不在默认组时通过 ModelRegistry 解析)。
+        if config.cost.enabled, config.cost.onBudgetExceeded.lowercased() == "switch",
+           let rawFallback = config.cost.fallbackModelID?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !rawFallback.isEmpty {
+            let alreadyPresent = candidates.contains { $0.id == rawFallback || $0.model.model == rawFallback }
+            if !alreadyPresent {
+                let key = config.models.first { $0.key == rawFallback || $0.value.model == rawFallback }?.key ?? rawFallback
+                if let resolved = try? modelRegistry.resolve(modelID: key), resolved.provider.enabled, resolved.model.enabled {
+                    candidates.append(resolved)
+                }
+            }
+        }
         // 没有 Key 且不是 Ollama 的候选跳过;全部跳过则本地回退
         let usable = candidates.filter { $0.provider.isOllama || !$0.apiKey.isEmpty }
         guard !usable.isEmpty else {
@@ -678,6 +707,7 @@ public actor AgentLoop {
                     modelCalls: 0
                 )
             case let .live(pool, registry, specs):
+                let costState = RunCostAccumulator()
                 let (reply, traces, engine, activeModel, usage, modelCalls, lastUsage) = try await runToolLoop(
                     session: session,
                     pool: pool,
@@ -685,7 +715,8 @@ public actor AgentLoop {
                     specs: specs,
                     yield: nil,
                     recorder: recorder,
-                    transcript: transcript
+                    transcript: transcript,
+                    costState: costState
                 )
                 persist(session, reply: reply, traces: traces, transcript: transcript.value)
                 finishPlanAfterSuccess(session)
@@ -706,7 +737,9 @@ public actor AgentLoop {
                 ))
                 recordRunCost(
                     recorderID: recorder.id, threadID: session.threadID, persona: session.persona,
-                    model: activeModel, engine: engine, usage: usage
+                    model: costState.billingModel.isEmpty ? activeModel : costState.billingModel, engine: engine, usage: usage,
+                    costOverride: costState.enabled ? costState.costUSD : nil,
+                    pricedOverride: costState.enabled ? costState.allPriced : nil
                 )
                 recordRunArtifacts(
                     runID: recorder.id, threadID: session.threadID, persona: session.persona, traces: traces
@@ -721,7 +754,9 @@ public actor AgentLoop {
                     activeModel: activeModel,
                     usage: usage,
                     modelCalls: modelCalls,
-                    lastUsage: lastUsage
+                    lastUsage: lastUsage,
+                    costUSD: costState.enabled ? costState.costUSD : nil,
+                    costPriced: costState.enabled ? costState.allPriced : nil
                 )
             }
         } catch {
@@ -823,6 +858,7 @@ public actor AgentLoop {
                     modelCalls: 0
                 )))
             case let .live(pool, registry, specs):
+                let costState = RunCostAccumulator()
                 let (reply, traces, engine, activeModel, usage, modelCalls, lastUsage) = try await runToolLoop(
                     session: session,
                     pool: pool,
@@ -830,7 +866,8 @@ public actor AgentLoop {
                     specs: specs,
                     yield: capture,
                     recorder: recorder,
-                    transcript: transcript
+                    transcript: transcript,
+                    costState: costState
                 )
                 persist(session, reply: reply, traces: traces, transcript: transcript.value)
                 finishPlanAfterSuccess(session)
@@ -852,7 +889,9 @@ public actor AgentLoop {
                 ))
                 recordRunCost(
                     recorderID: recorder.id, threadID: session.threadID, persona: session.persona,
-                    model: activeModel, engine: engine, usage: usage
+                    model: costState.billingModel.isEmpty ? activeModel : costState.billingModel, engine: engine, usage: usage,
+                    costOverride: costState.enabled ? costState.costUSD : nil,
+                    pricedOverride: costState.enabled ? costState.allPriced : nil
                 )
                 recordRunArtifacts(
                     runID: recorder.id, threadID: session.threadID, persona: session.persona, traces: traces
@@ -868,7 +907,9 @@ public actor AgentLoop {
                     activeModel: activeModel,
                     usage: usage,
                     modelCalls: modelCalls,
-                    lastUsage: lastUsage
+                    lastUsage: lastUsage,
+                    costUSD: costState.enabled ? costState.costUSD : nil,
+                    costPriced: costState.enabled ? costState.allPriced : nil
                 )))
             }
         } catch {
@@ -890,7 +931,8 @@ public actor AgentLoop {
         specs: [ToolSpec],
         yield: (@Sendable (AgentStreamEvent) -> Void)?,
         recorder: RunRecorder,
-        transcript: TurnTranscriptBuffer
+        transcript: TurnTranscriptBuffer,
+        costState: RunCostAccumulator
     ) async throws -> (
         reply: String,
         traces: [ToolTrace],
@@ -904,6 +946,7 @@ public actor AgentLoop {
             throw LLMError.invalidResponse
         }
         let streaming = yield != nil
+        costState.billingModel = primary.id
 
         // N3:本轮工具执行前快照工作区文本文件,结束时 diff 落盘;失败/中断也尽量 finalize。
         var checkpointRecorder: WorkspaceCheckpointRecorder?
@@ -928,6 +971,7 @@ public actor AgentLoop {
             : nil
         var runBudgetUSD: Double?
         if let costGovernor {
+            costState.enabled = config.cost.enabled
             runBudgetUSD = try costGovernor.remainingBudgetForNewRun(now: Date())
             let budgetText: String
             if let runBudgetUSD {
@@ -958,6 +1002,9 @@ public actor AgentLoop {
         var lastPlan = session.plan
         var lastContext: SessionContextState?
         var activeModel = primary.id
+        var activePool = pool
+        var currentClient = primary.client
+        var switchedToFallback = false
         var usage = LLMUsage.zero
         var modelCalls = 0
         var lastUsage = LLMUsage.zero
@@ -994,7 +1041,7 @@ public actor AgentLoop {
                 threadID: session.threadID,
                 persona: session.persona,
                 model: activeModel,
-                client: primary.client,
+                client: currentClient,
                 memoryReceipts: session.memories.map { MemoryReceipt(memory: $0) }
             )
             if prepared.state != lastContext {
@@ -1020,14 +1067,14 @@ public actor AgentLoop {
             let reasoningContent: String?
             if streaming {
                 (text, toolCalls, activeModel, callUsage, reasoningContent) = try await streamWithFallback(
-                    pool: pool,
+                    pool: activePool,
                     messages: requestMessages,
                     specs: specs,
                     yield: yield
                 )
             } else {
                 let (response, modelID) = try await chatWithFallback(
-                    pool: pool,
+                    pool: activePool,
                     messages: requestMessages,
                     specs: specs
                 )
@@ -1052,8 +1099,11 @@ public actor AgentLoop {
             )
 
             if let costGovernor {
-                let callCost = costGovernor.costUSD(model: activeModel, usage: callUsage)
+                var callPriced: Bool?
+                let callCost = costGovernor.costUSD(model: activeModel, usage: callUsage, priced: &callPriced)
+                if callPriced == false { costState.allPriced = false }
                 runCostUSD += callCost
+                costState.costUSD = runCostUSD
                 recorder.add(
                     .cost,
                     title: "模型成本",
@@ -1066,17 +1116,56 @@ public actor AgentLoop {
                     ]
                 )
                 if let budget = runBudgetUSD, runCostUSD >= budget, !toolCalls.isEmpty {
-                    let pause = String(format: "已达到本轮成本预算(累计约 $%.4f / 预算 $%.4f),已暂停后续模型调用;本轮请求的 %d 个工具调用尚未执行。可在 设置→成本 调整预算或切换周期后重试。", runCostUSD, budget, toolCalls.count)
-                    recorder.add(
-                        .cost,
-                        title: "成本预算暂停",
-                        detail: pause,
-                        ok: false,
-                        metadata: ["run_cost_usd": String(format: "%.6f", runCostUSD), "budget_usd": String(format: "%.6f", budget)]
-                    )
-                    yield?(.limitReached(pause))
-                    await runHooks(HookTrigger(event: .runFinish, subjects: [], detail: "budget_paused"), recorder: recorder)
-                    return (pause, traces, "budget-paused", activeModel, usage, modelCalls, lastUsage)
+                    let switchRequested = costGovernor.configuration.onBudgetExceeded.lowercased() == "switch"
+                    let fallbackRaw = costGovernor.configuration.fallbackModelID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    let fallbackEntry = fallbackRaw.isEmpty ? nil : pool.entries.first { $0.id == fallbackRaw || $0.model.model == fallbackRaw }
+                    if switchRequested, let fallbackEntry, !switchedToFallback, activeModel != fallbackEntry.id {
+                        // COST-2: 自动降级到 fallback 模型继续完成;保留本轮已请求的工具调用,下一轮由降级模型接手。
+                        let switchNote = String(format: "已达到本轮成本预算(累计约 $%.4f / 预算 $%.4f);已自动切换降级模型 %@(原模型 %@)继续完成任务。", runCostUSD, budget, fallbackEntry.id, activeModel)
+                        recorder.add(
+                            .cost,
+                            title: "成本降级切换",
+                            detail: switchNote,
+                            ok: true,
+                            metadata: [
+                                "from_model": activeModel,
+                                "to_model": fallbackEntry.id,
+                                "run_cost_usd": String(format: "%.6f", runCostUSD),
+                                "budget_usd": String(format: "%.6f", budget),
+                            ]
+                        )
+                        activePool = ModelPool(entries: [fallbackEntry])
+                        currentClient = fallbackEntry.client
+                        activeModel = fallbackEntry.id
+                        switchedToFallback = true
+                        messages.append(.text(.system, "[成本降级] \(switchNote) 请基于现有工具结果继续完成用户任务,不要再发起无关工具调用;若已可回答请直接给出最终回复。"))
+                    } else if switchRequested, switchedToFallback {
+                        // 已在降级模型上:允许继续(避免降级后仍在原预算线上立即再次暂停)。
+                        recorder.add(
+                            .cost,
+                            title: "降级模型继续",
+                            detail: String(format: "降级模型 %@ 继续执行;累计约 $%.4f(原预算 $%.4f)", activeModel, runCostUSD, budget),
+                            metadata: ["model": activeModel, "run_cost_usd": String(format: "%.6f", runCostUSD), "budget_usd": String(format: "%.6f", budget)]
+                        )
+                    } else {
+                        let fallbackHint: String
+                        if switchRequested {
+                            fallbackHint = fallbackRaw.isEmpty
+                                ? " 已配置 switch 但未设置 fallback_model_id,已暂停。"
+                                : " 已配置 switch 但找不到可用降级模型 \(fallbackRaw),已暂停。"
+                        } else { fallbackHint = "" }
+                        let pause = String(format: "已达到本轮成本预算(累计约 $%.4f / 预算 $%.4f),已暂停后续模型调用;本轮请求的 %d 个工具调用尚未执行。可在 设置→成本 调整预算或切换周期后重试。", runCostUSD, budget, toolCalls.count) + fallbackHint
+                        recorder.add(
+                            .cost,
+                            title: "成本预算暂停",
+                            detail: pause,
+                            ok: false,
+                            metadata: ["run_cost_usd": String(format: "%.6f", runCostUSD), "budget_usd": String(format: "%.6f", budget)]
+                        )
+                        yield?(.limitReached(pause))
+                        await runHooks(HookTrigger(event: .runFinish, subjects: [], detail: "budget_paused"), recorder: recorder)
+                        return (pause, traces, "budget-paused", activeModel, usage, modelCalls, lastUsage)
+                    }
                 }
             }
 
@@ -1321,13 +1410,15 @@ public actor AgentLoop {
     /// N10: 成功/预算暂停的运行写入成本账本(仅在 cost.enabled 时)。
     private func recordRunCost(
         recorderID: String, threadID: String, persona: String,
-        model: String, engine: String, usage: LLMUsage
+        model: String, engine: String, usage: LLMUsage,
+        costOverride: Double? = nil, pricedOverride: Bool? = nil
     ) {
         guard config.cost.enabled else { return }
         let governor = CostGovernor(configuration: config.cost, ledgerDirectory: costLedgerDirectory)
         _ = try? governor.record(
             runID: recorderID, threadID: threadID, persona: persona,
-            model: model, engine: engine, usage: usage
+            model: model, engine: engine, usage: usage,
+            costOverride: costOverride, pricedOverride: pricedOverride
         )
     }
 

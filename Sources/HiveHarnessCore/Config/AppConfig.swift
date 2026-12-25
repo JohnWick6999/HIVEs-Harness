@@ -58,23 +58,33 @@ public struct CostSettings: Codable, Sendable, Equatable {
     public var period: String
     /// 按模型 id 子串覆盖内置示例价格;key 小写化后匹配。
     public var prices: [String: ModelPrice]
+    /// 预算达到时的动作:pause(默认,暂停) | switch(自动切换到 fallbackModelID 继续)
+    public var onBudgetExceeded: String
+    /// switch 模式使用的降级模型(模型 id 或 model 名;需在默认 Agent 模型组或配置中存在)
+    public var fallbackModelID: String?
 
     public init(
         enabled: Bool = false,
         budgetUSD: Double = 0,
         period: String = "daily",
-        prices: [String: ModelPrice] = [:]
+        prices: [String: ModelPrice] = [:],
+        onBudgetExceeded: String = "pause",
+        fallbackModelID: String? = nil
     ) {
         self.enabled = enabled
         self.budgetUSD = budgetUSD
         self.period = period
         self.prices = prices
+        self.onBudgetExceeded = onBudgetExceeded
+        self.fallbackModelID = fallbackModelID
     }
 
     private enum CodingKeys: String, CodingKey {
         case enabled
         case budgetUSD = "budget_usd"
         case period, prices
+        case onBudgetExceeded = "on_budget_exceeded"
+        case fallbackModelID = "fallback_model_id"
     }
 
     public init(from decoder: Decoder) throws {
@@ -83,6 +93,8 @@ public struct CostSettings: Codable, Sendable, Equatable {
         budgetUSD = try c.decodeIfPresent(Double.self, forKey: .budgetUSD) ?? 0
         period = try c.decodeIfPresent(String.self, forKey: .period) ?? "daily"
         prices = try c.decodeIfPresent([String: ModelPrice].self, forKey: .prices) ?? [:]
+        onBudgetExceeded = try c.decodeIfPresent(String.self, forKey: .onBudgetExceeded) ?? "pause"
+        fallbackModelID = try c.decodeIfPresent(String.self, forKey: .fallbackModelID)
     }
 }
 

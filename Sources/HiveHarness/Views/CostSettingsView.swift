@@ -5,6 +5,7 @@ import HiveHarnessCore
 struct CostSettingsView: View {
     @Environment(AppState.self) private var state
     @State private var budgetText: String = ""
+    @State private var fallbackText: String = ""
     @State private var savedNote: String?
 
     private var report: CostReport { state.costReport }
@@ -40,7 +41,7 @@ struct CostSettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("启用成本记账与预算保护")
                                 .font(.callout.weight(.medium))
-                            Text("启用后:每次模型运行写入成本账本;周期花费达到预算时,新运行会被阻止,运行中则在下一次模型调用前暂停。关闭时不记账、不限制。")
+                            Text("启用后:每次模型运行写入成本账本;周期花费达到预算时,新运行会被阻止,运行中则在下一次模型调用前暂停或按「超限动作」自动切换降级模型。关闭时不记账、不限制。")
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -80,7 +81,39 @@ struct CostSettingsView: View {
                         .frame(width: 200)
                         Spacer()
                     }
-                    Text("预算按所选周期从账本记录累计;0=不设上限(仍记账)。达到预算后不会自动切换模型;会暂停并在对话/运行事件中提示。已发生的模型调用费用无法撤销。")
+                    HStack(spacing: 10) {
+                        Text("超限动作")
+                            .font(.callout)
+                        Picker("超限动作", selection: Binding(
+                            get: { state.config.cost.onBudgetExceeded },
+                            set: { newValue in
+                                state.config.cost.onBudgetExceeded = newValue
+                                state.saveConfig()
+                            }
+                        )) {
+                            Text("暂停").tag("pause")
+                            Text("切换降级模型").tag("switch")
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 220)
+                        Text("降级模型 id")
+                            .font(.callout)
+                        TextField("例如 local-fast / m2", text: $fallbackText)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 170)
+                            .disabled(state.config.cost.onBudgetExceeded != "switch")
+                        Button("保存超限策略") {
+                            state.config.cost.onBudgetExceeded = state.config.cost.onBudgetExceeded.lowercased() == "switch" ? "switch" : "pause"
+                            let trimmed = fallbackText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            state.config.cost.fallbackModelID = trimmed.isEmpty ? nil : trimmed
+                            state.saveConfig()
+                            savedNote = state.config.cost.onBudgetExceeded == "switch"
+                                ? "已保存:超限切换降级模型 \(trimmed.isEmpty ? "(未设置)" : trimmed)"
+                                : "已保存:超限暂停"
+                        }
+                        Spacer()
+                    }
+                    Text("预算按所选周期从账本记录累计;0=不设上限(仍记账)。「暂停」:达到预算后在下一次模型调用前暂停并提示;「切换降级模型」:若 fallback 模型在默认 Agent 组或配置中可用,自动切换到它继续完成当前任务(本轮已请求的工具仍会执行);若找不到可用 fallback,回退为暂停。降级模型继续执行时原预算已超,仍会累计实际成本并写入账本;下一次新运行会被预检阻止。已发生的模型调用费用无法撤销。")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -190,6 +223,7 @@ struct CostSettingsView: View {
         }
         .onAppear {
             budgetText = String(format: "%.2f", state.config.cost.budgetUSD)
+            fallbackText = state.config.cost.fallbackModelID ?? ""
             state.refreshCostReport()
         }
     }
