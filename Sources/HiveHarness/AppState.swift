@@ -163,6 +163,7 @@ final class AppState {
         store = try! SQLiteStore(path: base.appendingPathComponent("agent.db").path)
 
         loadSessions()
+        loadBackgroundTasks()
         if personas.load(id: selectedPersona) == nil {
             selectedPersona = personas.defaultPersona()?.id ?? "assistant"
         }
@@ -1074,6 +1075,20 @@ final class AppState {
 
     // MARK: - 子代理 / 后台任务
 
+    /// 从 SQLite 恢复任务台账；上次运行中的任务不会自动重试，避免未经确认的 API 消耗。
+    private func loadBackgroundTasks() {
+        let stored = (try? store.loadBackgroundTasks()) ?? []
+        let recovered = BackgroundTaskRecovery.recover(stored)
+        backgroundTasks = recovered
+        if recovered != stored {
+            persistBackgroundTasks()
+        }
+    }
+
+    private func persistBackgroundTasks() {
+        try? store.saveBackgroundTasks(backgroundTasks)
+    }
+
     private func makeSubagentTools() -> [any Tool] {
         [
             RunSubagentTool { [weak self] request in
@@ -1139,27 +1154,69 @@ final class AppState {
 
     @discardableResult
     func spawnAgentBackgroundTask(title: String, prompt: String) -> String {
-        let task = AgentBackgroundTask(title: title, prompt: prompt)
+        let task = AgentBackgroundTask(
+            title: title,
+            prompt: prompt,
+            status: .running,
+            attempts: 1,
+            lastStartedAt: Date()
+        )
         backgroundTasks.insert(task, at: 0)
+        persistBackgroundTasks()
+        startBackgroundJob(for: task)
+        return task.id
+    }
+
+    private func startBackgroundJob(for task: AgentBackgroundTask) {
+        backgroundJobs[task.id]?.cancel()
         backgroundJobs[task.id] = Task { [weak self] in
             guard let self else { return }
             let result = await self.performSubagent(
-                SubagentRequest(title: title, prompt: prompt)
+                SubagentRequest(title: task.title, prompt: task.prompt)
             )
             guard let index = self.backgroundTasks.firstIndex(where: { $0.id == task.id }) else {
                 return
             }
+            // 旧尝试的迟到结果不能覆盖重试后的新状态。
+            guard self.backgroundTasks[index].attempts == task.attempts else { return }
             if Task.isCancelled {
                 self.backgroundTasks[index].status = .cancelled
                 self.backgroundTasks[index].finishedAt = Date()
+                self.persistBackgroundTasks()
+                self.backgroundJobs[task.id] = nil
                 return
             }
             self.backgroundTasks[index].status = result.success ? .completed : .failed
             self.backgroundTasks[index].result = result.reply
             self.backgroundTasks[index].error = result.success ? nil : result.reply
             self.backgroundTasks[index].finishedAt = Date()
+            self.persistBackgroundTasks()
+            self.backgroundJobs[task.id] = nil
         }
-        return task.id
+    }
+
+    /// 手动重试中断/失败/取消的只读子代理；不自动续跑，避免 API 费用失控。
+    func retryAgentBackgroundTask(_ id: String) {
+        guard let index = backgroundTasks.firstIndex(where: { $0.id == id }),
+              backgroundTasks[index].status != .running,
+              backgroundJobs[id] == nil
+        else { return }
+        backgroundTasks[index].status = .running
+        backgroundTasks[index].result = nil
+        backgroundTasks[index].error = nil
+        backgroundTasks[index].finishedAt = nil
+        backgroundTasks[index].attempts += 1
+        backgroundTasks[index].lastStartedAt = Date()
+        persistBackgroundTasks()
+        startBackgroundJob(for: backgroundTasks[index])
+    }
+
+    /// 清理已结束任务；运行中的任务必须逐一取消。
+    func clearFinishedBackgroundTasks() {
+        backgroundTasks.removeAll { task in
+            task.status != .running && task.status != .queued
+        }
+        persistBackgroundTasks()
     }
 
     func cancelAgentBackgroundTask(_ id: String) {
@@ -1168,6 +1225,7 @@ final class AppState {
         if let index = backgroundTasks.firstIndex(where: { $0.id == id }) {
             backgroundTasks[index].status = .cancelled
             backgroundTasks[index].finishedAt = Date()
+            persistBackgroundTasks()
         }
     }
 

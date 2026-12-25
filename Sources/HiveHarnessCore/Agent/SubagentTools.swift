@@ -35,6 +35,7 @@ public enum AgentBackgroundTaskStatus: String, Codable, Sendable, Equatable {
     case completed
     case failed
     case cancelled
+    case interrupted
 
     public var title: String {
         switch self {
@@ -43,11 +44,12 @@ public enum AgentBackgroundTaskStatus: String, Codable, Sendable, Equatable {
         case .completed: return "已完成"
         case .failed: return "失败"
         case .cancelled: return "已取消"
+        case .interrupted: return "已中断"
         }
     }
 }
 
-public struct AgentBackgroundTask: Sendable, Identifiable, Equatable {
+public struct AgentBackgroundTask: Sendable, Identifiable, Equatable, Codable {
     public var id: String
     public var title: String
     public var prompt: String
@@ -56,6 +58,10 @@ public struct AgentBackgroundTask: Sendable, Identifiable, Equatable {
     public var error: String?
     public var createdAt: Date
     public var finishedAt: Date?
+    /// 尝试次数：首次创建为 1，手动重试后递增。
+    public var attempts: Int
+    /// 最近一次开始执行的时间。
+    public var lastStartedAt: Date?
 
     public init(
         id: String = "bg_" + UUID().uuidString.lowercased().prefix(8),
@@ -65,7 +71,9 @@ public struct AgentBackgroundTask: Sendable, Identifiable, Equatable {
         result: String? = nil,
         error: String? = nil,
         createdAt: Date = Date(),
-        finishedAt: Date? = nil
+        finishedAt: Date? = nil,
+        attempts: Int = 1,
+        lastStartedAt: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -75,6 +83,57 @@ public struct AgentBackgroundTask: Sendable, Identifiable, Equatable {
         self.error = error
         self.createdAt = createdAt
         self.finishedAt = finishedAt
+        self.attempts = attempts
+        self.lastStartedAt = lastStartedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, prompt, status, result, error
+        case createdAt, finishedAt, attempts, lastStartedAt
+    }
+
+    /// 兼容未来新增字段：缺失时使用安全默认值。
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        prompt = try container.decode(String.self, forKey: .prompt)
+        status = try container.decodeIfPresent(AgentBackgroundTaskStatus.self, forKey: .status)
+            ?? .interrupted
+        result = try container.decodeIfPresent(String.self, forKey: .result)
+        error = try container.decodeIfPresent(String.self, forKey: .error)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        finishedAt = try container.decodeIfPresent(Date.self, forKey: .finishedAt)
+        attempts = try container.decodeIfPresent(Int.self, forKey: .attempts) ?? 1
+        lastStartedAt = try container.decodeIfPresent(Date.self, forKey: .lastStartedAt)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encode(prompt, forKey: .prompt)
+        try container.encode(status, forKey: .status)
+        try container.encodeIfPresent(result, forKey: .result)
+        try container.encodeIfPresent(error, forKey: .error)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encodeIfPresent(finishedAt, forKey: .finishedAt)
+        try container.encode(attempts, forKey: .attempts)
+        try container.encodeIfPresent(lastStartedAt, forKey: .lastStartedAt)
+    }
+}
+
+/// 应用重启后的任务恢复策略：不自动重试，避免未经确认的 API 消耗。
+public enum BackgroundTaskRecovery {
+    public static func recover(_ tasks: [AgentBackgroundTask]) -> [AgentBackgroundTask] {
+        tasks.map { task in
+            guard task.status == .running || task.status == .queued else { return task }
+            var recovered = task
+            recovered.status = .interrupted
+            recovered.error = "应用退出时任务尚未完成，可手动重试。"
+            recovered.finishedAt = nil
+            return recovered
+        }
     }
 }
 
@@ -206,7 +265,8 @@ public struct SpawnAgentBackgroundTaskTool: Tool {
         description: """
         Start a read-only task in the background and return immediately with a task id. \
         Use for long research or review jobs. Do not poll; tell the user the task is running \
-        and they can inspect it in Background Tasks.
+        and they can inspect it in Background Tasks. The task is persisted; if the app exits \
+        before completion it is marked interrupted and can be retried manually.
         """,
         parameters: [
             "type": AnyCodable("object"),

@@ -55,4 +55,29 @@ struct SubagentTests {
             #expect(mode.allows(tool: "spawn_background_task"))
         }
     }
+
+    @Test("重启恢复：运行中任务变为中断，等待手动重试")
+    func recoverInterrupted() {
+        let running = AgentBackgroundTask(
+            id: "bg_running",
+            title: "运行中",
+            prompt: "慢任务",
+            status: .running,
+            attempts: 1
+        )
+        let completed = AgentBackgroundTask(
+            id: "bg_done",
+            title: "已完成",
+            prompt: "快任务",
+            status: .completed,
+            result: "ok"
+        )
+
+        let recovered = BackgroundTaskRecovery.recover([running, completed])
+        #expect(recovered[0].status == .interrupted)
+        #expect(recovered[0].error?.contains("手动重试") == true)
+        #expect(recovered[0].result == nil)
+        #expect(recovered[0].attempts == 1)
+        #expect(recovered[1] == completed)
+    }
 }

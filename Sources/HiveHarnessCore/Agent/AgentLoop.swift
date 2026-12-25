@@ -321,6 +321,7 @@ public actor AgentLoop {
             [子代理]
             独立调研/并行审查可用 run_subagent、run_subagent_cluster、spawn_background_task;
             子代理只读且不递归,结果由你汇总;后台任务不要轮询。
+            后台任务会持久化;应用退出时未完成任务会变为“已中断”,由用户手动重试,不会自动消耗 API。
             """
             : ""
         return """

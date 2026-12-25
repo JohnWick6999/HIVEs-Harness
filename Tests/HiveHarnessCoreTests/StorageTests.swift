@@ -134,6 +134,31 @@ struct SQLiteStoreTests {
         #expect((try store.getKV(key: "port"))?.value as? Int == 9000)
     }
 
+    @Test("后台任务台账持久化")
+    func backgroundTasksPersist() throws {
+        let store = try tempStore()
+        #expect(try store.loadBackgroundTasks().isEmpty)
+
+        let started = Date(timeIntervalSince1970: 1_800_000_000)
+        let task = AgentBackgroundTask(
+            id: "bg_test",
+            title: "持久任务",
+            prompt: "慢慢调研",
+            status: .completed,
+            result: "完成结果",
+            createdAt: started,
+            finishedAt: started.addingTimeInterval(30),
+            attempts: 2,
+            lastStartedAt: started
+        )
+        try store.saveBackgroundTasks([task])
+
+        let loaded = try store.loadBackgroundTasks()
+        #expect(loaded == [task])
+        #expect(loaded.first?.attempts == 2)
+        #expect(loaded.first?.result == "完成结果")
+    }
+
     @Test("重复初始化不破坏数据(迁移幂等)")
     func reopenIdempotent() throws {
         let dir = FileManager.default.temporaryDirectory

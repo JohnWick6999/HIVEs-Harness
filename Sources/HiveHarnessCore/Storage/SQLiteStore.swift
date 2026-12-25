@@ -581,6 +581,27 @@ public final class SQLiteStore: @unchecked Sendable {
         return try? JSONDecoder().decode(AnyCodable.self, from: data)
     }
 
+    // MARK: - 持久后台任务
+
+    private static let backgroundTasksKey = "background_tasks.v1"
+
+    /// 保存后台任务台账。任务量很小，使用 KV 中的 JSON 数组，避免额外的数据库迁移。
+    public func saveBackgroundTasks(_ tasks: [AgentBackgroundTask]) throws {
+        let data = try JSONEncoder().encode(tasks)
+        guard let json = String(data: data, encoding: .utf8) else {
+            throw StorageError.encode("background_tasks")
+        }
+        try setKV(key: Self.backgroundTasksKey, value: AnyCodable(json))
+    }
+
+    /// 读取后台任务台账；不存在时返回空数组。
+    public func loadBackgroundTasks() throws -> [AgentBackgroundTask] {
+        guard let raw = try getKV(key: Self.backgroundTasksKey)?.value as? String,
+              let data = raw.data(using: .utf8)
+        else { return [] }
+        return try JSONDecoder().decode([AgentBackgroundTask].self, from: data)
+    }
+
     // MARK: - 任务计划
 
     public func saveTaskPlan(_ plan: TaskPlan, threadID: String, persona: String) throws {

@@ -6,6 +6,7 @@ struct AgentBackgroundTasksView: View {
     @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
     @State private var expanded: String?
+    @State private var confirmClear = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -13,7 +14,7 @@ struct AgentBackgroundTasksView: View {
                 HiveMark(size: 24)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("后台任务").font(.headline)
-                    Text("只读子代理在后台运行,不阻塞对话")
+                    Text("持久任务台账 · 只读子代理 · 重启后可手动重试")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -21,6 +22,12 @@ struct AgentBackgroundTasksView: View {
                 Text("\(state.backgroundTasks.count) 个")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if state.backgroundTasks.contains(where: { $0.status != .running && $0.status != .queued }) {
+                    Button("清理已结束") { confirmClear = true }
+                        .font(.caption)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                }
                 Button("关闭") { dismiss() }
             }
             .padding(14)
@@ -52,6 +59,18 @@ struct AgentBackgroundTasksView: View {
         .frame(width: 760, height: 600)
         .background(HiveBackground())
         .tint(HiveTheme.amberDeep)
+        .confirmationDialog(
+            "清理已结束的后台任务？",
+            isPresented: $confirmClear,
+            titleVisibility: .visible
+        ) {
+            Button("清理", role: .destructive) {
+                state.clearFinishedBackgroundTasks()
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("只删除已完成、失败、取消或中断的任务记录；运行中的任务保留。")
+        }
     }
 
     private func taskRow(_ task: AgentBackgroundTask) -> some View {
@@ -68,6 +87,11 @@ struct AgentBackgroundTasksView: View {
                     .background(statusColor(task.status).opacity(0.12), in: Capsule())
                     .foregroundStyle(statusColor(task.status))
                 Spacer()
+                if task.attempts > 1 {
+                    Text("第 \(task.attempts) 次")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
                 Text(task.createdAt, style: .time)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
@@ -76,6 +100,11 @@ struct AgentBackgroundTasksView: View {
                         .font(.caption)
                         .buttonStyle(.plain)
                         .foregroundStyle(.red)
+                } else if task.status == .failed || task.status == .interrupted || task.status == .cancelled {
+                    Button("重试") { state.retryAgentBackgroundTask(task.id) }
+                        .font(.caption)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(HiveTheme.amberDeep)
                 }
             }
             Text(task.prompt)
@@ -109,7 +138,16 @@ struct AgentBackgroundTasksView: View {
                 }
                 Spacer()
                 if let finished = task.finishedAt {
-                    Text("完成于 \(finished.formatted(date: .omitted, time: .shortened))")
+                    let prefix: String = {
+                        switch task.status {
+                        case .completed: return "完成于"
+                        case .failed: return "失败于"
+                        case .cancelled: return "取消于"
+                        case .interrupted: return "中断于"
+                        default: return "结束于"
+                        }
+                    }()
+                    Text("\(prefix) \(finished.formatted(date: .omitted, time: .shortened))")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
@@ -130,6 +168,7 @@ struct AgentBackgroundTasksView: View {
         case .completed: return "checkmark.circle.fill"
         case .failed: return "xmark.circle.fill"
         case .cancelled: return "slash.circle"
+        case .interrupted: return "exclamationmark.circle.fill"
         }
     }
 
@@ -140,6 +179,7 @@ struct AgentBackgroundTasksView: View {
         case .completed: return .green
         case .failed: return .red
         case .cancelled: return .secondary
+        case .interrupted: return .orange
         }
     }
 }
