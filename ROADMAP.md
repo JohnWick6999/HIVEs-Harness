@@ -22,7 +22,7 @@
 | P1-4a Context Bill：请求来源分项/估算 token/压缩摘要/工具定义账单并持久化展示 | ✅ | `ff37ad5` |
 | P1-4b Memory v2a：待复核收件箱、采纳/忽略、规范化去重、自动记忆不直接注入 | ✅ | `cf33f29` |
 | P1-4c Memory v2b：FTS5 trigram 索引/触发器、active-only 混合检索、置信度微加权 | ✅ | `b057e2d` |
-| P1-4d Memory v2c：记忆注入收据（id/预览/检索分/置信度/来源）写入 Context Bill 并展示 | ✅ | 本轮 |
+| P1-4d Memory v2c：记忆注入收据（id/预览/检索分/置信度/来源）写入 Context Bill 并展示 | ✅ | `b80af6d` |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -126,13 +126,14 @@
 - 65% 阈值操作条、自动保存 Capsule、点击续体自动打开
 - `compaction/start` 前快照安全 Capsule
 - 用户编辑保护、工具输出/系统提醒过滤、链式标题处理
+- ✅ **Goal / Plan / Decisions / Artifacts 控制面**：`/handoff goal|plan|decision|artifact|status|clear` 持久化到 `$DSH_HOME/handoffs/state/`；纳入胶囊、自动保存、compaction 前快照，并复制到新续体会话
+- ✅ 控制面测试：`node tests/handoff.test.mjs`（`HANDOFF_CONTROL_PLANE_OK`）与 client harness 通过
 
 后续：
-1. **Goal / Plan / Decisions / Artifacts 控制面**：从“最近消息摘要”升级为持续维护的任务状态层
-2. **阈值可配置** + compaction 事件 telemetry
-3. 真实 compaction 触发下的端到端测试
-4. 用私有回放评测比较“继续压缩 / 新建续体”的任务完成质量
-5. 若 DSH 侧稳定，再评估与 HIVE Capsule 的格式互通
+1. **阈值可配置** + compaction 事件 telemetry
+2. 真实 compaction 触发下的端到端测试
+3. 用私有回放评测比较“继续压缩 / 新建续体”的任务完成质量
+4. 若 DSH 侧稳定，再评估与 HIVE Capsule 的格式互通
 
 ## 推荐执行顺序
 
