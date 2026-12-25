@@ -9,8 +9,9 @@ func hiveUsage() -> String {
     hive — HiveHarness headless CLI / local bridge (N9)
 
     Usage:
-      hive run   [options]        Run one Agent turn headlessly (sandbox by default)
-      hive serve [options]        Start loopback HTTP bridge (chat read-only by default)
+      hive run     [options]      Run one Agent turn headlessly (sandbox by default)
+      hive serve   [options]      Start loopback HTTP bridge (chat read-only by default)
+      hive capsule export|import|preview|list [options]   Handoff Capsule / DSH interchange
       hive version | help
 
     Run options:
@@ -33,6 +34,17 @@ func hiveUsage() -> String {
       --token TOKEN               Bearer token (or env HIVE_SERVE_TOKEN; min 16 chars)
       --data-dir PATH             Config/DB dir
       --keychain-service NAME     Keychain service
+
+    Capsule options:
+      export --thread ID --workspace DIR [--persona assistant]
+             [--goal TEXT] [--plan TEXT ...] [--decision TEXT ...] [--artifact PATH ...]
+             [--data-dir PATH] [--dsh-dir DIR] [--json]
+      import <capsule.md> [--workspace DIR] [--persona assistant] [--thread ID] [--data-dir PATH] [--json]
+      preview <capsule.md> [--json]
+      list [--data-dir PATH] [--json]
+      export writes DSH-compatible Markdown + control state under <data-dir>/capsules and handoffs/state.
+      --dsh-dir DIR additionally copies capsule/state into DIR/handoffs (explicit opt-in; default off).
+      import creates a new HIVE thread whose first user message is the continuation prompt.
 
     Serve endpoints (loopback only):
       GET  /health
@@ -70,7 +82,9 @@ func jsonString(_ object: [String: Any], pretty: Bool = false) -> String? {
 struct ParsedHiveArgs {
     var command: String
     var options: [String: String] = [:]
+    var multi: [String: [String]] = [:]
     var flags: Set<String> = []
+    var positional: [String] = []
 }
 
 func parseHiveArgs() -> ParsedHiveArgs {
@@ -93,7 +107,9 @@ func parseHiveArgs() -> ParsedHiveArgs {
     while index < raw.count {
         let arg = raw[index]
         guard arg.hasPrefix("--") else {
-            fail("unexpected argument: \(arg)")
+            parsed.positional.append(arg)
+            index += 1
+            continue
         }
         if arg == "--help" || arg == "-h" {
             parsed.flags.insert("help")
@@ -109,12 +125,14 @@ func parseHiveArgs() -> ParsedHiveArgs {
             let key = String(arg[arg.index(arg.startIndex, offsetBy: 2)..<equals])
             let value = String(arg[arg.index(after: equals)...])
             parsed.options[key] = value
+            parsed.multi[key, default: []].append(value)
             index += 1
             continue
         }
         let key = String(arg.dropFirst(2))
         guard index + 1 < raw.count else { fail("option \(arg) requires a value") }
         parsed.options[key] = raw[index + 1]
+        parsed.multi[key, default: []].append(raw[index + 1])
         index += 2
     }
     return parsed
@@ -126,6 +144,8 @@ func allowedKeys(_ command: String) -> Set<String> {
         return ["workspace", "message", "mode", "persona", "thread", "max-rounds", "approval", "data-dir", "keychain-service"]
     case "serve":
         return ["workspace", "port", "mode", "token", "data-dir", "keychain-service"]
+    case "capsule":
+        return ["workspace", "thread", "persona", "goal", "plan", "decision", "artifact", "data-dir", "dsh-dir"]
     default:
         return []
     }
@@ -165,6 +185,7 @@ func runCommand(_ parsed: ParsedHiveArgs) async {
         print(hiveUsage())
         exit(0)
     }
+    guard parsed.positional.isEmpty else { fail("run: unexpected argument \(parsed.positional[0])") }
     let allowed = allowedKeys("run")
     for key in parsed.options.keys where !allowed.contains(key) {
         fail("run: unknown option --\(key)")
@@ -256,6 +277,7 @@ func serveCommand(_ parsed: ParsedHiveArgs) async {
         print(hiveUsage())
         exit(0)
     }
+    guard parsed.positional.isEmpty else { fail("serve: unexpected argument \(parsed.positional[0])") }
     let allowed = allowedKeys("serve")
     for key in parsed.options.keys where !allowed.contains(key) {
         fail("serve: unknown option --\(key)")
@@ -311,12 +333,147 @@ func serveCommand(_ parsed: ParsedHiveArgs) async {
     }
 }
 
+func capsuleCommand(_ parsed: ParsedHiveArgs) {
+    if parsed.flags.contains("help") {
+        print(hiveUsage())
+        exit(0)
+    }
+    let allowed = allowedKeys("capsule")
+    for key in parsed.options.keys where !allowed.contains(key) {
+        fail("capsule: unknown option --\(key)")
+    }
+    guard let sub = parsed.positional.first else {
+        fail("capsule 需要子命令: export | import | preview | list")
+    }
+    let dataDirectory = resolveDataDirectory(parsed.options["data-dir"])
+    let dshDir: URL? = parsed.options["dsh-dir"].map {
+        URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true).standardizedFileURL
+    }
+    let service = HandoffCapsuleService(dataDirectory: dataDirectory, dshDirectory: dshDir)
+    let jsonFlag = parsed.flags.contains("json")
+    switch sub {
+    case "export":
+        let workspace = resolveWorkspace(parsed.options["workspace"])
+        guard let thread = parsed.options["thread"]?.trimmingCharacters(in: .whitespacesAndNewlines), !thread.isEmpty else {
+            fail("capsule export 需要 --thread ID")
+        }
+        do {
+            let result = try service.exportCapsule(
+                workspace: workspace,
+                threadID: thread,
+                persona: parsed.options["persona"] ?? "assistant",
+                goal: parsed.options["goal"],
+                plan: parsed.multi["plan"]?.isEmpty == false ? parsed.multi["plan"] : nil,
+                decisions: parsed.multi["decision"] ?? [],
+                extraArtifacts: parsed.multi["artifact"] ?? [],
+                writeDSHCopy: dshDir != nil
+            )
+            if jsonFlag {
+                let object: [String: Any] = [
+                    "type": "capsule_export",
+                    "path": result.path,
+                    "control_state_path": result.controlStatePath ?? "",
+                    "dsh_path": result.dshPath ?? "",
+                    "source_session": result.capsule.sourceSession,
+                    "workspace": result.capsule.workspace,
+                    "messages": result.capsule.messages.count,
+                    "goal": result.capsule.goal,
+                    "plan": result.capsule.plan,
+                    "artifacts": result.capsule.artifacts,
+                    "chars": result.markdown.count,
+                ]
+                if let text = jsonString(object, pretty: true) { writeStdout(text + "\n") }
+            } else {
+                writeStdout("capsule: \(result.path)\n")
+                writeStdout("control state: \(result.controlStatePath ?? "(none)")\n")
+                if let dsh = result.dshPath { writeStdout("DSH copy: \(dsh)\n") }
+                writeStdout("messages: \(result.capsule.messages.count) · goal: \(result.capsule.goal.isEmpty ? "(none)" : result.capsule.goal) · artifacts: \(result.capsule.artifacts.count) · \(result.markdown.count) chars\n")
+            }
+            exit(0)
+        } catch {
+            fail(error.localizedDescription, code: 1)
+        }
+    case "import":
+        guard parsed.positional.count >= 2 else { fail("capsule import 需要 <capsule.md>") }
+        let path = URL(fileURLWithPath: (parsed.positional[1] as NSString).expandingTildeInPath).standardizedFileURL
+        let workspace = resolveWorkspace(parsed.options["workspace"])
+        do {
+            let result = try service.importCapsule(
+                path: path, workspace: workspace,
+                persona: parsed.options["persona"] ?? "assistant",
+                threadID: parsed.options["thread"]
+            )
+            if jsonFlag {
+                let object: [String: Any] = [
+                    "type": "capsule_import",
+                    "thread_id": result.threadID,
+                    "source_session": result.capsule.sourceSession,
+                    "saved_path": result.savedPath,
+                    "control_state_path": result.controlStatePath ?? "",
+                    "messages": result.capsule.messages.count,
+                    "prompt": result.prompt,
+                ]
+                if let text = jsonString(object, pretty: true) { writeStdout(text + "\n") }
+            } else {
+                writeStdout("imported capsule → HIVE thread: \(result.threadID)\n")
+                writeStdout("saved: \(result.savedPath)\n")
+                writeStdout("continue in HIVE App (select this thread) or: hive run --thread \(result.threadID) --workspace \(workspace.path) --message \"继续\"\n")
+            }
+            exit(0)
+        } catch {
+            fail(error.localizedDescription, code: 1)
+        }
+    case "preview":
+        guard parsed.positional.count >= 2 else { fail("capsule preview 需要 <capsule.md>") }
+        let path = URL(fileURLWithPath: (parsed.positional[1] as NSString).expandingTildeInPath).standardizedFileURL
+        do {
+            let text = try String(contentsOf: path, encoding: .utf8)
+            let capsule = try HandoffCapsule.parse(text)
+            if jsonFlag {
+                let object: [String: Any] = [
+                    "type": "capsule_preview",
+                    "source_session": capsule.sourceSession,
+                    "workspace": capsule.workspace,
+                    "goal": capsule.goal,
+                    "plan": capsule.plan,
+                    "decisions": capsule.decisions,
+                    "artifacts": capsule.artifacts,
+                    "messages": capsule.messages.count,
+                    "recent_tools": capsule.recentTools,
+                    "markdown": capsule.render(),
+                ]
+                if let text = jsonString(object, pretty: true) { writeStdout(text + "\n") }
+            } else {
+                writeStdout(capsule.render() + "\n")
+            }
+            exit(0)
+        } catch {
+            fail(error.localizedDescription, code: 1)
+        }
+    case "list":
+        let files = service.listCapsules()
+        if jsonFlag {
+            let object: [String: Any] = ["type": "capsule_list", "capsules": files.map(\.path)]
+            if let text = jsonString(object, pretty: true) { writeStdout(text + "\n") }
+        } else if files.isEmpty {
+            writeStdout("还没有 Capsule。\n")
+        } else {
+            for file in files { writeStdout(file.path + "\n") }
+        }
+        exit(0)
+    default:
+        fail("未知 capsule 子命令: \(sub)")
+    }
+}
+
 let parsedArguments = parseHiveArgs()
 switch parsedArguments.command {
 case "run":
     await runCommand(parsedArguments)
 case "serve":
     await serveCommand(parsedArguments)
+case "capsule":
+    capsuleCommand(parsedArguments)
 default:
     fail("未知命令: \(parsedArguments.command)\n\n\(hiveUsage())")
 }

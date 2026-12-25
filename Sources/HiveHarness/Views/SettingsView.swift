@@ -10,7 +10,7 @@ struct SettingsView: View {
     @AppStorage(HiveTheme.showUsageBarKey) private var showUsageBar = true
 
     enum Section: String, CaseIterable, Identifiable {
-        case appearance, artifacts, models, agent, personas, rules, automations, cost, mcp, skills, gateway, memory, help, about
+        case appearance, artifacts, models, agent, personas, rules, automations, cost, ledger, mcp, skills, gateway, memory, help, about
 
         var id: String { rawValue }
 
@@ -24,6 +24,7 @@ struct SettingsView: View {
             case .rules: return "规则"
             case .automations: return "自动化"
             case .cost: return "成本"
+            case .ledger: return "产物台账"
             case .mcp: return "MCP"
             case .skills: return "技能"
             case .gateway: return "网关"
@@ -43,6 +44,7 @@ struct SettingsView: View {
             case .rules: return "doc.text"
             case .automations: return "clock.arrow.2.circlepath"
             case .cost: return "dollarsign.circle"
+            case .ledger: return "shippingbox"
             case .mcp: return "server.rack"
             case .skills: return "wand.and.stars"
             case .gateway: return "network"
@@ -142,6 +144,8 @@ struct SettingsView: View {
             AutomationSettingsView()
         case .cost:
             CostSettingsView()
+        case .ledger:
+            ArtifactLedgerView()
         case .mcp:
             MCPSettingsView()
         case .skills:

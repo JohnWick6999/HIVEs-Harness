@@ -125,6 +125,8 @@ public actor AgentLoop {
     private let costLedgerDirectory: URL?
     /// N10b: 可选模型覆盖(用于 Eval A/B/重跑;匹配 ResolvedModel.id 或 model.model)
     private let modelOverride: String?
+    /// N11a: 产物台账目录;nil 表示不记录产物
+    private let artifactLedgerDirectory: URL?
 
     /// 用户消息达到此长度自动写入长期记忆(对齐原版 12)
     private let autoMemoryThreshold = 12
@@ -148,7 +150,8 @@ public actor AgentLoop {
         skillCatalog: String = "",
         diagnosticsService: DiagnosticsService? = nil,
         costLedgerDirectory: URL? = nil,
-        modelOverride: String? = nil
+        modelOverride: String? = nil,
+        artifactLedgerDirectory: URL? = nil
     ) {
         self.store = store
         self.config = config
@@ -168,6 +171,7 @@ public actor AgentLoop {
         self.diagnosticsService = diagnosticsService
         self.costLedgerDirectory = costLedgerDirectory
         self.modelOverride = modelOverride
+        self.artifactLedgerDirectory = artifactLedgerDirectory
     }
 
     // MARK: - 会话准备
@@ -704,6 +708,9 @@ public actor AgentLoop {
                     recorderID: recorder.id, threadID: session.threadID, persona: session.persona,
                     model: activeModel, engine: engine, usage: usage
                 )
+                recordRunArtifacts(
+                    runID: recorder.id, threadID: session.threadID, persona: session.persona, traces: traces
+                )
                 return AgentResult(
                     success: true,
                     persona: session.persona,
@@ -846,6 +853,9 @@ public actor AgentLoop {
                 recordRunCost(
                     recorderID: recorder.id, threadID: session.threadID, persona: session.persona,
                     model: activeModel, engine: engine, usage: usage
+                )
+                recordRunArtifacts(
+                    runID: recorder.id, threadID: session.threadID, persona: session.persona, traces: traces
                 )
                 if let plan = currentPlan(session) { yield(.planUpdated(plan)) }
                 yield(.finished(AgentResult(
@@ -1284,6 +1294,30 @@ public actor AgentLoop {
     }
 
     /// 执行单个工具调用,统一产出轨迹与回填消息。
+    /// N11a: 将工具产出/修改的文件记入独立产物台账(版本/hash/来源/blob 快照)。
+    private func recordRunArtifacts(
+        runID: String, threadID: String, persona: String, traces: [ToolTrace]
+    ) {
+        guard let directory = artifactLedgerDirectory, !traces.isEmpty else { return }
+        let ledger = ArtifactLedger(directory: directory)
+        var seen = Set<String>()
+        for trace in traces {
+            var candidates: [String] = trace.files
+            candidates.append(contentsOf: trace.changes.map(\.path))
+            for raw in candidates {
+                let real = WorkspaceCheckpointStore.realPath(raw)
+                guard seen.insert(real).inserted else { continue }
+                let url = URL(fileURLWithPath: real)
+                var isDir: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: real, isDirectory: &isDir), !isDir.boolValue else { continue }
+                _ = try? ledger.record(
+                    fileURL: url, runID: runID, threadID: threadID, persona: persona,
+                    tool: trace.tool, workspace: workspace, source: "tool_output"
+                )
+            }
+        }
+    }
+
     /// N10: 成功/预算暂停的运行写入成本账本(仅在 cost.enabled 时)。
     private func recordRunCost(
         recorderID: String, threadID: String, persona: String,

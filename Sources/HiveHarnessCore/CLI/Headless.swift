@@ -230,7 +230,8 @@ public struct HeadlessRunner: Sendable {
             workspaceCheckpointStore: checkpoint,
             skillCatalog: "",
             costLedgerDirectory: dataDirectory.appendingPathComponent("costs", isDirectory: true),
-            modelOverride: modelOverride
+            modelOverride: modelOverride,
+            artifactLedgerDirectory: dataDirectory.appendingPathComponent("artifacts", isDirectory: true)
         )
         var finalResult: AgentResult?
         do {

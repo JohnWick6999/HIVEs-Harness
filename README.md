@@ -32,6 +32,7 @@
 | 🖥️ CLI / Headless / IDE 桥（N9） | `hive run --json/--jsonl`;`hive serve` loopback HTTP(health/run/stream);chat 只读 / sandbox 受控 + token;复用 AgentLoop/台账 | ✅ |
 | 💰 成本 Governor（N10a） | 价格表+JSONL 账本+每日/月/累计报表;运行前预算门禁;运行中达到预算暂停;设置→成本面板 | ✅ |
 | 🧪 Eval 2.0（N10b） | `rerun` 真实重跑、pass@k/pass^k、A/B 对比、LLM judge、失败→回归、CI 门禁 | ✅ |
+| 📦 产物台账 / Handoff（N11a） | 独立产物索引(版本/hash/blob/保留期/恢复);DSH 兼容 Capsule 导出/导入;`hive capsule` CLI | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -299,6 +300,16 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - 运行事件新增 `cost`(成本预算/模型成本/成本预算暂停)；成功后写 CostRecord(`run_id/model/tokens/cost_usd/priced`)
 - 默认关闭预算保护；关闭时不记账、不限制
 - 详细定价/周期/限制：[docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)
+## 📦 产物台账 / Handoff Capsule（N11a）
+
+- **产物台账**:`ArtifactLedger` 独立于会话/工作区;`artifacts/index.jsonl` + `blobs/<sha256>`;记录 path/kind/size/sha256/run/thread/tool/version/expiresAt;同 path 版本递增;默认保留 30 天;`prune` 清过期+无引用 blob;`restore(recordID:to:)` 恢复旧版
+- AgentLoop 成功后自动从工具产出/修改文件记入台账;App 全部 AgentLoop 入口与 Headless/CLI 都记录;设置 → **产物台账** 可刷新/清理/Finder/恢复为…
+- **Handoff Capsule**:DSH Handoff 兼容 Markdown(`# Task handoff capsule` / Task control plane / Recent conversation / Recent tools / Continuation contract)+同名同结构控制面 JSON(`handoffs/state/<sha256(session)24>.json`)
+- 导出读取线程消息(3 user+5 assistant)/TaskPlan/产物台账/最近工具;明显凭据脱敏;`--dsh-dir` 可显式复制到 DSH 目录
+- 导入 DSH/HIVE capsule → 新 HIVE 线程(首条 user = continuation prompt) + session 索引 + 控制面;`hive capsule export|import|preview|list`
+- 文档:[ARTIFACTS_HANDOFF.md](docs/ARTIFACTS_HANDOFF.md)
+- ⏳ N11b 插件/技能权限清单、哈希/签名、隔离/回滚待续
+
 ## 🖥️ CLI / Headless / IDE 桥（N9）
 
 - `swift build` → `.build/debug/hive`
@@ -733,7 +744,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 370 tests in 73 suites passed
+# 374 tests in 74 suites passed
 ```
 
 ## 🔄 与旧版的关系

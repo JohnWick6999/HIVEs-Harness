@@ -88,6 +88,9 @@ final class AppState {
     var automationRuntime: AutomationRuntimeState = .empty
     /// N10: 最近一次成本报表(设置→成本 使用;由账本计算)
     var costReport: CostReport = .empty
+    /// N11a: 产物台账(设置→产物台账)
+    var artifactRecords: [ArtifactRecord] = []
+    var artifactLedgerMessage: String?
     var automationError: String?
     var automationRunningID: String?
     @ObservationIgnored private var automationLoopTask: Task<Void, Never>?
@@ -865,7 +868,8 @@ final class AppState {
             clarificationMode: config.agent.clarificationMode,
             extraTools: mcpTools + skillTools + subagentTools + [CreatePluginTool(service: pluginStudio)],
             workspaceCheckpointStore: WorkspaceCheckpointStore(retentionLimit: config.agent.checkpointRetentionLimit),
-            skillCatalog: skillCatalogText
+            skillCatalog: skillCatalogText,
+            artifactLedgerDirectory: ArtifactLedger.defaultDirectory
         )
         do {
             let result = try await loop.invoke(
@@ -972,7 +976,8 @@ final class AppState {
             clarificationMode: config.agent.clarificationMode,
             extraTools: mcpTools + skillTools + subagentTools + [CreatePluginTool(service: pluginStudio)],
             workspaceCheckpointStore: WorkspaceCheckpointStore(retentionLimit: config.agent.checkpointRetentionLimit),
-            skillCatalog: skillCatalogText
+            skillCatalog: skillCatalogText,
+            artifactLedgerDirectory: ArtifactLedger.defaultDirectory
         )
         do {
             for try await event in await loop.stream(
@@ -1362,7 +1367,8 @@ final class AppState {
             workspace: workspace,
             approvalHandler: nil,
             extraTools: [],
-            skillCatalog: ""
+            skillCatalog: "",
+            artifactLedgerDirectory: ArtifactLedger.defaultDirectory
         )
         let rolePrefix = request.role.isEmpty ? "" : "角色: \(request.role)\n\n"
         do {
@@ -1623,10 +1629,21 @@ final class AppState {
         lastRunUsage = usage
         saveUsageStats()
         refreshCostReport()
+        refreshArtifacts()
     }
 
     func refreshCostReport() {
         costReport = CostGovernor(configuration: config.cost).report(now: Date())
+    }
+
+    func refreshArtifacts() {
+        artifactRecords = ArtifactLedger(directory: ArtifactLedger.defaultDirectory).list(limit: 200)
+    }
+
+    func pruneArtifacts() {
+        let result = ArtifactLedger(directory: ArtifactLedger.defaultDirectory).prune(now: Date())
+        artifactLedgerMessage = "已清理过期产物记录 \(result.removedRecords) 条 / blob \(result.removedBlobs) 个"
+        refreshArtifacts()
     }
 
     func resetUsageStats() {
@@ -1810,7 +1827,8 @@ final class AppState {
             approvalHandler: { _ in .reject },
             extraTools: [],
             allowedToolNames: WorkMode.gatewayReadOnlyTools,
-            skillCatalog: ""
+            skillCatalog: "",
+            artifactLedgerDirectory: ArtifactLedger.defaultDirectory
         )
     }
 
@@ -2013,7 +2031,8 @@ final class AppState {
             approvalHandler: { _ in .reject },
             extraTools: [],
             allowedToolNames: WorkMode.gatewayReadOnlyTools,
-            skillCatalog: ""
+            skillCatalog: "",
+            artifactLedgerDirectory: ArtifactLedger.defaultDirectory
         )
         let duration = { max(0, Int(Date().timeIntervalSince(started) * 1000)) }
         do {
