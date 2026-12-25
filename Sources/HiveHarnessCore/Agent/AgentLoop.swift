@@ -1072,7 +1072,7 @@ public actor AgentLoop {
             let decision = await askApproval(
                 .toolExecution,
                 detail: "\(call.name)\n\(argumentText)",
-                subject: call.name
+                subject: ApprovalTarget.describe(tool: call.name, arguments: call.arguments)
             )
             recorder.add(
                 .approval,

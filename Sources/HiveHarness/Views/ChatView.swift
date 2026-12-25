@@ -350,14 +350,14 @@ struct ChatView: View {
             Text(request.detail)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(3)
+                .lineLimit(8)
                 .textSelection(.enabled)
             HStack {
                 Spacer()
                 Button("拒绝") { state.resolveApproval(.reject) }
                     .keyboardShortcut(.cancelAction)
-                Button("始终允许") { state.resolveApproval(.always) }
-                    .help("本次运行内不再询问该工具")
+                Button("允许 10 分钟") { state.resolveApproval(.always) }
+                    .help("仅对当前工具和同一目标（命令 / host / 路径）生效 10 分钟；切换模式、会话或重启后失效")
                 Button("允许一次") { state.resolveApproval(.once) }
                     .keyboardShortcut(.defaultAction)
             }

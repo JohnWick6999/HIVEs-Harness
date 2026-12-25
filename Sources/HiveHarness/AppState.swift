@@ -78,8 +78,8 @@ final class AppState {
     private var approvalTimeout: Task<Void, Never>?
     private var questionContinuation: CheckedContinuation<ClarificationAnswer, Never>?
     private var questionTimeout: Task<Void, Never>?
-    /// “始终允许”去重集合(应用会话内有效)
-    private var autoApproved: Set<String> = []
+    /// 审批租约：工具 + 目标 + 10 分钟有效期；不跨 App 重启，切换模式/会话清空。
+    private var approvalLeases = ApprovalLeaseStore(defaultDuration: ApprovalTarget.leaseDuration)
 
     init() {
         // 数据目录:~/Library/Application Support/HiveHarness/
@@ -236,6 +236,7 @@ final class AppState {
     }
 
     func selectPersona(_ id: String) {
+        approvalLeases.removeAll()
         selectedPersona = id
         loadSessions()
     }
@@ -286,6 +287,7 @@ final class AppState {
     }
 
     func newSession() {
+        approvalLeases.removeAll()
         // 已经是空白草稿时不重复创建。
         if let draft = draftSession,
            draft.persona == selectedPersona,
@@ -312,6 +314,7 @@ final class AppState {
     }
 
     func selectSession(_ id: String) {
+        approvalLeases.removeAll()
         if let draft = draftSession, currentThreadID == draft.id, id != draft.id {
             // 离开空白草稿:直接丢弃,不写入历史。
             draftSession = nil
@@ -346,6 +349,7 @@ final class AppState {
 
     /// 归档会话:数据保留,移出主列表;归档当前会话时自动切到下一个。
     func archiveSession(_ id: String) {
+        approvalLeases.removeAll()
         if let draft = draftSession, draft.id == id {
             draftSession = nil
             sessions.removeAll { $0.id == id }
@@ -376,6 +380,7 @@ final class AppState {
 
     /// 删除指定会话(当前会话被删除时自动切换)。
     func deleteSession(_ id: String) {
+        approvalLeases.removeAll()
         if let draft = draftSession, draft.id == id {
             draftSession = nil
             sessions.removeAll { $0.id == id }
@@ -426,6 +431,7 @@ final class AppState {
 
     /// 复制当前可见消息到独立会话(重新生成消息 id)。
     func forkCurrentSession() {
+        approvalLeases.removeAll()
         let source = (try? store.listSessions(persona: selectedPersona))?
             .first { $0.id == currentThreadID }
         let sourceMessages = (try? store.loadMessages(
@@ -481,6 +487,7 @@ final class AppState {
     }
 
     func clearCurrentSession() {
+        approvalLeases.removeAll()
         try? store.saveMessages(threadID: threadID, persona: selectedPersona, messages: [])
         try? store.deleteTaskPlan(threadID: threadID, persona: selectedPersona)
         try? store.deleteContextState(threadID: threadID, persona: selectedPersona)
@@ -547,6 +554,7 @@ final class AppState {
             }
         }
         config.agent.workMode = mode
+        approvalLeases.removeAll()
         saveConfig()
         errorMessage = nil
     }
@@ -569,7 +577,7 @@ final class AppState {
 
     /// Agent 调用:等待用户在界面上选择一次/始终/拒绝。
     func requestApproval(_ request: ApprovalRequest) async -> ApprovalDecision {
-        if autoApproved.contains(request.key) { return .once }
+        if approvalLeases.isAllowed(key: request.key) { return .once }
         return await withCheckedContinuation { continuation in
             approvalContinuation = continuation
             pendingApproval = request
@@ -587,7 +595,7 @@ final class AppState {
         approvalTimeout?.cancel()
         approvalTimeout = nil
         if decision == .always, let request = pendingApproval {
-            autoApproved.insert(request.key)
+            approvalLeases.allow(key: request.key)
         }
         pendingApproval = nil
         approvalContinuation?.resume(returning: decision)
