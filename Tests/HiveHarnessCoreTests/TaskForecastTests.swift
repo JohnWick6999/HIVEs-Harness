@@ -33,6 +33,7 @@ struct TaskForecastTests {
         #expect(plan.lastEditedBy == .agent)
         #expect(plan.items[0].origin == .agent)
         #expect(plan.items[0].round == nil)
+        #expect(plan.archived.isEmpty)
     }
 
     @Test("todowrite: revision 冲突返回最新计划; 用户编辑与用户任务被保留")
@@ -112,6 +113,26 @@ struct TaskForecastTests {
         #expect(plan.archived.map(\.content) == ["本轮完成", "本轮取消"])
         #expect(plan.items.map(\.content) == ["下轮待办", "再下轮待办"])
         #expect(plan.items.map(\.round) == [1, 2])
+    }
+
+    @Test("同轮次内上移/下移任务, 不跨轮")
+    func moveWithinRound() {
+        let a = TaskItem(content: "A", round: 1, origin: .agent)
+        let b = TaskItem(content: "B", round: 1, origin: .agent)
+        let c = TaskItem(content: "C", round: 2, origin: .agent)
+        let d = TaskItem(content: "D", round: 2, origin: .agent)
+        var plan = TaskPlan(items: [a, b, c, d])
+        let movedUp = plan.moveItem(b.id, direction: -1)
+        #expect(movedUp)
+        #expect(plan.items.map(\.content) == ["B", "A", "C", "D"])
+        let movedPastTop = plan.moveItem(b.id, direction: -1)
+        #expect(!movedPastTop)
+        let movedDUp = plan.moveItem(d.id, direction: -1)
+        #expect(movedDUp)
+        #expect(plan.items.map(\.content) == ["B", "A", "D", "C"])
+        let movedPastBottom = plan.moveItem(c.id, direction: 1)
+        #expect(!movedPastBottom)
+        #expect(plan.items.first { $0.id == b.id }?.origin == .user)
     }
 
     @Test("AgentLoop 成功时滚动计划; 失败时不滚动")

@@ -506,7 +506,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 245 tests in 50 suites passed
+# 246 tests in 50 suites passed
 ```
 
 ## 🔄 与旧版的关系

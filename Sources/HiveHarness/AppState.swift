@@ -19,6 +19,8 @@ final class AppState {
     var lastFileChanges: [FileChange] = []
     /// 当前会话的任务计划(todowrite 实时更新)
     var taskPlan: TaskPlan = .empty
+    /// 用户编辑与 Agent 更新发生 revision 冲突时的待决策提示。
+    private(set) var taskPlanConflictMessage: String?
     /// 当前会话的上下文用量/压缩状态
     var contextState: SessionContextState = .empty
     var showPluginStudio = false
@@ -215,6 +217,8 @@ final class AppState {
 
     /// 从存储恢复当前人格的对话历史、任务计划与上下文状态
     func loadHistory() {
+        taskPlanConflictMessage = nil
+        pendingTaskConflict = nil
         messages = (try? store.loadMessages(threadID: threadID, persona: selectedPersona)) ?? []
         taskPlan = (try? store.loadTaskPlan(threadID: threadID, persona: selectedPersona)) ?? .empty
         contextState = (try? store.loadContextState(threadID: threadID, persona: selectedPersona)) ?? .empty
@@ -546,9 +550,17 @@ final class AppState {
 
     // MARK: - 预测任务面板(用户实时编辑)
 
+    private struct PendingTaskConflict {
+        let threadID: String
+        let persona: String
+        let transform: (inout TaskPlan) -> Void
+    }
+
+    private var pendingTaskConflict: PendingTaskConflict?
+
     /// 用户编辑任务面板。写入带 revision 的原子更新;用户编辑过的条目
     /// 标记为 origin=.user,agent 的 todowrite 不会覆盖或删除它们。
-    private func editUserTaskPlan(_ transform: (inout TaskPlan) -> Void) {
+    private func editUserTaskPlan(_ transform: @escaping (inout TaskPlan) -> Void) {
         let thread = currentThreadID
         let persona = selectedPersona
         let expected = taskPlan.revision
@@ -563,13 +575,60 @@ final class AppState {
             }
             if thread == currentThreadID, persona == selectedPersona {
                 taskPlan = updated
+                taskPlanConflictMessage = nil
+                pendingTaskConflict = nil
                 errorMessage = nil
             }
         } catch TaskPlanError.revisionConflict(let current) {
             if thread == currentThreadID, persona == selectedPersona {
                 taskPlan = (try? store.loadTaskPlan(threadID: thread, persona: persona)) ?? taskPlan
-                errorMessage = "任务面板刚被更新到 revision \(current),已刷新;请复核后重试。"
+                let message = "任务面板刚被更新到 revision \(current),你的修改尚未应用。"
+                taskPlanConflictMessage = message
+                pendingTaskConflict = PendingTaskConflict(
+                    threadID: thread,
+                    persona: persona,
+                    transform: transform
+                )
+                errorMessage = message
             }
+        } catch {
+            errorMessage = "任务面板更新失败:\(error.localizedDescription)"
+        }
+    }
+
+    /// 解决用户编辑与 Agent 更新的 revision 冲突:
+    /// 保留我的 → 在最新 revision 上重放本次编辑(合并);
+    /// 采用最新 → 放弃本次编辑并保留最新计划。
+    func resolveTaskPlanConflict(keepMine: Bool) {
+        let pending = pendingTaskConflict
+        pendingTaskConflict = nil
+        taskPlanConflictMessage = nil
+        guard keepMine, let pending else {
+            errorMessage = nil
+            return
+        }
+        guard pending.threadID == currentThreadID, pending.persona == selectedPersona else {
+            errorMessage = nil
+            return
+        }
+        let latest = (try? store.loadTaskPlan(threadID: pending.threadID, persona: pending.persona)) ?? .empty
+        do {
+            let updated = try store.updateTaskPlan(
+                threadID: pending.threadID,
+                persona: pending.persona,
+                expectedRevision: latest.revision
+            ) { plan in
+                pending.transform(&plan)
+                plan.lastEditedBy = .user
+            }
+            taskPlan = updated
+            errorMessage = nil
+        } catch TaskPlanError.revisionConflict(let current) {
+            taskPlan = (try? store.loadTaskPlan(threadID: pending.threadID, persona: pending.persona)) ?? taskPlan
+            let message = "任务面板再次被更新到 revision \(current),你的修改仍未应用。"
+            taskPlanConflictMessage = message
+            pendingTaskConflict = pending
+            errorMessage = message
         } catch {
             errorMessage = "任务面板更新失败:\(error.localizedDescription)"
         }
@@ -578,6 +637,8 @@ final class AppState {
     /// 手动刷新任务面板(例如 revision 冲突后)。
     func reloadTaskPlan() {
         taskPlan = (try? store.loadTaskPlan(threadID: currentThreadID, persona: selectedPersona)) ?? .empty
+        taskPlanConflictMessage = nil
+        pendingTaskConflict = nil
         if errorMessage?.contains("任务面板") == true { errorMessage = nil }
     }
 
@@ -639,6 +700,13 @@ final class AppState {
             guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
             plan.items[index].priority = priority
             plan.items[index].origin = .user
+        }
+    }
+
+    /// 在同一预计轮次内上移/下移任务(用户排序)。
+    func moveTaskPlanItem(_ id: UUID, direction: Int) {
+        editUserTaskPlan { plan in
+            _ = plan.moveItem(id, direction: direction)
         }
     }
 

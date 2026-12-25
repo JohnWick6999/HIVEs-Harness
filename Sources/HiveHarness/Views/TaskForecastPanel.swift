@@ -30,7 +30,26 @@ struct TaskForecastPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             header
-            if let error = state.errorMessage, error.contains("任务面板") {
+            if let conflict = state.taskPlanConflictMessage {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                    Text(conflict)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Button("保留我的") { state.resolveTaskPlanConflict(keepMine: true) }
+                        .buttonStyle(.plain)
+                        .font(.caption2.weight(.medium))
+                    Button("采用最新") { state.resolveTaskPlanConflict(keepMine: false) }
+                        .buttonStyle(.plain)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 3)
+            } else if let error = state.errorMessage, error.contains("任务面板") {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption2)
@@ -211,6 +230,29 @@ struct TaskForecastPanel: View {
                         .help("用户编辑的任务;agent 不会覆盖或删除")
                 }
                 Spacer(minLength: 4)
+                priorityMenu(item)
+                Button {
+                    state.moveTaskPlanItem(item.id, direction: -1)
+                } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("在此轮内上移")
+                Button {
+                    state.moveTaskPlanItem(item.id, direction: 1)
+                } label: {
+                    Image(systemName: "arrow.down")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("在此轮内下移")
                 roundMenu(item)
                 Button {
                     editingID = item.id
@@ -252,6 +294,25 @@ struct TaskForecastPanel: View {
         .menuStyle(.borderlessButton)
         .fixedSize()
         .help("修改任务状态")
+    }
+
+    private func priorityMenu(_ item: TaskItem) -> some View {
+        Menu {
+            ForEach(TaskPriority.allCases, id: \.self) { priority in
+                Button {
+                    state.setTaskPlanPriority(item.id, priority: priority)
+                } label: {
+                    Label(priorityTitle(priority), systemImage: priorityIcon(priority))
+                }
+            }
+        } label: {
+            Image(systemName: priorityIcon(item.priority))
+                .font(.caption2)
+                .foregroundStyle(priorityColor(item.priority))
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("修改优先级")
     }
 
     private func roundMenu(_ item: TaskItem) -> some View {
@@ -337,6 +398,30 @@ struct TaskForecastPanel: View {
         case .inProgress: return .accentColor
         case .completed: return .green
         case .cancelled: return .secondary
+        }
+    }
+
+    private func priorityIcon(_ priority: TaskPriority) -> String {
+        switch priority {
+        case .high: return "flag.fill"
+        case .medium: return "flag"
+        case .low: return "flag.slash"
+        }
+    }
+
+    private func priorityColor(_ priority: TaskPriority) -> Color {
+        switch priority {
+        case .high: return .orange
+        case .medium: return .secondary
+        case .low: return .secondary
+        }
+    }
+
+    private func priorityTitle(_ priority: TaskPriority) -> String {
+        switch priority {
+        case .high: return "高优先级"
+        case .medium: return "中优先级"
+        case .low: return "低优先级"
         }
     }
 

@@ -193,6 +193,23 @@ public struct TaskPlan: Codable, Sendable, Equatable {
         "\(completedCount)/\(items.count)"
     }
 
+    /// 在同一预计轮次内上移/下移一项任务(不跨轮次)。返回是否发生移动。
+    @discardableResult
+    public mutating func moveItem(_ id: UUID, direction: Int) -> Bool {
+        guard direction != 0, let current = items.firstIndex(where: { $0.id == id }) else { return false }
+        let round = items[current].round ?? 1
+        let peers = items.indices.filter { (items[$0].round ?? 1) == round }
+        guard let position = peers.firstIndex(of: current) else { return false }
+        let target = position + (direction < 0 ? -1 : 1)
+        guard peers.indices.contains(target) else { return false }
+        let other = peers[target]
+        items.swapAt(current, other)
+        if let moved = items.firstIndex(where: { $0.id == id }) {
+            items[moved].origin = .user
+        }
+        return true
+    }
+
     /// 成功结束一轮后滚动预测:归档完成/取消项,把下一轮预测提前一轮。
     /// 失败/取消的回合不调用此方法,避免未完成步骤被提前或错误归档。
     public mutating func rolloverAfterCompletedRun() {
