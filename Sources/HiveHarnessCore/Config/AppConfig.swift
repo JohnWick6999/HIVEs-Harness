@@ -117,6 +117,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         public var checkpointRetentionLimit: Int
         /// 是否启用工作区 Hooks(N6;默认关闭,需用户显式开启;需同时存在 .hive/hooks.json enabled=true)
         public var hooksEnabled: Bool
+        /// 是否启用本地 Automations(N6b;默认关闭;需同时存在 .hive/automations.json enabled=true)
+        public var automationsEnabled: Bool
 
         public init(
             maxRounds: Int = 12,
@@ -128,7 +130,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
             reasoningEffort: ReasoningEffort = .medium,
             projectRulesEnabled: Bool = true,
             checkpointRetentionLimit: Int = 100,
-            hooksEnabled: Bool = false
+            hooksEnabled: Bool = false,
+            automationsEnabled: Bool = false
         ) {
             self.maxRounds = maxRounds
             self.systemPrompt = systemPrompt
@@ -140,11 +143,12 @@ public struct AppConfig: Codable, Sendable, Equatable {
             self.projectRulesEnabled = projectRulesEnabled
             self.checkpointRetentionLimit = checkpointRetentionLimit
             self.hooksEnabled = hooksEnabled
+            self.automationsEnabled = automationsEnabled
         }
 
         private enum CodingKeys: String, CodingKey {
             case maxRounds, systemPrompt, defaultPersona, workMode, autoEvolveSkills, clarificationMode, reasoningEffort
-            case projectRulesEnabled, checkpointRetentionLimit, hooksEnabled
+            case projectRulesEnabled, checkpointRetentionLimit, hooksEnabled, automationsEnabled
         }
 
         /// 兼容旧配置文件:workMode 缺失时按安全模式处理。
@@ -162,6 +166,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
             projectRulesEnabled = try container.decodeIfPresent(Bool.self, forKey: .projectRulesEnabled) ?? true
             checkpointRetentionLimit = try container.decodeIfPresent(Int.self, forKey: .checkpointRetentionLimit) ?? 100
             hooksEnabled = try container.decodeIfPresent(Bool.self, forKey: .hooksEnabled) ?? false
+            automationsEnabled = try container.decodeIfPresent(Bool.self, forKey: .automationsEnabled) ?? false
         }
     }
 

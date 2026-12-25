@@ -24,6 +24,7 @@
 | 🌿 Git/PR 工作流 | 分支/暂存/提交/worktree/推送/PR;变更与远端操作强制审批;从不 force/自动 push | ✅ |
 | 🔐 安全收尾（N5） | 网关 Token 入 Keychain;`http_get` 固定 DNS IP + 逐跳重校验;读取不可信网页后再联网强制重审 | ✅ |
 | ⚡ 本地 Hooks（N6a） | `.hive/hooks.json` + 全局显式开关;run/tool/file/git 事件触发受控命令;审批与运行台账 | ✅ |
+| ⏰ 本地 Automations（N6b） | cron 定时/文件监听/Git HEAD 触发只读 Agent;默认关闭、状态/审计持久化、设置页立即运行 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -277,6 +278,16 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## ⏰ 本地 Automations（N6b）
+
+- 设置 → 自动化：全局开关（默认关闭）+ 列表/上次运行/立即运行/重新扫描
+- `.hive/automations.json` `enabled=true` 且全局开启才生效
+- 触发：`schedule`（5 段 cron，本地时区）、`file`（工作区相对 glob，首轮基线后变化触发）、`gitHook/post-commit`（监听 HEAD 变化，不修改 `.git/hooks`）
+- App 运行期间每 15 秒本地 tick；关闭期间不补跑；同一时刻只运行一个
+- 执行固定只读：独立 thread、chat 模式、只读工具白名单，不能写文件/跑 shell/改 Git；不递归 hooks
+- 运行写 RunRecord + `automations/state-<workspaceHash>.json` lastRuns + `automations/audit.jsonl`
+- 示例:[automations.example.json](docs/automations.example.json);完整语义/限制:[docs/AUTOMATIONS.md](docs/AUTOMATIONS.md)
 
 ## ⚡ 本地 Hooks（N6a）
 
@@ -662,7 +673,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 326 tests in 65 suites passed
+# 333 tests in 66 suites passed
 ```
 
 ## 🔄 与旧版的关系

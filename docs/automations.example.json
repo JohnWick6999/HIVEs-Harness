@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "enabled": true,
+  "automations": [
+    {
+      "id": "daily-check",
+      "name": "每日仓库自检",
+      "trigger": "schedule",
+      "cron": "0 9 * * 1-5",
+      "prompt": "总结仓库当前状态与未提交变更,不要修改文件。"
+    },
+    {
+      "id": "source-watch",
+      "name": "源码变更检查",
+      "trigger": "file",
+      "path": "Sources/**/*.swift",
+      "prompt": "检查最近变更的 Swift 文件是否有明显风险。"
+    },
+    {
+      "id": "after-commit",
+      "name": "提交后检查",
+      "trigger": "gitHook",
+      "event": "post-commit",
+      "prompt": "读取最新提交 diff 并总结风险。"
+    }
+  ]
+}

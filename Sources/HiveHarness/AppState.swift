@@ -83,6 +83,13 @@ final class AppState {
     /// 审批租约：工具 + 目标 + 10 分钟有效期；不跨 App 重启，切换模式/会话清空。
     private var approvalLeases = ApprovalLeaseStore(defaultDuration: ApprovalTarget.leaseDuration)
 
+    // MARK: - 本地 Automations (N6b)
+    var automationConfiguration: AutomationConfiguration = .disabled
+    var automationRuntime: AutomationRuntimeState = .empty
+    var automationError: String?
+    var automationRunningID: String?
+    @ObservationIgnored private var automationLoopTask: Task<Void, Never>?
+
     init() {
         // 数据目录:~/Library/Application Support/HiveHarness/
         let fm = FileManager.default
@@ -175,6 +182,10 @@ final class AppState {
         skillProposals = skillEvolver.proposals()
         pluginProjects = pluginStudio.listProjects()
         refreshContextLimit()
+        reloadAutomations()
+        automationLoopTask = Task { [weak self] in
+            await self?.automationLoop()
+        }
 
         if config.gateway.enabled {
             Task { [weak self] in
@@ -1920,6 +1931,105 @@ final class AppState {
             }
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - 本地 Automations (N6b)
+
+    func reloadAutomations() {
+        let scheduler = AutomationScheduler(workspace: workspace)
+        automationRuntime = scheduler.state
+        do {
+            automationConfiguration = try scheduler.loadConfiguration()
+            automationError = nil
+        } catch {
+            automationConfiguration = .disabled
+            automationError = error.localizedDescription
+        }
+    }
+
+    func automationLoop() async {
+        while !Task.isCancelled {
+            await automationTick()
+            try? await Task.sleep(for: .seconds(15))
+        }
+    }
+
+    /// 供测试/立即刷新使用:检查一次当前应触发的 automations 并顺序执行。
+    func automationTick(now: Date = Date()) async {
+        guard config.agent.automationsEnabled else { return }
+        var scheduler = AutomationScheduler(workspace: workspace)
+        do {
+            let triggers = try scheduler.tick(now: now, globallyEnabled: true)
+            for trigger in triggers {
+                await executeAutomation(trigger.automation, reason: trigger.reason, scheduler: &scheduler)
+            }
+            automationConfiguration = try scheduler.loadConfiguration()
+            automationRuntime = scheduler.state
+            automationError = nil
+        } catch {
+            automationError = error.localizedDescription
+        }
+    }
+
+    func runAutomationNow(_ automation: AutomationDefinition) async {
+        var scheduler = AutomationScheduler(workspace: workspace)
+        await executeAutomation(automation, reason: "manual", scheduler: &scheduler)
+        automationRuntime = scheduler.state
+    }
+
+    /// 自动化以固定只读工具集运行:不能写文件/跑 shell/Git 变更;不弹审批、不递归 hooks。
+    private func executeAutomation(
+        _ automation: AutomationDefinition,
+        reason: String,
+        scheduler: inout AutomationScheduler
+    ) async {
+        guard automationRunningID == nil else { return }
+        automationRunningID = automation.id
+        defer { automationRunningID = nil }
+        let started = Date()
+        let persona = automation.persona ?? config.agent.defaultPersona
+        let thread = "automation_\(automation.id)"
+        var autoConfig = config
+        autoConfig.agent.workMode = .chat
+        autoConfig.agent.clarificationMode = .off
+        autoConfig.agent.autoEvolveSkills = false
+        autoConfig.agent.hooksEnabled = false
+        let loop = AgentLoop(
+            store: store,
+            config: autoConfig,
+            keychain: keychain,
+            personas: personas,
+            workspace: workspace,
+            approvalHandler: { _ in .reject },
+            extraTools: [],
+            allowedToolNames: WorkMode.gatewayReadOnlyTools,
+            skillCatalog: ""
+        )
+        let duration = { max(0, Int(Date().timeIntervalSince(started) * 1000)) }
+        do {
+            let result = try await loop.invoke(message: automation.prompt, persona: persona, threadID: thread)
+            let run = (try? store.listRuns(persona: persona, limit: 20))?.first { $0.threadID == thread }
+            let record = AutomationRunRecord(
+                automationID: automation.id,
+                trigger: reason,
+                startedAt: started,
+                durationMs: duration(),
+                status: "completed",
+                detail: String(result.reply.prefix(1_000)),
+                runID: run?.id
+            )
+            scheduler.recordRun(record)
+        } catch {
+            let record = AutomationRunRecord(
+                automationID: automation.id,
+                trigger: reason,
+                startedAt: started,
+                durationMs: duration(),
+                status: "failed",
+                detail: error.localizedDescription
+            )
+            scheduler.recordRun(record)
         }
     }
 
