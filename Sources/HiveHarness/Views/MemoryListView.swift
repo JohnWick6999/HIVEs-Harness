@@ -7,6 +7,7 @@ struct MemoryListView: View {
     @State private var newMemory = ""
     @State private var editing: MemoryItem?
     @State private var showArchived = false
+    @State private var query = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -18,19 +19,32 @@ struct MemoryListView: View {
                     .disabled(newMemory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
 
-            if !state.pendingMemories.isEmpty {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                TextField("搜索当前人格的记忆…", text: $query)
+                    .textFieldStyle(.roundedBorder)
+                if !query.isEmpty {
+                    Button("清除") { query = "" }
+                        .buttonStyle(.plain)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if !filteredPending.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Image(systemName: "tray.and.arrow.down")
                             .foregroundStyle(.orange)
-                        Text("待复核 \(state.pendingMemories.count)")
+                        Text("待复核 \(filteredPending.count)")
                             .font(.caption.weight(.semibold))
                         Spacer()
                         Text("自动捕获不会进入上下文,采纳后才生效")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    ForEach(state.pendingMemories) { memory in
+                    ForEach(filteredPending) { memory in
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(memory.content)
@@ -63,7 +77,13 @@ struct MemoryListView: View {
                 }
             }
 
-            if state.memories.isEmpty && state.pendingMemories.isEmpty && state.archivedMemories.isEmpty {
+            if !trimmedQuery.isEmpty && filteredPending.isEmpty && filteredActive.isEmpty && filteredArchived.isEmpty {
+                Text("没有匹配「\(trimmedQuery)」的记忆")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
+            } else if state.memories.isEmpty && state.pendingMemories.isEmpty && state.archivedMemories.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "brain")
                         .font(.system(size: 28))
@@ -76,7 +96,7 @@ struct MemoryListView: View {
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if state.memories.isEmpty {
+            } else if filteredActive.isEmpty && filteredPending.isEmpty {
                 Text("暂无已采纳记忆;采纳上方条目后才会注入上下文。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -84,7 +104,7 @@ struct MemoryListView: View {
                     .padding(.vertical, 8)
             } else {
                 List {
-                    ForEach(state.memories) { memory in
+                    ForEach(filteredActive) { memory in
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(memory.content)
@@ -140,9 +160,9 @@ struct MemoryListView: View {
                 }
             }
 
-            if !state.archivedMemories.isEmpty {
+            if !filteredArchived.isEmpty {
                 DisclosureGroup(isExpanded: $showArchived) {
-                    ForEach(state.archivedMemories) { memory in
+                    ForEach(filteredArchived) { memory in
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(memory.content)
@@ -176,7 +196,7 @@ struct MemoryListView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "archivebox")
                             .foregroundStyle(.secondary)
-                        Text("已归档 \(state.archivedMemories.count)")
+                        Text("已归档 \(filteredArchived.count)")
                             .font(.caption.weight(.semibold))
                         Spacer()
                         Text("不参与检索/上下文,可恢复")
@@ -193,6 +213,19 @@ struct MemoryListView: View {
             }
         }
     }
+
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func matches(_ memory: MemoryItem) -> Bool {
+        guard !trimmedQuery.isEmpty else { return true }
+        return memory.content.localizedCaseInsensitiveContains(trimmedQuery)
+    }
+
+    private var filteredPending: [MemoryItem] { state.pendingMemories.filter(matches) }
+    private var filteredActive: [MemoryItem] { state.memories.filter(matches) }
+    private var filteredArchived: [MemoryItem] { state.archivedMemories.filter(matches) }
 
     private func add() {
         state.addMemory(newMemory)

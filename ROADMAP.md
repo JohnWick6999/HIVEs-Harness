@@ -24,7 +24,8 @@
 | P1-4c Memory v2b：FTS5 trigram 索引/触发器、active-only 混合检索、置信度微加权 | ✅ | `b057e2d` |
 | P1-4d Memory v2c：记忆注入收据（id/预览/检索分/置信度/来源）写入 Context Bill 并展示 | ✅ | `b80af6d` |
 | P1-4e Memory v2d：时间衰减/使用权重排序、无损归档/恢复、搜索 offset 分页 | ✅ | `1f6089e` |
-| P1-4f Memory v2e：会话删除记忆级联/解绑孤儿来源；30 天未复核自动记忆归档 | ✅ | 本轮 |
+| P1-4f Memory v2e：会话删除记忆级联/解绑孤儿来源；30 天未复核自动记忆归档 | ✅ | `aec8cad` |
+| P1-4g Memory v2f：管理页搜索框（待复核/已启用/已归档实时过滤） | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -109,7 +110,7 @@
 - ✅ `searchMemories` 支持 `offset` 分页
 - ✅ 删除会话:未复核自动捕获随会话删除;已启用/手动/归档记忆保留并解除 `source_thread` 孤儿来源
 - ✅ 自动过期:30 天未复核的自动捕获记忆在启动时归档(不删除,可恢复)
-- ⏳ Memory v2 剩余：管理页搜索框(可选)
+- ✅ 管理页搜索框:待复核/已启用/已归档实时过滤(本地大小写不敏感子串)
 - ⏳ 会话 Handoff：把 DSH 的 Capsule 思路迁到 HIVE 会话续接 + DSH 式安全网（当前 HIVE 已有上下文压缩摘要）
 - ⏳ 工具轨迹索引：与 P0-1 台账共用存储，供检索与审计
 
@@ -154,3 +155,11 @@ P1-4 上下文/记忆 → P1-5 产物 → P2 Computer Use / Governor
 ```
 
 每完成一项：更新本文件状态 / 提交记录 / README 验证计数 / 保留回滚点。
+
+## 当前验收基线（第 16 轮）
+
+- HIVE:`Build complete`;`276 tests in 54 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
+- DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
+- 最近提交:`aec8cad`(Memory 生命周期) → 本轮(管理页搜索 + 验收基线)
+- 仍待后续:DSH 真实 compaction e2e / 回放评测;P0-1 SIGKILL 部分文本、归档搜索 UI;P0-2 DNS pinning / gateway token Keychain / taint;Eval 真实模型重跑与 pass^k;Context Bill 发送前预检;P1-5 产物与 P2 Governor
