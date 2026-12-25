@@ -180,6 +180,27 @@ Agent 内置 `http_get`(受审批保护的 HTTP GET):
 - 不继承写文件、记忆写入、任务面板写入、子代理、MCP 或插件创建工具
 - 流式与非流式使用同一只读配置与拒绝审批兜底
 
+## 🧪 私有回放评测 Lab
+
+`EvalLab` 把真实运行记录变成私有回归用例,离线评测不调用付费 API:
+
+```bash
+# 1) 从一个已完成运行捕获 golden case
+./scripts/eval.sh capture <run-id> [case-name]
+
+# 2) 对最近匹配运行做确定性评测
+./scripts/eval.sh run
+
+# 查看/报告
+./scripts/eval.sh list
+./scripts/eval.sh report
+```
+
+- 数据位置:`~/Library/Application Support/HiveHarness/evals/cases.json` 与 `results.json`
+- 评测项:运行状态、必需/禁止工具、工具错误、审批拒绝、token 上限、回复包含/排除文本
+- case 可直接编辑 JSON;`evaluate` 按同 persona + 同 prompt 选择最新运行
+- 后续会接真实模型重跑、候选模型/人格/技能 A/B、pass^k 与 CI 门禁
+
 ## 🔐 API Key 与安全
 
 本项目**不包含任何真实 API Key**。所有模型 Key 都必须由使用者自行创建并填入本机：
@@ -515,7 +536,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 257 tests in 50 suites passed
+# 261 tests in 51 suites passed
 ```
 
 ## 🔄 与旧版的关系

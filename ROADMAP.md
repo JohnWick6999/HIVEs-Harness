@@ -17,7 +17,8 @@
 | 预测任务面板迭代 3c：批量完成/取消、rev 来源标识、非流式/Gateway 共用计划滚动 | ✅ | `3ad7287` |
 | P0-1a 运行恢复：失败轮次用户/部分输出持久化、running→interrupted、恢复全文 checkpoint | ✅ | `8af0fd2` |
 | P0-1b 工具轨迹：tool calls/results/reasoning 进入持久历史；运行事件逐条落盘 | ✅ | `79a074b` |
-| P0-2a SSRF 与网关：DNS/数字 IP/IPv6/重定向校验、敏感 headers 拒绝、强制 Token、只读工具白名单、gateway 前缀隔离 | ✅ | 本轮 |
+| P0-2a SSRF 与网关：DNS/数字 IP/IPv6/重定向校验、敏感 headers 拒绝、强制 Token、只读工具白名单、gateway 前缀隔离 | ✅ | `5bf1e8a` |
+| P1-3a 私有回放评测 Lab：真实运行捕获 golden case、离线确定性评分、CLI 报告 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -84,10 +85,13 @@
 - ⏳ 真正拖拽排序（当前为同轮上下箭头）；批量操作保留已完成/取消项
 
 ### P1-3 私有回放评测 Lab（Agent 研究 #4）
-- 从真实失败任务构造 20–50 个私有回归用例（脱敏）
-- 测成功率、工具错误、权限违规、成本、延迟、恢复能力
-- 对比候选模型/人格/技能版本；报告 pass^k 与 policy violations，而非只用公开榜单
-- 先接预测面板/审批租约的回归用例
+- ✅ 第一版 `EvalLab`：从真实已完成运行捕获 golden case（prompt/persona/required tools）
+- ✅ 离线确定性评分：状态、必需/禁止工具、工具错误、审批拒绝、token、回复约束
+- ✅ CLI：`scripts/eval.sh capture <run-id> [name]` / `run` / `list` / `report`
+- ✅ 真实运行 smoke：捕获 `测试预测任务面板` 并 1/1 通过;报告写入 `Application Support/HiveHarness/evals`
+- ⏳ 基于 golden case 的真实模型重跑/候选模型/人格/技能 A/B 对比
+- ⏳ `pass^k`、LLM judge、权限违规/恢复能力评分与 CI 门禁
+- ⏳ 从真实失败任务批量生成/脱敏 20–50 个回归用例
 
 ### P1-4 上下文与记忆
 - **Context Bill**：发送前展示本轮将携带的 memory/file/skill 与 token 估算（本地 vs 云）
