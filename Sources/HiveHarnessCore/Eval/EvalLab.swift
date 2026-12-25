@@ -184,9 +184,7 @@ public final class EvalLab: @unchecked Sendable {
     }
 
     public static var defaultDirectory: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("HiveHarness/evals", isDirectory: true)
+        HiveRuntimeEnvironment.resolveDataDirectory().appendingPathComponent("evals", isDirectory: true)
     }
 
     public func loadCases() throws -> [EvalCase] {

@@ -61,8 +61,8 @@ struct PluginStudioView: View {
         HStack(spacing: 9) {
             HiveMark(size: 24)
             VStack(alignment: .leading, spacing: 1) {
-                Text("插件工坊").font(.headline)
-                Text("声明式 · 只安装 SKILL.md 与 MCP,不执行插件代码")
+                Text(L10n.t("插件工坊", "Plugin Studio")).font(.headline)
+                Text(L10n.t("声明式 · 只安装 SKILL.md 与 MCP,不执行插件代码", "Declarative · installs only SKILL.md and MCP; never executes plugin code"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -75,21 +75,21 @@ struct PluginStudioView: View {
                         showNew = true
                     } label: {
                         VStack(alignment: .leading) {
-                            Text(template.title)
-                            Text(template.detail).font(.caption)
+                            Text(template.uiTitle)
+                            Text(template.uiDetail).font(.caption)
                         }
                     }
                 }
             } label: {
-                Label("新建插件", systemImage: "plus")
+                Label(L10n.t("新建插件", "New plugin"), systemImage: "plus")
             }
             Button {
                 importBundle()
             } label: {
-                Label("导入", systemImage: "square.and.arrow.down")
+                Label(L10n.t("导入", "Import"), systemImage: "square.and.arrow.down")
             }
-            Button("市场索引") { exportMarketplace() }
-            Button("关闭") { dismiss() }
+            Button(L10n.t("市场索引", "Market index")) { exportMarketplace() }
+            Button(L10n.t("关闭", "Close")) { dismiss() }
         }
         .padding(12)
     }
@@ -97,7 +97,7 @@ struct PluginStudioView: View {
     private var sidebar: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("我的插件").font(.caption.weight(.semibold))
+                Text(L10n.t("我的插件", "My plugins")).font(.caption.weight(.semibold))
                 Spacer()
                 Text("\(state.pluginProjects.count)")
                     .font(.caption2)
@@ -136,13 +136,13 @@ struct PluginStudioView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("保存") { save(project) }
-                Button("校验") { validate(project) }
-                Button("安装") { install(project) }
-                Button("导出") { exportBundle(project) }
+                Button(L10n.t("保存", "Save")) { save(project) }
+                Button(L10n.t("校验", "Validate")) { validate(project) }
+                Button(L10n.t("安装", "Install")) { install(project) }
+                Button(L10n.t("导出", "Export")) { exportBundle(project) }
             }
 
-            Picker("文件", selection: $selectedFile) {
+            Picker(L10n.t("文件", "Files"), selection: $selectedFile) {
                 ForEach(project.files, id: \.self) { file in
                     Text(file).tag(Optional(file))
                 }
@@ -179,7 +179,7 @@ struct PluginStudioView: View {
 
             HStack {
                 if let error {
-                    Text(error).font(.caption2).foregroundStyle(.red)
+                    Text(L10n.coreMessage(error)).font(.caption2).foregroundStyle(.red)
                 } else if let message {
                     Text(message).font(.caption2).foregroundStyle(.green)
                 }
@@ -196,13 +196,13 @@ struct PluginStudioView: View {
     private var emptyState: some View {
         VStack(spacing: 14) {
             HiveMark(size: 56)
-            Text("创建你的第一个插件")
+            Text(L10n.t("创建你的第一个插件", "Create your first plugin"))
                 .font(.system(.title3, design: .rounded).weight(.semibold))
-            Text("用 SKILL.md 描述工作流,或用 MCP 连接外部工具。\n工坊只生成声明式文件,不执行代码。")
+            Text(L10n.t("用 SKILL.md 描述工作流,或用 MCP 连接外部工具。\n工坊只生成声明式文件,不执行代码。", "Describe a workflow with SKILL.md, or connect external tools with MCP.\\nThe Studio only generates declarative files and never executes code."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button("新建插件") {
+            Button(L10n.t("新建插件", "New plugin")) {
                 newTemplate = .skillPack
                 showNew = true
             }
@@ -212,21 +212,21 @@ struct PluginStudioView: View {
 
     private var newPluginSheet: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("新建插件").font(.headline)
-            TextField("插件名称", text: $newName)
+            Text(L10n.t("新建插件", "New plugin")).font(.headline)
+            TextField(L10n.t("插件名称", "Plugin name"), text: $newName)
                 .textFieldStyle(.roundedBorder)
-            Picker("模板", selection: $newTemplate) {
+            Picker(L10n.t("模板", "Template"), selection: $newTemplate) {
                 ForEach(PluginTemplate.allCases) { template in
-                    Text(template.title).tag(template)
+                    Text(template.uiTitle).tag(template)
                 }
             }
-            Text(newTemplate.detail)
+            Text(newTemplate.uiDetail)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("取消") { showNew = false }
-                Button("创建") {
+                Button(L10n.t("取消", "Cancel")) { showNew = false }
+                Button(L10n.t("创建", "Create")) {
                     do {
                         let created = try state.createPlugin(
                             name: newName.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -235,9 +235,9 @@ struct PluginStudioView: View {
                         selectedID = created.id
                         selectedFile = created.files.first
                         showNew = false
-                        message = "已创建 \(created.manifest.name)"
+                        message = L10n.t("已创建 \(created.manifest.name)", "Created \(created.manifest.name)")
                     } catch {
-                        self.error = error.localizedDescription
+                        self.error = L10n.coreMessage(error.localizedDescription)
                     }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -256,7 +256,7 @@ struct PluginStudioView: View {
             editorText = try state.pluginStudio.readFile(project: project, path: file)
         } catch {
             editorText = ""
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -273,28 +273,28 @@ struct PluginStudioView: View {
                 selectedFile = file
             }
             report = state.validatePlugin(refreshed ?? project)
-            message = "已保存 \(file)"
+            message = L10n.t("已保存 \(file)", "Saved \(file)")
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
     }
 
     private func validate(_ project: PluginProject) {
         report = state.validatePlugin(project)
-        message = report?.canInstall == true ? "校验通过" : "校验发现错误"
+        message = report?.canInstall == true ? L10n.t("校验通过", "Validation passed") : L10n.t("校验发现错误", "Validation found errors")
         error = nil
     }
 
     private func install(_ project: PluginProject) {
         do {
             let skills = try state.installPlugin(project)
-            message = "已安装 \(skills.count) 个技能;MCP 已写入并默认停用"
+            message = L10n.t("已安装 \(skills.count) 个技能;MCP 已写入并默认停用", "Installed \(skills.count) skills; MCP was written and disabled by default")
             report = state.validatePlugin(project)
             error = nil
             state.reloadPluginProjects()
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -306,10 +306,10 @@ struct PluginStudioView: View {
             panel.nameFieldStringValue = "\(project.manifest.id).hiveplugin.json"
             if panel.runModal() == .OK, let url = panel.url {
                 try data.write(to: url, options: .atomic)
-                message = "已导出 \(url.lastPathComponent)"
+                message = L10n.t("已导出 \(url.lastPathComponent)", "Exported \(url.lastPathComponent)")
             }
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -321,10 +321,10 @@ struct PluginStudioView: View {
             panel.nameFieldStringValue = "marketplace.json"
             if panel.runModal() == .OK, let url = panel.url {
                 try data.write(to: url, options: .atomic)
-                message = "已导出市场索引;连同插件目录一起托管即可"
+                message = L10n.t("已导出市场索引;连同插件目录一起托管即可", "Exported the market index; host it together with the plugin directory")
             }
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -338,9 +338,9 @@ struct PluginStudioView: View {
             let project = try state.importPlugin(data: data)
             selectedID = project.id
             selectedFile = project.files.first
-            message = "已导入 \(project.manifest.name)"
+            message = L10n.t("已导入 \(project.manifest.name)", "Imported \(project.manifest.name)")
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
     }
 

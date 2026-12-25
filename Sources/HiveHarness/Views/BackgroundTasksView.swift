@@ -13,22 +13,22 @@ struct AgentBackgroundTasksView: View {
             HStack(spacing: 8) {
                 HiveMark(size: 24)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("后台任务").font(.headline)
-                    Text("持久任务台账 · 只读子代理 · 重启后可手动重试")
+                    Text(L10n.t("后台任务", "Background tasks")).font(.headline)
+                    Text(L10n.t("持久任务台账 · 只读子代理 · 重启后可手动重试", "Persistent task ledger · read-only subagents · retry manually after restart"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text("\(state.backgroundTasks.count) 个")
+                Text(L10n.t("\(state.backgroundTasks.count) 个", "\(state.backgroundTasks.count) tasks"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if state.backgroundTasks.contains(where: { $0.status != .running && $0.status != .queued }) {
-                    Button("清理已结束") { confirmClear = true }
+                    Button(L10n.t("清理已结束", "Clear finished")) { confirmClear = true }
                         .font(.caption)
                         .buttonStyle(.plain)
                         .foregroundStyle(.secondary)
                 }
-                Button("关闭") { dismiss() }
+                Button(L10n.t("关闭", "Close")) { dismiss() }
             }
             .padding(14)
             Rectangle().fill(HiveTheme.hairline).frame(height: 1)
@@ -38,9 +38,9 @@ struct AgentBackgroundTasksView: View {
                     Image(systemName: "rectangle.stack.badge.play")
                         .font(.system(size: 40))
                         .foregroundStyle(.secondary)
-                    Text("暂无后台任务")
+                    Text(L10n.t("暂无后台任务", "No background tasks yet"))
                         .font(.headline)
-                    Text("让 Agent 启动一个长调研,它会出现在这里。")
+                    Text(L10n.t("让 Agent 启动一个长调研,它会出现在这里。", "Ask the Agent to start a long research task and it will show up here."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -60,16 +60,16 @@ struct AgentBackgroundTasksView: View {
         .background(HiveBackground())
         .tint(HiveTheme.amberDeep)
         .confirmationDialog(
-            "清理已结束的后台任务？",
+            L10n.t("清理已结束的后台任务？", "Clear finished background tasks?"),
             isPresented: $confirmClear,
             titleVisibility: .visible
         ) {
-            Button("清理", role: .destructive) {
+            Button(L10n.t("清理", "Clear"), role: .destructive) {
                 state.clearFinishedBackgroundTasks()
             }
-            Button("取消", role: .cancel) {}
+            Button(L10n.t("取消", "Cancel"), role: .cancel) {}
         } message: {
-            Text("只删除已完成、失败、取消或中断的任务记录；运行中的任务保留。")
+            Text(L10n.t("只删除已完成、失败、取消或中断的任务记录；运行中的任务保留。", "Only completed, failed, cancelled, or interrupted task records are removed; running tasks are kept."))
         }
     }
 
@@ -80,7 +80,7 @@ struct AgentBackgroundTasksView: View {
                     .foregroundStyle(statusColor(task.status))
                 Text(task.title)
                     .font(.callout.weight(.medium))
-                Text(task.status.title)
+                Text(task.status.uiTitle)
                     .font(.caption2)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
@@ -88,7 +88,7 @@ struct AgentBackgroundTasksView: View {
                     .foregroundStyle(statusColor(task.status))
                 Spacer()
                 if task.attempts > 1 {
-                    Text("第 \(task.attempts) 次")
+                    Text(L10n.t("第 \(task.attempts) 次", "Attempt \(task.attempts)"))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
@@ -96,12 +96,12 @@ struct AgentBackgroundTasksView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 if task.status == .running {
-                    Button("取消") { state.cancelAgentBackgroundTask(task.id) }
+                    Button(L10n.t("取消", "Cancel")) { state.cancelAgentBackgroundTask(task.id) }
                         .font(.caption)
                         .buttonStyle(.plain)
                         .foregroundStyle(.red)
                 } else if task.status == .failed || task.status == .interrupted || task.status == .cancelled {
-                    Button("重试") { state.retryAgentBackgroundTask(task.id) }
+                    Button(L10n.t("重试", "Retry")) { state.retryAgentBackgroundTask(task.id) }
                         .font(.caption)
                         .buttonStyle(.plain)
                         .foregroundStyle(HiveTheme.amberDeep)
@@ -121,13 +121,13 @@ struct AgentBackgroundTasksView: View {
                     .background(HiveTheme.card, in: RoundedRectangle(cornerRadius: 8))
             }
             if let error = task.error, !error.isEmpty, task.result == nil {
-                Text(error)
+                Text(L10n.coreMessage(error))
                     .font(.caption2)
                     .foregroundStyle(.red)
             }
             HStack {
                 if task.result != nil || expanded == task.id {
-                    Button(expanded == task.id ? "收起" : "展开") {
+                    Button(expanded == task.id ? L10n.t("收起", "Collapse") : L10n.t("展开", "Expand")) {
                         withAnimation(.easeInOut(duration: 0.15)) {
                             expanded = expanded == task.id ? nil : task.id
                         }
@@ -140,14 +140,14 @@ struct AgentBackgroundTasksView: View {
                 if let finished = task.finishedAt {
                     let prefix: String = {
                         switch task.status {
-                        case .completed: return "完成于"
-                        case .failed: return "失败于"
-                        case .cancelled: return "取消于"
-                        case .interrupted: return "中断于"
-                        default: return "结束于"
+                        case .completed: return L10n.t("完成于", "Completed at")
+                        case .failed: return L10n.t("失败于", "Failed at")
+                        case .cancelled: return L10n.t("取消于", "Cancelled at")
+                        case .interrupted: return L10n.t("中断于", "Interrupted at")
+                        default: return L10n.t("结束于", "Ended at")
                         }
                     }()
-                    Text("\(prefix) \(finished.formatted(date: .omitted, time: .shortened))")
+                    Text("\(prefix) \(finished.hiveFormatted(date: .omitted, time: .shortened))")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }

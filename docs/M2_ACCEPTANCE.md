@@ -62,7 +62,7 @@
 
 ## 后续 UX 跟进（用户反馈，2026-12-26）
 
-- **UX-1 自适应任务面板**：无任务/全部完成空闲时隐藏；有任务仅右上角小胶囊，不占顶部；点击展开紧凑悬浮卡片（336pt，宽高有上限，>2 项内部滚动）；header 快速添加任务；`TaskPanelPolicyTests` 3 个；详见 [TASK_PANEL_UX.md](TASK_PANEL_UX.md)。
+- **UX-1 自适应任务面板**：无任务/全部完成空闲时隐藏；有任务仅header 任务入口，不占顶部；点击展开紧凑悬浮卡片（336pt，宽高有上限，>2 项内部滚动）；header 快速添加任务；`TaskPanelPolicyTests` 3 个；详见 [TASK_PANEL_UX.md](TASK_PANEL_UX.md)。
 
 ## 后续 UX / OBS 跟进（2026-12-26）
 

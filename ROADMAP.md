@@ -46,7 +46,7 @@
 | N11b 供应链安全：`.hive-supplychain.json` 权限/哈希清单、Ed25519 签名+信任库、篡改检测/审计、隔离/恢复、CLI/UI | ✅ | `b005416` |
 | N12a worktree 团队核心：独立 worktree/分支、并发 2–4、暂停/恢复/取消、软预算、自动提交、合并审查/冲突策略、`hive team` CLI | ✅ | `c6613d3` |
 | N12b App 团队面板：用预测任务面板创建团队、状态回写 TaskPlan、暂停恢复取消、审查/合并、进度刷新 | ✅ | `1526107` |
-| UX-1 自适应任务面板：无任务隐藏、右上角小胶囊、按需展开紧凑卡片、header 快速添加 | ✅ | `ea68ac1` |
+| UX-1 自适应任务面板：无任务隐藏、header 任务入口、按需展开紧凑卡片、header 快速添加 | ✅ | `ea68ac1` |
 | UX-1 修复：任务看板入口 SF Symbol 空白→可见 checklist+任务 | ✅ | `c4c98d4` |
 | OBS-1 可观测性/CI：trace OTLP JSON/JSONL 导出 + `hive cost report|gate` 成本门禁 | ✅ | `17d7a84` |
 | COST-2 成本超限自动切换/降级：`on_budget_exceeded=switch` + fallback 模型、实际成本记账、设置 UI | ✅ | 本轮 |
@@ -203,7 +203,7 @@
 - **N12a ✅ worktree 并行 Agent 团队核心**：每任务独立 worktree/分支 + sandbox Agent;并发 2–4;pause/resume/cancel;团队软预算;自动提交;合并前 review + merge-tree 冲突预检;abort/prefer 策略;`hive team run|list|review|merge`;状态持久化;文档 [docs/TEAM_WORKTREES.md](docs/TEAM_WORKTREES.md)（每 agent 独立 DB 避免 SQLite 并发冲突）
 - **N12b ✅ App 团队面板 + TaskPlan 联动**：设置→团队;从未完成任务创建团队;`TeamTaskPlanSync` 状态回写/保留用户条目;暂停/恢复/取消;审查/合并菜单;每 250ms 刷新;文档 [docs/TEAM_WORKTREES.md](docs/TEAM_WORKTREES.md)
 - **M2 状态：N6–N12 全部交付**;验收汇总 [docs/M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md);后续可选增强:Mac CUA、OTel/自动模型切换、DSH 自动发现、安装自动盖章、worktree 自动清理/CI 门禁
-- **UX-1 ✅ 自适应任务面板（用户反馈）**：用户反馈"任务面板不应一直显示、占顶部空间,可移到右上角/合并预览";采用右上角悬浮胶囊 + 点击展开紧凑卡片(336pt 宽,>2 项内部滚动 208pt),无任务/全部完成空闲时隐藏;header 快速添加任务;`TaskPanelPolicy` 纯逻辑单测;文档 [docs/TASK_PANEL_UX.md](docs/TASK_PANEL_UX.md);原 ChatView 未使用 `planPanel` 已移除
+- **UX-1 ✅ 自适应任务面板（用户反馈）**：用户反馈"任务面板不应一直显示、占顶部空间,可移到右上角/合并预览";采用Header 任务入口（checklist + done/total）→ popover 紧凑看板（336pt 宽,>2 可见任务内部滚动 208pt,隐藏已取消项,行内操作收敛更多菜单）;无任务不显示/不占顶部;`TaskPanelPolicy` 纯逻辑单测;文档 [docs/TASK_PANEL_UX.md](docs/TASK_PANEL_UX.md);原 ChatView 未使用 `planPanel` 已移除
 - **UX-1 修复 ✅ 任务看板入口图标**：`checklist.badge.plus` 在系统不存在导致空白 → 改为可见的 `checklist` 图标 + 「任务」小胶囊（有任务时琥珀色高亮）；提交 `c4c98d4`
 - **OBS-1 ✅ 可观测性/CI 增强**：`RunTraceExporter` OTLP JSON/JSONL（确定性 trace/span、root+事件子 span、gen_ai/tool/approval/diagnostic/cost 属性、脱敏截断）；`CostGate` + `hive cost report|gate`（max-spent/max-single-run/max-unpriced 门禁，exit 1）；`hive trace export|list`；文档 [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)（无 OTLP 推送/collector/UI viewer）
 - **COST-2 ✅ 成本超限自动切换/降级**：`cost.on_budget_exceeded=pause|switch`、`fallback_model_id`；switch 时保留本轮工具、下一轮切 fallback 继续、记录「成本降级切换/降级模型继续」事件；fallback 缺失回退暂停；`AgentResult.costUSD/costPriced` 实际累计成本写入账本（主模型 billing、含切换前费用）；设置→成本新增超限动作/fallback 输入；`CostSwitchTests` 3 个；文档 [docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)（仅单次切换/无自动切回/降级后可超原预算）
@@ -250,12 +250,30 @@ N12 worktree 并行 Agent 团队 → 远程/团队/多模态(可选，不强制�
 
 每完成一项：更新本文件状态 / 提交记录 / README 验证计数 / 保留回滚点。
 
-## 当前验收基线（第 16 轮）
+## Beta 0.1.0 发布（2026-12-26）
 
-- HIVE:`Build complete`;`393 tests in 79 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- **首个公开测试版 `v0.1.0-beta.1`**：Release 资产 `HIVE-Harness-0.1.0-beta.1-macOS-arm64.zip`（+ DMG / SHA256）；版本/Info.plist/Core/CLI 统一 `0.1.0-beta.1`。
+- **Beta 前真实用户验收（CUA）**：隔离 QA 环境（独立 Bundle、空 Keychain、`/tmp` 数据、本地 Ollama Flint，不调用付费 Key）真实点击/输入/重启/窗口级截图；发现并修复 12 类问题：
+  - **P0 崩溃**：设置→团队存在会话时同步 git 审查触发 AttributeGraph 重入 → 异步缓存审查/Git 检测
+  - **P1**：重启后 checkpoint 内部工具消息渲染为大量「正在思考…」→ `ChatReloadPresentation` 过滤 + 回归测试
+  - **P1**：任务看板遮挡/默认展开/半透明/标题挤压/>2 项 popover 塌缩 → Header 入口 + popover、实底、更多菜单、固定 208pt 滚动；已复测
+  - **P1**：Header 任务图标 SF Symbol 空白 → checklist + 任务/进度
+  - **P1**：默认设置页模型触发 Keychain 授权阻塞 → 默认外观
+  - P2 文案/视觉：成本重复标签、空状态提示、About Alpha→Beta、外观推荐值、链接品牌色
+- **品牌/文档/发布**：App 图标「蜂巢之门 / The Hive Gate」（design/icon + AppIcon.icns 接入 + docs/DESIGN_ICON.md）；完整用户指南 599 行/15 章 + 内置帮助 Beta 主题；README 重构（286 行，徽章/截图/视频/架构/安全/限制/许可）；`docs/FEATURES.md`；`docs/BETA_QA_REPORT.md`；`docs/DAILY_USE_READINESS.md`；`docs/DEVELOPER_OPTIONS.md`；LICENSE GPL-3.0；Release Notes；`scripts/release_beta.sh`、`check_beta_ready.sh`；窗口级截图 8 张 + 17.7s 演示视频。
+- **首次启动/本地账号/条款**：3 步引导（功能 → 可选本地账号 → 条款隐私确认）；本地账号存本机 `.hive/local-account/account.json`（仅显示名+非敏感设置，API Key 不在内）；卸载重装可恢复（配置缺失时重新触发引导并检测账号；CUA 实测）；侧栏显示账号名/默认 HIVE User（不显示系统用户名）；设置→本地账号管理；TERMS/PRIVACY 文档。
+- **UI 修复**：折叠侧栏会话图标隐藏默认 Menu 箭头并对齐 40×36；开发者选项默认折叠（点击展开，记住状态）；工具设置页。
+- **新工具**：`calc`/`json_query`/`datetime`/`hash_text`/`diff_text`/`regex`（默认开启、总开关+单项开关、按需暴露）；可选在线增强 `web_extract`（Jina Reader/Tavily）与 `online_search`（Tavily），默认关闭、Key 按 provider 分槽 Keychain、官方固定端点、external+审批+taint 重审；10 个新测试；`docs/TOOLS_RESEARCH.md`。
+- **开发者选项**：设置分组 常用 12 项（含工具/本地账号）/ 开发者选项 7 项（默认折叠）（规则、自动化、产物台账、供应链、MCP、技能、网关）；默认设置页=外观；700pt 全部可见。
+- **质量**：`408 tests in 83 suites passed`；Secret scan 当前树 + 历史通过；CUA 真实本地模型工具循环通过；未公证/未做真实付费云 E2E 等已写入 Release Notes/QA 报告。
+- 详见 [docs/RELEASE_NOTES_v0.1.0-beta.1.md](docs/RELEASE_NOTES_v0.1.0-beta.1.md) · [docs/BETA_QA_REPORT.md](docs/BETA_QA_REPORT.md) · [docs/DAILY_USE_READINESS.md](docs/DAILY_USE_READINESS.md)
+
+## 当前验收基线（Beta 0.1.0 / 第 17 轮）
+
+- HIVE:`Build complete`;`408 tests in 83 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
 - N1 工作区命令沙箱:`HIVE_SANDBOX_LIVE=1 ./scripts/test.sh --filter WorkspaceCommandLiveTests` → 默认策略下临时 Swift 包 `swift test` 通过(约 7.3s,网络 denied,executed 1 test);Seatbelt 越界写/敏感读/联网拒绝与审批/台账测试通过
 - 本地模型 live smoke:`HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests` → flint 经 AgentLoop 回复「本地接入成功。」(约 14s, engine=tool-loop)
 - Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
 - DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
-- 最近提交:`1526107`(N12b) → `ea68ac1`(UX-1) → `c4c98d4`(图标修复) → `17d7a84`(OBS-1) → 本轮(COST-2 自动降级)
-- **M1 + M2（N6–N12）全部交付；UX-1、OBS-1、COST-2 已交付**;验收汇总 [docs/M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md)（Mac CUA、DSH 自动发现等列为后续增强）
+- 最近提交:`ea68ac1`(UX-1) → `c4c98d4`(图标修复) → `17d7a84`(OBS-1) → `7e123ef`(COST-2) → 本轮(Beta 0.1.0：QA 修复/图标/文档/发布)
+- **M1 + M2（N6–N12）+ UX-1/OBS-1/COST-2 已交付；首个公开测试版 v0.1.0-beta.1 发布**;验收汇总 [docs/M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md) · Beta QA [docs/BETA_QA_REPORT.md](docs/BETA_QA_REPORT.md)（Mac CUA、DSH 自动发现、公证/自动更新等列为 Beta 后续）

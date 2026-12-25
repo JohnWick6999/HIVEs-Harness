@@ -20,6 +20,26 @@ struct ConversationTurnsTests {
         #expect(turns[0].assistantText == "第一轮回答")
         #expect(turns[1].userText == "第二轮问题")
     }
+    @Test("重启加载: 折叠空的 assistant 占位与 tool 结果, 保留有内容的消息")
+    func reloadPresentation() {
+        let user = ChatMessage.text(.user, "问题")
+        let emptyAssistant = ChatMessage(role: .assistant, content: .text(""), toolCalls: [ToolCall(name: "list_dir", arguments: "{}")])
+        let tool = ChatMessage(role: .tool, content: .text("目录结果"), toolCallID: "c1")
+        let finalAssistant = ChatMessage.text(.assistant, "最终回答")
+        let blankSystem = ChatMessage.text(.system, "   ")
+        let noteSystem = ChatMessage.text(.system, "提示")
+        let visible = ChatReloadPresentation.visibleMessages([user, emptyAssistant, tool, finalAssistant, blankSystem, noteSystem])
+        #expect(visible.map(\.id) == [user.id, finalAssistant.id, noteSystem.id])
+        #expect(visible.map(\.role) == [.user, .assistant, .system])
+        let turns = ConversationTurnBuilder.build(visible)
+        #expect(turns.count == 1)
+        #expect(turns[0].assistantText == "最终回答")
+        // 空 assistant 可带有附件时仍需展示
+        let attachment = FileAttachment(path: "a.txt")
+        let withFile = ChatMessage(role: .assistant, content: .text(""), fileAttachments: [attachment])
+        #expect(ChatReloadPresentation.visibleMessages([withFile]).count == 1)
+    }
+
     @Test("滚动可见消息反推当前轮次")
     func visibleMessageTurn() {
         let firstUser = ChatMessage.text(.user, "第一轮")

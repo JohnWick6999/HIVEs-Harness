@@ -5,7 +5,10 @@ import HiveHarnessCore
 /// 左侧工作区侧边栏:品牌 / 工作区 / 会话 / 功能 / 用户。
 struct SidebarView: View {
     @Environment(AppState.self) private var state
+    @AppStorage(L10n.storageKey) private var appLanguage = L10n.defaultLanguage
     @Binding var expanded: Bool
+
+    private func tr(_ zh: String, _ en: String) -> String { L10n.t(zh, en, language: appLanguage) }
 
     let onMarketplace: () -> Void
     let onWorkbench: () -> Void
@@ -77,7 +80,7 @@ struct SidebarView: View {
                                     NSCursor.arrow.set()
                                 }
                         )
-                        .help("拖动调整侧栏宽度")
+                        .help(tr("拖动调整侧栏宽度", "Drag to resize sidebar"))
                 }
             }
             .frame(width: 8)
@@ -111,7 +114,7 @@ struct SidebarView: View {
                         .background(HiveTheme.card, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .help("折叠侧边栏")
+                .help(tr("折叠侧边栏", "Collapse sidebar"))
             } else {
                 Button {
                     withAnimation { expanded = true }
@@ -120,7 +123,7 @@ struct SidebarView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
-                .help("展开侧边栏")
+                .help(tr("展开侧边栏", "Expand sidebar"))
             }
         }
         .frame(height: 48)
@@ -134,7 +137,7 @@ struct SidebarView: View {
             HStack(spacing: 8) {
                 Image(systemName: "square.and.pencil")
                     .foregroundStyle(HiveTheme.amberDeep)
-                Text("新会话")
+                Text(tr("新会话", "New chat"))
                     .font(.callout.weight(.medium))
                 Spacer()
             }
@@ -155,7 +158,7 @@ struct SidebarView: View {
 
     private var workspaceSection: some View {
         VStack(alignment: .leading, spacing: 5) {
-            sectionTitle("工作区")
+            sectionTitle(tr("工作区", "Workspace"))
             Button {
                 NSWorkspace.shared.open(state.workspace)
             } label: {
@@ -182,7 +185,7 @@ struct SidebarView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("在 Finder 中打开工作区")
+            .help(tr("在 Finder 中打开工作区", "Reveal workspace in Finder"))
         }
         .padding(.top, 16)
     }
@@ -190,7 +193,7 @@ struct SidebarView: View {
     private var sessionsSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                sectionTitle("会话")
+                sectionTitle(tr("会话", "Chats"))
                 Spacer()
                 Text("\(state.sessions.count)")
                     .font(.caption2)
@@ -214,7 +217,7 @@ struct SidebarView: View {
                     HStack(spacing: 5) {
                         Image(systemName: showArchived ? "chevron.down" : "chevron.right")
                             .font(.system(size: 8, weight: .bold))
-                        Text("已归档")
+                        Text(tr("已归档", "Archived"))
                         Text("\(state.archivedSessions.count)")
                             .monospacedDigit()
                         Spacer()
@@ -240,36 +243,36 @@ struct SidebarView: View {
             }
         }
         .padding(.top, 14)
-        .alert("重命名会话", isPresented: Binding(
+        .alert(tr("重命名会话", "Rename chat"), isPresented: Binding(
             get: { renameID != nil },
             set: { if !$0 { renameID = nil } }
         )) {
-            TextField("会话名称", text: $renameDraft)
-            Button("保存") {
+            TextField(tr("会话名称", "Chat name"), text: $renameDraft)
+            Button(tr("保存", "Save")) {
                 if let id = renameID {
                     state.renameSession(id, title: renameDraft)
                 }
                 renameID = nil
             }
-            Button("取消", role: .cancel) { renameID = nil }
+            Button(tr("取消", "Cancel"), role: .cancel) { renameID = nil }
         }
         .confirmationDialog(
-            "删除这个会话?",
+            tr("删除这个会话?", "Delete this chat?"),
             isPresented: Binding(
                 get: { deleteID != nil },
                 set: { if !$0 { deleteID = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("删除", role: .destructive) {
+            Button(tr("删除", "Delete"), role: .destructive) {
                 if let id = deleteID {
                     state.deleteSession(id)
                 }
                 deleteID = nil
             }
-            Button("取消", role: .cancel) { deleteID = nil }
+            Button(tr("取消", "Cancel"), role: .cancel) { deleteID = nil }
         } message: {
-            Text("聊天记录、任务计划与上下文会被一并删除,无法恢复。")
+            Text(tr("聊天记录、任务计划与上下文会被一并删除,无法恢复。", "Chat history, task plan and context will be deleted permanently."))
         }
     }
 
@@ -298,13 +301,13 @@ struct SidebarView: View {
             .buttonStyle(.plain)
 
             Menu {
-                Button("重命名") {
+                Button(tr("重命名", "Rename")) {
                     renameID = session.id
                     renameDraft = session.title
                 }
-                Button("归档") { state.archiveSession(session.id) }
+                Button(tr("归档", "Archive")) { state.archiveSession(session.id) }
                 Divider()
-                Button("删除", role: .destructive) { deleteID = session.id }
+                Button(tr("删除", "Delete"), role: .destructive) { deleteID = session.id }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.caption2)
@@ -315,7 +318,7 @@ struct SidebarView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("会话操作")
+            .help(tr("会话操作", "Session actions"))
         }
         .padding(.trailing, 4)
         .background(
@@ -346,16 +349,16 @@ struct SidebarView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("恢复并打开")
+            .help(tr("恢复并打开", "Restore & open"))
 
             Menu {
-                Button("重命名") {
+                Button(tr("重命名", "Rename")) {
                     renameID = session.id
                     renameDraft = session.title
                 }
-                Button("恢复并打开") { state.unarchiveSession(session.id) }
+                Button(tr("恢复并打开", "Restore & open")) { state.unarchiveSession(session.id) }
                 Divider()
-                Button("删除", role: .destructive) { deleteID = session.id }
+                Button(tr("删除", "Delete"), role: .destructive) { deleteID = session.id }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.caption2)
@@ -374,13 +377,13 @@ struct SidebarView: View {
         VStack(alignment: .leading, spacing: 7) {
             Divider()
                 .padding(.vertical, 8)
-            sectionTitle("功能")
-            SidebarAction(icon: "storefront", title: "插件市场", action: onMarketplace)
-            SidebarAction(icon: "wrench.and.screwdriver", title: "工作台", action: onWorkbench)
-            SidebarAction(icon: "clock.arrow.circlepath", title: "运行日志", action: onRuns)
+            sectionTitle(tr("功能", "Features"))
+            SidebarAction(icon: "storefront", title: tr("插件市场", "Marketplace"), action: onMarketplace)
+            SidebarAction(icon: "wrench.and.screwdriver", title: tr("工作台", "Workbench"), action: onWorkbench)
+            SidebarAction(icon: "clock.arrow.circlepath", title: tr("运行日志", "Run logs"), action: onRuns)
             SidebarAction(
                 icon: "rectangle.stack.badge.play",
-                title: "后台任务",
+                title: tr("后台任务", "Background tasks"),
                 badge: state.backgroundTasks.filter { $0.status == .running }.count,
                 action: onBackground
             )
@@ -390,15 +393,18 @@ struct SidebarView: View {
 
     private var collapsedActions: some View {
         VStack(spacing: 10) {
-            collapsedButton("plus", help: "新会话") { state.newSession() }
+            collapsedButton("plus", help: tr("新会话", "New chat")) { state.newSession() }
             collapsedDivider
-            collapsedButton("folder", help: "打开工作区") {
+            collapsedButton("folder", help: tr("打开工作区", "Open workspace")) {
                 NSWorkspace.shared.open(state.workspace)
             }
+            // 折叠态：隐藏 Menu 的默认向下箭头(.menuIndicator)，让图标与其他 40×36 折叠按钮完全同一中线/尺寸。
             Menu {
                 ForEach(state.sessions) { session in
                     Button(session.title) { state.selectSession(session.id) }
                 }
+                Divider()
+                Button(tr("新会话", "New chat")) { state.newSession() }
             } label: {
                 Image(systemName: "bubble.left.and.bubble.right")
                     .font(.system(size: 14))
@@ -406,12 +412,14 @@ struct SidebarView: View {
                     .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
-            .help("会话")
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(tr("会话（选择 / 新建）", "Chats (select / new)"))
             collapsedDivider
-            collapsedButton("storefront", help: "插件市场", action: onMarketplace)
-            collapsedButton("wrench.and.screwdriver", help: "工作台", action: onWorkbench)
-            collapsedButton("clock.arrow.circlepath", help: "运行日志", action: onRuns)
-            collapsedButton("rectangle.stack.badge.play", help: "后台任务", action: onBackground)
+            collapsedButton("storefront", help: tr("插件市场", "Marketplace"), action: onMarketplace)
+            collapsedButton("wrench.and.screwdriver", help: tr("工作台", "Workbench"), action: onWorkbench)
+            collapsedButton("clock.arrow.circlepath", help: tr("运行日志", "Run logs"), action: onRuns)
+            collapsedButton("rectangle.stack.badge.play", help: tr("后台任务", "Background tasks"), action: onBackground)
         }
         .padding(.top, 14)
         .frame(maxWidth: .infinity)
@@ -434,16 +442,16 @@ struct SidebarView: View {
                     Circle()
                         .fill(HiveTheme.gradient)
                         .frame(width: 28, height: 28)
-                    Text(NSUserName().prefix(1).uppercased())
+                    Text((state.localAccount?.displayName ?? "HIVE User").prefix(1).uppercased())
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                 }
                 if expanded {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(NSUserName())
+                        Text(state.localAccount?.displayName ?? "HIVE User")
                             .font(.caption.weight(.medium))
                             .lineLimit(1)
-                        Text("设置与偏好")
+                        Text(tr("设置与偏好", "Settings & preferences"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -453,13 +461,16 @@ struct SidebarView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, expanded ? 8 : 4)
+            .padding(.horizontal, expanded ? 8 : 0)
             .padding(.vertical, 7)
+            .frame(width: expanded ? nil : 40, height: expanded ? nil : 36)
             .hiveGlass(corner: 10, tint: HiveTheme.amber.opacity(0.025), interactive: true)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("打开设置")
+        .help(tr("打开设置", "Open settings"))
+        // 折叠态：与其他 40×36 折叠按钮同宽同中线（此前按 leading 对齐导致头像偏左约 4–6pt）。
+        .frame(maxWidth: .infinity, alignment: expanded ? .leading : .center)
         .padding(.top, 12)
     }
 

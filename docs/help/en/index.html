@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="HIVE's Harness Beta 0.1.0 help manual: installation, onboarding, local account, chat, task board, models, tools, teams, cost, privacy, troubleshooting and known limitations.">
+  <meta name="theme-color" content="#151518">
+  <title>HIVE's Harness Help Center — Beta 0.1.0</title>
+  <link rel="icon" type="image/png" href="../../assets/icon-256.png">
+  <link rel="stylesheet" href="../assets/help.css">
+  <script src="../assets/help.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar" id="top">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html" aria-label="HIVE's Harness Help Center home">
+        <img src="../../assets/icon-256.png" alt="" width="34" height="34">
+        <span class="brand-text"><strong>HIVE's Harness</strong><small>Help Center</small></span>
+      </a>
+      <span class="beta-pill">Beta 0.1.0</span>
+      <div class="topbar-actions">
+        <a class="topbar-link" href="https://github.com/JohnWick6999/HIVEs-Harness" aria-label="HIVE's Harness on GitHub"><span class="arrow" aria-hidden="true">↗</span><span class="gh-label">GitHub</span></a>
+        <nav class="lang-switch" aria-label="Language">
+          <a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a>
+          <a href="../zh/index.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="On this page">
+      <div class="toc-search">
+        <label for="toc-search-input">Search sections</label>
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="toc-search-input" type="search" placeholder="Filter contents…" autocomplete="off" spellcheck="false" data-toc-search aria-describedby="toc-search-status">
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <p class="search-status" id="toc-search-status" role="status" aria-live="polite" data-toc-status>24 sections</p>
+      </div>
+      <nav id="toc" aria-label="Table of contents">
+        <p class="toc-label">Contents <span>24 sections</span></p>
+        <div class="toc-group">
+          <p class="toc-group-title">Start here</p>
+          <a class="toc-link" href="#overview"><span class="toc-num">01</span><span>Overview</span></a>
+          <a class="toc-link" href="#install"><span class="toc-num">02</span><span>Install &amp; first launch</span></a>
+          <a class="toc-link" href="#onboarding"><span class="toc-num">03</span><span>Onboarding</span></a>
+          <a class="toc-link" href="#local-account"><span class="toc-num">04</span><span>Local account</span></a>
+          <a class="toc-link" href="#language"><span class="toc-num">05</span><span>Language</span></a>
+        </div>
+        <div class="toc-group">
+          <p class="toc-group-title">Daily use</p>
+          <a class="toc-link" href="#chat"><span class="toc-num">06</span><span>Chat &amp; workspace</span></a>
+          <a class="toc-link" href="#task-board"><span class="toc-num">07</span><span>Task board</span></a>
+          <a class="toc-link" href="#models"><span class="toc-num">08</span><span>Models &amp; API keys</span></a>
+          <a class="toc-link" href="#tools"><span class="toc-num">09</span><span>Local tools</span></a>
+          <a class="toc-link" href="#online-tools"><span class="toc-num">10</span><span>Online tools</span></a>
+        </div>
+        <div class="toc-group">
+          <p class="toc-group-title">Configure &amp; extend</p>
+          <a class="toc-link" href="#settings"><span class="toc-num">11</span><span>Settings</span></a>
+          <a class="toc-link" href="#appearance"><span class="toc-num">12</span><span>Appearance</span></a>
+          <a class="toc-link" href="#agent"><span class="toc-num">13</span><span>Agent</span></a>
+          <a class="toc-link" href="#team"><span class="toc-num">14</span><span>Team</span></a>
+          <a class="toc-link" href="#cost"><span class="toc-num">15</span><span>Cost</span></a>
+          <a class="toc-link" href="#developer-options"><span class="toc-num">16</span><span>Developer options</span></a>
+        </div>
+        <div class="toc-group">
+          <p class="toc-group-title">Trust &amp; reference</p>
+          <a class="toc-link" href="#help"><span class="toc-num">17</span><span>Help</span></a>
+          <a class="toc-link" href="#keychain"><span class="toc-num">18</span><span>Keychain</span></a>
+          <a class="toc-link" href="#privacy"><span class="toc-num">19</span><span>Privacy</span></a>
+          <a class="toc-link" href="#terms"><span class="toc-num">20</span><span>Terms</span></a>
+          <a class="toc-link" href="#backup"><span class="toc-num">21</span><span>Backup &amp; recovery</span></a>
+        </div>
+        <div class="toc-group">
+          <p class="toc-group-title">Support</p>
+          <a class="toc-link" href="#troubleshooting"><span class="toc-num">22</span><span>Troubleshooting</span></a>
+          <a class="toc-link" href="#faq"><span class="toc-num">23</span><span>FAQ</span></a>
+          <a class="toc-link" href="#limitations"><span class="toc-num">24</span><span>Limitations</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-note"><strong>Offline by design.</strong> This manual loads no CDN, external fonts, analytics, or external scripts. <a href="../../../README.en.md">README</a> · <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">Feedback</a></div>
+    </aside>
+    <main class="main" id="main" tabindex="-1">
+      <details class="mobile-toc">
+        <summary><span>Contents</span><span class="toc-summary-meta">24 sections</span><span class="chev" aria-hidden="true">›</span></summary>
+        <nav aria-label="Mobile table of contents">
+          <div class="mobile-toc-links">
+            <a class="toc-link" href="#overview"><span class="toc-num">01</span><span>Overview</span></a> <a class="toc-link" href="#install"><span class="toc-num">02</span><span>Install &amp; first launch</span></a>
+            <a class="toc-link" href="#onboarding"><span class="toc-num">03</span><span>Onboarding</span></a> <a class="toc-link" href="#local-account"><span class="toc-num">04</span><span>Local account</span></a>
+            <a class="toc-link" href="#language"><span class="toc-num">05</span><span>Language</span></a> <a class="toc-link" href="#chat"><span class="toc-num">06</span><span>Chat &amp; workspace</span></a>
+            <a class="toc-link" href="#task-board"><span class="toc-num">07</span><span>Task board</span></a> <a class="toc-link" href="#models"><span class="toc-num">08</span><span>Models &amp; API keys</span></a>
+            <a class="toc-link" href="#tools"><span class="toc-num">09</span><span>Local tools</span></a> <a class="toc-link" href="#online-tools"><span class="toc-num">10</span><span>Online tools</span></a>
+            <a class="toc-link" href="#settings"><span class="toc-num">11</span><span>Settings</span></a> <a class="toc-link" href="#appearance"><span class="toc-num">12</span><span>Appearance</span></a>
+            <a class="toc-link" href="#agent"><span class="toc-num">13</span><span>Agent</span></a> <a class="toc-link" href="#team"><span class="toc-num">14</span><span>Team</span></a>
+            <a class="toc-link" href="#cost"><span class="toc-num">15</span><span>Cost</span></a> <a class="toc-link" href="#developer-options"><span class="toc-num">16</span><span>Developer options</span></a>
+            <a class="toc-link" href="#help"><span class="toc-num">17</span><span>Help</span></a> <a class="toc-link" href="#keychain"><span class="toc-num">18</span><span>Keychain</span></a>
+            <a class="toc-link" href="#privacy"><span class="toc-num">19</span><span>Privacy</span></a> <a class="toc-link" href="#terms"><span class="toc-num">20</span><span>Terms</span></a>
+            <a class="toc-link" href="#backup"><span class="toc-num">21</span><span>Backup &amp; recovery</span></a> <a class="toc-link" href="#troubleshooting"><span class="toc-num">22</span><span>Troubleshooting</span></a>
+            <a class="toc-link" href="#faq"><span class="toc-num">23</span><span>FAQ</span></a> <a class="toc-link" href="#limitations"><span class="toc-num">24</span><span>Limitations</span></a>
+          </div>
+        </nav>
+      </details>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-inner">
+          <div>
+            <p class="hero-kicker">Operator's field manual · Beta 0.1.0</p>
+            <h1 id="hero-title">HIVE's Harness<br><span class="hero-accent">Help Center</span></h1>
+            <p class="hero-lead">A local-first, auditable macOS agent — from first launch to controlled execution.</p>
+            <p class="hero-copy">This manual explains what Beta 0.1.0 does, where its safety boundaries sit, and what it deliberately does not do. Start with installation if you are new; use the contents to go straight to a surface or a failure.</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#install">Start with installation <span class="arrow" aria-hidden="true">→</span></a>
+              <a class="btn btn-ghost" href="#onboarding">First-run guide</a>
+              <a class="btn btn-text" href="https://github.com/JohnWick6999/HIVEs-Harness/releases/tag/v0.1.0-beta.1">Download Beta <span aria-hidden="true">↗</span></a>
+            </div>
+            <ul class="hero-meta" aria-label="Release facts">
+              <li class="hot">Beta 0.1.0</li><li>macOS 14+</li><li>Apple Silicon</li><li>Swift native</li><li>GPL-3.0</li><li>Updated 2026-12-26</li>
+            </ul>
+          </div>
+          <aside class="hero-plate" aria-label="Quick orientation">
+            <img src="../../assets/icon-256.png" alt="HIVE's Harness app icon: an amber Hive Gate on a graphite tile" width="78" height="78">
+            <p class="plate-kicker">Quick orientation</p>
+            <ol class="plate-list">
+              <li><span>01</span><div><strong>Install &amp; choose a language</strong><small>English is the default; 中文 is one click away.</small></div></li> <li><span>02</span><div><strong>Connect a model</strong><small>A cloud key goes to Keychain; Ollama needs none.</small></div></li>
+              <li><span>03</span><div><strong>Work under review</strong><small>Modes, approvals, logs and budgets.</small></div></li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+      <article class="article">
+        <section id="overview" class="doc-section" aria-labelledby="overview-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">01</span>Orientation</p><div class="section-title-row"><h2 id="overview-title">Overview</h2><a class="anchor" href="#overview" aria-label="Permalink to Overview">#</a></div></header>
+          <p class="lead">HIVE's Harness is a local-first, auditable macOS agent workbench. Multi-model chat, tool calls, plans, sandboxed commands, file checkpoints, memory, parallel worktree teams, cost accounting and run evidence live in one Swift-native app.</p>
+          <p>It is a Swift rewrite of the Python <a href="https://github.com/windbreake/ShizukuAgent">ShizukuAgent</a>; the internal code name is <code>HiveHarness</code>. It is not a cloud IDE, not a hosted model, and not a promise of production readiness. Beta 0.1.0 ships the M1 trusted coding loop, the M2 automation and observability work, plus UX-1 (task entry), OBS-1 (trace / cost CI) and COST-2 (single fallback switch).</p>
+          <div class="card-grid">
+            <div class="card"><span class="card-index">LOCAL FIRST</span><h3>Your data stays on this Mac</h3><p>Sessions, memory, run ledgers, artifacts, checkpoints and the cost ledger are local. API keys live in macOS Keychain. HIVE includes no analytics or crash-telemetry SDK.</p></div>
+            <div class="card"><span class="card-index">AUDITABLE</span><h3>Every run leaves evidence</h3><p>Model calls, tool calls, approvals, diagnostics, context composition and cost events are recorded and can be replayed or exported as OTLP JSON / JSONL.</p></div>
+            <div class="card"><span class="card-index">CONTROLLED</span><h3>Capability is explicit</h3><p>Three work modes, approval leases, a Seatbelt command sandbox, checkpoints, SSRF guards and taint re-approval keep risky actions behind choices you make.</p></div>
+          </div>
+          <h3>How to read this manual</h3>
+          <p>The guide uses the product's English surface names. The work-mode label <strong>Safety</strong> is the setting <code>sandbox</code>; <strong>Chat</strong> is <code>chat</code>; <strong>Full control</strong> is <code>full</code>. “Artifacts” are files delivered in a chat; the <strong>artifact ledger</strong> is a separate developer-page index of versions and blobs. Commands and paths keep their original spelling in both languages.</p>
+          <p>If you have five minutes, read <a href="#install">Install</a>, <a href="#onboarding">Onboarding</a>, <a href="#chat">Chat &amp; workspace</a> and <a href="#limitations">Limitations</a>. If you are about to enable teams, online tools, the browser, MCP or the gateway, read that section's defaults and permission boundary first.</p>
+          <div class="callout warn"><p class="callout-label">Beta boundary</p><p>This is the first public Beta. Interfaces, configuration formats and behaviour may change; some paths have not been exercised against paid cloud models or in a third-party audit. Back up your data, try HIVE in a separate workspace, and do not rely on it as the only path for critical work.</p></div>
+          <h3>Beta demo</h3>
+          <div class="video-block">
+            <video controls preload="metadata" poster="../../assets/media/hive-beta-demo-poster.png" width="1600" height="900" aria-label="Silent 17.7-second HIVE's Harness Beta 0.1.0 demo">
+              <source src="../../assets/media/hive-beta-demo.mp4" type="video/mp4">
+              Your browser cannot play this MP4. <a href="../../assets/media/hive-beta-demo.mp4">Open or download the demo video</a>.
+            </video>
+            <p class="video-caption"><span class="fig-label">Demo · 17.7 s</span> A silent 1600 × 900 tour compiled from isolated QA window captures. <a href="../../assets/media/hive-beta-demo-poster.png">Poster</a> · <a href="../../assets/media/hive-beta-demo.mp4">MP4</a>. Screens in the video come from the Beta 1 QA build, so some labels are Chinese.</p>
+          </div>
+          <p>Read the current source-of-truth boundaries in <a href="../../../docs/FEATURES.md">FEATURES.md</a> and <a href="../../../docs/RELEASE_NOTES_v0.1.0-beta.1.md">the Beta 1 release notes</a>. For the complete operation reference, see the <a href="../../../docs/USER_GUIDE.md">User Guide</a>.</p>
+        </section>
+        <section id="install" class="doc-section" aria-labelledby="install-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">02</span>Getting started</p><div class="section-title-row"><h2 id="install-title">Install &amp; first launch</h2><a class="anchor" href="#install" aria-label="Permalink to Install and first launch">#</a></div></header>
+          <p class="lead">Beta 0.1.0 is distributed as a macOS app for Apple Silicon, as a ZIP or a DMG, and can be built from source. The prebuilt app is not notarized by Apple.</p>
+          <h3>Requirements</h3>
+          <ul>
+            <li><strong>macOS 14 or later.</strong> Prebuilt Beta artifacts target <strong>Apple Silicon (arm64)</strong> only; there is no Intel prebuild.</li> <li><strong>Source build:</strong> Xcode 27.1, or a complete toolchain that can compile Swift 6.2 (<code>Package.swift</code> uses Swift tools 6.2). Build and test results in this Beta were produced locally.</li>
+            <li><strong>No third-party packages.</strong> The app uses system frameworks such as Foundation, Swift Concurrency, SQLite3, Security and CryptoKit.</li> <li>To use cloud models you need your own provider endpoint, model ID and API key. Local Ollama models need no API key; paid services remain your responsibility.</li>
+          </ul>
+          <h3>Option A — download the Beta</h3>
+          <p>From the <a href="https://github.com/JohnWick6999/HIVEs-Harness/releases/tag/v0.1.0-beta.1">v0.1.0-beta.1 Release</a>, choose the asset that suits you. File names and checksums are defined by the Release page; the expected assets are:</p>
+          <div class="table-wrap compact" role="region" aria-label="Beta download assets" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Asset</th><th scope="col">What to do</th></tr></thead>
+              <tbody>
+                <tr><td><code>HIVE-Harness-0.1.0-beta.1-macOS-arm64.zip</code></td><td>Extract the archive, then drag <code>HiveHarness.app</code> into <code>/Applications</code>.</td></tr>
+                <tr><td><code>HIVE-Harness-0.1.0-beta.1-macOS-arm64.dmg</code></td><td>Open the disk image, then drag <code>HiveHarness.app</code> into <code>/Applications</code>.</td></tr>
+                <tr><td><code>SHA256SUMS.txt</code></td><td>Compare the hash of the downloaded ZIP or DMG before opening the app.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre tabindex="0"><code>shasum -a 256 ~/Downloads/HIVE-Harness-0.1.0-beta.1-macOS-arm64.zip
+shasum -a 256 ~/Downloads/HIVE-Harness-0.1.0-beta.1-macOS-arm64.dmg</code></pre>
+          <p>If the Release has no build artifact at the moment, use the source build below. Do not install a copy from an unofficial mirror.</p>
+          <h3>Gatekeeper and the unnotarized Beta</h3>
+          <div class="callout danger"><p class="callout-label">Danger · verify before bypassing</p><p>Beta builds are not signed with an Apple Developer ID and are <strong>not notarized</strong>. Gatekeeper may block the first launch. Confirm that the file came from this repository's Release and that its SHA-256 matches before choosing any bypass. Never run the quarantine command on an unknown build.</p></div>
+          <ol>
+            <li>If macOS says the developer cannot be verified, open <strong>Finder</strong>, right-click <code>HiveHarness.app</code> and choose <strong>Open</strong>, or use <strong>System Settings → Privacy &amp; Security → Open Anyway</strong> after reviewing the warning.</li> <li>If you trust this Release, verified its hash and the app is quarantined, you may remove the quarantine attribute from the installed copy:
+              <pre tabindex="0"><code>xattr -dr com.apple.quarantine /Applications/HiveHarness.app</code></pre>
+            </li>
+            <li>If the app still fails to launch, compare the SHA-256 again, download the artifact again, and fall back to a source build rather than disabling system protections.</li>
+          </ol>
+          <p>Building from source sets up a <strong>local, self-signed</strong> identity called <code>HIVE's Harness Local Signing</code>. That identity can preserve TCC and Keychain trust across local rebuilds; it is not a Developer ID and does not make the app notarized.</p>
+          <h3>Option B — build from source</h3>
+          <pre tabindex="0"><code>git clone https://github.com/JohnWick6999/HIVEs-Harness.git
+cd HIVEs-Harness
+./scripts/setup_signing.sh   # optional but recommended: stable local signing for TCC / Keychain
+./scripts/build.sh
+./scripts/make_app.sh
+open build/HiveHarness.app</code></pre>
+          <p>The app bundle is generated at <code>build/HiveHarness.app</code>. If you only need the CLI, <code>swift build</code> produces <code>.build/debug/hive</code>; verify it with <code>.build/debug/hive version</code>. The full command surface is in <a href="#developer-options">Developer options</a> and <a href="../../../docs/HEADLESS.md">HEADLESS.md</a>.</p>
+          <h3>First launch</h3>
+          <ol>
+            <li>Open <code>HiveHarness.app</code>. HIVE creates its data directory under <code>~/Library/Application Support/HiveHarness/</code> and its workspace under <code>~/Documents/HiveHarness/</code>.</li> <li>The first-run guide opens. English is the default; choose <strong>中文</strong> or <strong>English</strong> at the top before continuing. Complete the three steps described in <a href="#onboarding">Onboarding</a>.</li>
+            <li>After onboarding, open <strong>Settings → Models</strong>, add a provider and model (or connect local Ollama), add the model to the Agent fallback chain, and click <strong>Save</strong>. The default settings page is Appearance, so this setup does not happen before onboarding.</li> <li>Send a message from Chat. Approval-gated actions show a prompt above the input. Start in <strong>Chat</strong> or <strong>Safety</strong> and inspect the run log before granting broader access.</li>
+          </ol>
+          <div class="callout tip"><p class="callout-label">Tip · first-run permissions</p><p>macOS may ask for access to your Documents folder the first time HIVE creates or reads its workspace, and the Keychain may ask when a saved key is first read. Screen Recording and Accessibility are <strong>not</strong> used: Mac Computer Use is not implemented in this Beta.</p></div>
+          <p>For what is created, how to back it up and how to remove it, see <a href="#privacy">Privacy</a>, <a href="#keychain">Keychain</a> and <a href="#backup">Backup &amp; recovery</a>.</p>
+        </section>
+        <section id="onboarding" class="doc-section" aria-labelledby="onboarding-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">03</span>First run</p><div class="section-title-row"><h2 id="onboarding-title">Onboarding</h2><a class="anchor" href="#onboarding" aria-label="Permalink to Onboarding">#</a></div></header>
+          <p class="lead">The first launch opens a three-step guide. Local account creation is optional; accepting the Terms and Privacy notice is not.</p>
+          <p>The guide is shown on a fresh install, or when HIVE finds an existing local-account profile but no current configuration (the reinstall case). It is a fixed-size sheet that cannot be dismissed with <kbd>Esc</kbd>; closing the app and reopening it returns to the guide.</p>
+          <h3>The three steps</h3>
+          <ol>
+            <li><strong>What HIVE does.</strong> Four short cards cover chat and tools, the task board, worktree teams, and local, auditable operation. A language selector at the top offers <strong>English</strong> and <strong>中文</strong>; English is the default. <strong>Skip guide</strong> moves straight to Terms, which still must be accepted.</li> <li><strong>Optional local account.</strong> Enter a display name and choose <strong>Create local account and continue</strong>, or choose <strong>Skip local account</strong>. No email, phone number or password is requested and nothing is sent to a server. If HIVE detects an existing local snapshot, it offers <strong>Restore settings and continue</strong> or <strong>Use a new account</strong> instead.</li>
+            <li><strong>Terms and Privacy.</strong> Tick the confirmation that you have read and agree to the <a href="../../../docs/TERMS.md">Terms</a> and <a href="../../../docs/PRIVACY.md">Privacy notice</a> and understand that this is Beta software. The <strong>Agree and enter HIVE's Harness</strong> button stays disabled until the box is checked.</li>
+          </ol>
+          <p>Completion is stored locally as the <code>hive.onboarding.v1.completed</code> preference. The guide is not shown again unless that evidence is absent or the reinstall-recovery condition applies. HIVE does not display your macOS username: the sidebar uses your local-account display name, or <strong>HIVE User</strong> when no local account exists.</p>
+          <figure>
+            <a href="../../assets/screenshots/07-onboarding.png" aria-label="Open the onboarding screenshot at full size"><img src="../../assets/screenshots/07-onboarding.png" alt="HIVE's Harness onboarding step one: four feature cards, three-step indicator, and a Start setup button" width="1600" height="1155" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 01</span>Onboarding, step 1 of 3: feature overview. The language selector appears at the top of the guide in the Beta 0.1.0 build. QA reference capture from the Beta 1 build; some labels are Chinese.</figcaption>
+          </figure>
+          <div class="callout tip"><p class="callout-label">Tip · skipping</p><p>Skipping the local account does not affect chat, tools, teams or cost features. You can create the account later in <strong>Settings → Local account</strong>. Skipping the feature overview or the account step never skips Terms confirmation.</p></div>
+          <p>Next: <a href="#local-account">what the local account stores</a> and <a href="#terms">what the Terms cover</a>.</p>
+        </section>
+        <section id="local-account" class="doc-section" aria-labelledby="local-account-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">04</span>Identity</p><div class="section-title-row"><h2 id="local-account-title">Local account</h2><a class="anchor" href="#local-account" aria-label="Permalink to Local account">#</a></div></header>
+          <p class="lead">A local account is an optional, non-cloud profile stored on this Mac. It has no password, email address, phone number or server-side component; it exists to remember a display name and a non-sensitive settings snapshot across a reinstall.</p>
+          <p>The profile is written to <code>~/Documents/HiveHarness/.hive/local-account/account.json</code>. It contains the account ID, display name, timestamps, a sanitized configuration snapshot, local UI preferences and a <code>secretsExcluded</code> marker. Saving does not upload anything and does not require a network connection.</p>
+          <h3>Saved versus not saved</h3>
+          <div class="table-wrap" role="region" aria-label="Local account snapshot contents" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Included in the snapshot</th><th scope="col">Never included</th></tr></thead>
+              <tbody>
+                <tr><td>Model, provider, fallback-chain and Agent preferences</td><td>Provider API keys, online-tool keys, Gateway token, GitHub token or supply-chain signing key — these remain in Keychain</td></tr>
+                <tr><td>Appearance: theme, glass intensity, sidebar width, usage-bar visibility and similar UI preferences</td><td>Chat history, memory, task plans, workspace files and uploads</td></tr>
+                <tr><td>Cost policy and budget settings</td><td>Cost ledger, run logs, checkpoints, artifacts or team state</td></tr>
+                <tr><td>Display name and created/updated timestamps</td><td>Password, email address or phone number — HIVE never collects them</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>HIVE never writes provider keys into <code>config.json</code>; the local-account writer explicitly clears the Gateway token before saving. Because base URLs can still be private, the snapshot is not safe to publish.</p>
+          <h3>Save, restore and uninstall</h3>
+          <ul>
+            <li><strong>Save.</strong> Creating the account writes the current non-sensitive settings. <strong>Auto-save to local account</strong> is on by default: when enabled, saving model, Agent or cost configuration refreshes the snapshot. You can always use <strong>Settings → Local account → Save current settings to local account</strong> for an explicit snapshot, including appearance changes.</li> <li><strong>Restore.</strong> On this Mac, open the guide after a reinstall (if the workspace survived) and choose <strong>Restore settings and continue</strong>, or use <strong>Settings → Local account → Restore settings from local account</strong>. A snapshot only restores non-sensitive settings. Keys are not in the file and are not restored by it; Keychain may still hold them, subject to macOS authorisation.</li>
+            <li><strong>Reinstall detection.</strong> If <code>account.json</code> exists but the current configuration is missing, the guide opens on its restore step. Keeping <code>~/Documents/HiveHarness/</code> is what keeps this recovery path alive. On another Mac, copy <code>account.json</code> manually; API keys must be entered again.</li> <li><strong>Manage.</strong> In <strong>Settings → Local account</strong> you can rename the account, toggle auto-save, save or restore the snapshot and reveal the file in Finder. <strong>Delete local account</strong> removes only the snapshot; it does not remove Keychain items, workspace files or chat history.</li>
+          </ul>
+          <figure>
+            <a href="../../assets/screenshots/08-local-account.png" aria-label="Open the local account settings screenshot at full size"><img src="../../assets/screenshots/08-local-account.png" alt="Local account settings showing Beta Tester, snapshot controls, auto-save toggle, and the account.json path" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 02</span>Settings → Local account: display name, snapshot controls, auto-save and storage path. QA reference capture; some labels are Chinese.</figcaption>
+          </figure>
+          <figure>
+            <a href="../../assets/screenshots/10-onboarding-restore.png" aria-label="Open the onboarding restore screenshot at full size"><img src="../../assets/screenshots/10-onboarding-restore.png" alt="Onboarding detecting an existing local account and offering Restore settings and continue" width="1600" height="1155" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 03</span>Reinstall path: the guide finds the local snapshot, explains what is and is not restored, and offers a new account as an alternative. QA reference capture; some labels are Chinese.</figcaption>
+          </figure>
+          <div class="callout privacy"><p class="callout-label">Privacy · profile is not a backup</p><p>The account snapshot covers settings, not conversations, memory, artifacts or workspace files. It does not back up Keychain, the database or your work. Use <a href="#backup">Backup &amp; recovery</a> for a full local backup, and treat <code>account.json</code> as private because it can contain internal hostnames or Base URLs.</p></div>
+        </section>
+        <section id="language" class="doc-section" aria-labelledby="language-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">05</span>Localisation</p><div class="section-title-row"><h2 id="language-title">Language</h2><a class="anchor" href="#language" aria-label="Permalink to Language">#</a></div></header>
+          <p class="lead">English is the default interface language in Beta 0.1.0. Chinese is available during onboarding and can be selected or changed later in Settings → Appearance.</p>
+          <ul>
+            <li><strong>First run:</strong> choose <strong>English</strong> or <strong>中文</strong> from the language selector at the top of the onboarding guide, before completing the steps.</li> <li><strong>After onboarding:</strong> open <strong>Settings → Appearance</strong> and use the language control, then save or confirm. The language preference is stored locally with your other UI preferences.</li>
+            <li><strong>Documentation:</strong> this manual has an English page and a <a href="../zh/index.html" lang="zh-CN" hreflang="zh-CN">Chinese page</a>; the switch is in the top bar and footer. The README is available as <a href="../../../README.en.md">English</a> and <a href="../../../README.md" lang="zh-CN" hreflang="zh-CN">中文</a>.</li>
+          </ul>
+          <h3>What English coverage means in this Beta</h3>
+          <p><strong>English is the default and the entire app interface is localized</strong>: onboarding, local account, task board, tools and online tools, chat, model picker, security/work-mode control, approvals, and every settings page (Appearance and theme, Models, Agent, Cost, Team, Developer options, MCP, Skills, Gateway, Memory, Artifacts, Supply chain, …), including menus, placeholders, errors and tooltips. Exceptions are model-instruction content (the body of bundled personas), third-party marketplace data, and user- or model-generated content. QA screenshots 01–03 and the video predate the English rollout; screenshots 04–15 show the English UI and bundled HTML help.</p>
+          <ul>
+            <li>Model output, your prompts, page content fetched from websites, and importable Skills or plugin text are not automatically translated.</li> <li>Command names, configuration keys, file paths and protocol names stay in English in both languages.</li>
+            <li>The QA screenshots and video in this manual were captured from the Beta 1 QA build before the English rollout; some labels are Chinese even on the English page. They document the same product flows.</li>
+          </ul>
+          <div class="callout warn"><p class="callout-label">Warning · report mismatches</p><p>If a label differs from this manual, the running app is the reference. If you find a UI label that is still in Chinese while the app is set to English (outside user/model content, bundled persona instruction bodies or third-party marketplace data), please report it via <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">Issues</a> with the page name and a sanitised screenshot. Do not include API keys or private workspace content.</p></div>
+          <p>See also <a href="#limitations">Limitations → Localisation</a> for the full statement of coverage.</p>
+        </section>
+        <section id="chat" class="doc-section" aria-labelledby="chat-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">06</span>Daily use</p><div class="section-title-row"><h2 id="chat-title">Chat &amp; workspace</h2><a class="anchor" href="#chat" aria-label="Permalink to Chat and workspace">#</a></div></header>
+          <p class="lead">The main window is one chat workspace: sessions on the left, the conversation in the centre, a 430 pt artifact preview on demand, and a composer that carries mode, model, context and approval state.</p>
+          <div class="table-wrap" role="region" aria-label="Main window surfaces" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Surface</th><th scope="col">Where</th><th scope="col">What it does</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Sidebar</strong></td><td>Left, 200–360 pt; collapses to a 64 pt icon rail</td><td>New session, <strong>Workspace</strong> (reveals <code>~/Documents/HiveHarness</code> in Finder), sessions and Archived, feature entries (Plugin marketplace, Workbench, Run log, Background tasks), and your avatar/name → Settings. Drag its right edge to resize; width is saved.</td></tr>
+                <tr><td><strong>Header</strong></td><td>Top</td><td>Persona menu and session menu on the left; <strong>Tasks</strong>, <strong>Preview</strong> and a busy indicator on the right. The session menu offers new, fork, undo last turn, clear and delete.</td></tr>
+                <tr><td><strong>Message area</strong></td><td>Centre</td><td>Right-aligned user bubbles and HIVE replies with Markdown, copyable code blocks, horizontally scrollable tables, inline tool traces, approvals, file-change chips and artifact cards. The empty state has four suggestion cards that fill the composer but do not send.</td></tr>
+                <tr><td><strong>Turn rail</strong></td><td>Left edge of the messages</td><td>Short ticks for each turn. Hover for a summary, click to jump and highlight; scrolling past 160 pt reveals <strong>Back to latest</strong>.</td></tr>
+                <tr><td><strong>Tasks</strong></td><td>Header right</td><td>A checklist button with optional <code>done/total</code> progress. It opens a 336 pt popover, not a floating card over the messages. See <a href="#task-board">Task board</a>.</td></tr>
+                <tr><td><strong>Composer</strong></td><td>Bottom</td><td>Text field (<kbd>Enter</kbd> sends, <kbd>Shift</kbd>+<kbd>Enter</kbd> inserts a newline), paperclip, work-mode menu, context ring, model/reasoning panel and send button. It is disabled while a run is active.</td></tr>
+                <tr><td><strong>Approval / question bar</strong></td><td>Above the composer</td><td>Tool approvals (Deny / Allow 10 minutes / Allow once) or an <code>ask_user</code> clarification wizard. Both pause the tool loop until you decide.</td></tr>
+                <tr><td><strong>AI usage bar</strong></td><td>Bottom edge</td><td>Tokens, cache hits, model rounds, run count and tool calls. Open the info control for details, copy stats or reset the current session's stored counters. Hide it in Settings → Appearance.</td></tr>
+                <tr><td><strong>Preview</strong></td><td>Right, 430 pt panel or separate window</td><td>Opens the current session's recent artifacts or a locally chosen file. HTML uses WKWebView; PDF, Office and images use QuickLook; text and code use the built-in viewer. Per-type opening mode lives in Settings → Artifacts; the full version index is the artifact ledger under Developer options.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure>
+            <a href="../../assets/screenshots/12-chat-en.png" aria-label="Open the English chat screenshot at full size"><img src="../../assets/screenshots/12-chat-en.png" alt="English HIVE's Harness chat: sidebar with a Beta Tester local account, a local-model reply, task progress in the header, and model and mode controls in the composer" width="1600" height="1155" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 04</span>English chat with a local Ollama model in the isolated QA build. Note the header task entry, the Safety-mode control, the context ring, the local model label and the usage bar. QA reference capture from the English Beta build.</figcaption>
+          </figure>
+          <h3>Sessions, forks and persistence</h3>
+          <ul>
+            <li>A new empty draft lives in memory only and is written after you send the first message. Switching away discards a blank draft.</li> <li><strong>Fork</strong> copies the messages into a new session without the task plan or context statistics. <strong>Undo last turn</strong> removes the last user turn and everything after it, puts the text back in the composer, and clears that session's task plan and context state.</li>
+            <li>Sidebar session menus add rename, archive (restore or delete from Archived), and delete with confirmation. Deleting a session clears its chat, plan, context and run records. Renaming is persistent and is not overwritten by automatic titles.</li> <li>Sessions, task plans, memory, run logs and usage are isolated per persona; the workspace files are shared. Switching the header persona switches that whole context.</li>
+            <li><strong>No Stop generation button in Beta.</strong> Reject an approval or wait for the turn to finish. If the app is truly stuck, quit and reopen; runs left <code>running</code> are marked <code>interrupted</code> and saved data is retained.</li>
+          </ul>
+          <h3>Attachments and clarification</h3>
+          <p>The paperclip accepts up to <strong>12 files per message</strong>, each at most <strong>30 MB</strong>. Files are copied into <code>~/Documents/HiveHarness/uploads/</code> and their paths are appended to the message for the Agent to read with <code>read_file</code>. Oversized files are skipped with a notice. Image attachments are <strong>not</strong> automatically encoded as vision input in this Beta: text can be read with <code>read_file</code>, PDFs with <code>read_pdf</code>, and Office files with the <code>office_*</code> tools (Full control, approval and a local Microsoft Office installation required).</p>
+          <p>When key information is missing, the Agent can call <code>ask_user</code> and genuinely pause the tool loop. The card asks 2–4 questions with back/next, preserved choices, optional free-text answers and a skip action. <strong>Settings → Agent → Ask before proceeding</strong> offers Off / Balanced (default) / Active. Skipping tells the model to choose the most conservative, reversible path and state its assumptions. Questions and answers appear in the Run log's Q&amp;A tab. The Gateway does not expose <code>ask_user</code>.</p>
+          <h3>Work modes, approvals and command containment</h3>
+          <div class="table-wrap" role="region" aria-label="Work mode permissions" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Mode</th><th scope="col">Can do</th><th scope="col">Boundary</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Chat</strong> (<code>chat</code>)</td><td>Read and search files, read PDFs, search memory, maintain the task board, list and run skills, use <code>ask_user</code>, and run read-only subagents.</td><td>No file writes, commands, network tools, MCP, Office or browser.</td></tr>
+                <tr><td><strong>Safety</strong> (<code>sandbox</code>, default)</td><td>Adds writes inside the workspace, <code>run_command</code> via <code>.hive/policy.json</code> + Seatbelt, and Git/Workbench changes. Can read outside the workspace under the file-access policy.</td><td>Commands are a single simple command (no pipes, redirects, chaining or substitution) and run with network denied by default. Unknown commands need approval; denied commands are refused. No <code>shell</code>, MCP, browser, Office or raw HTTP tools.</td></tr>
+                <tr><td><strong>Full control</strong> (<code>full</code>)</td><td>All tools, including writes outside the workspace, <code>shell</code>, <code>http_get</code>, <code>web_search</code>, Office, MCP, controlled browser and local Agent calls.</td><td>External writes and external execution require approval. Entering Full control requires system authentication (Touch ID or login password). <code>shell</code> is host execution once approved, with no Seatbelt isolation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The approval bar identifies the tool and target and offers <strong>Deny</strong>, <strong>Allow 10 minutes</strong> or <strong>Allow once</strong>. A 10-minute lease is scoped to tool + target (for example a command, host or path), is invalidated by switching mode or session or restarting the app, and is not reused after untrusted web content taints the run. A request with no answer after about five minutes is treated as denied. Browser actions and post-taint network calls always require a fresh prompt. Approval decisions and tool results enter the run log.</p>
+          <div class="callout danger"><p class="callout-label">Danger · Full control is host authority</p><p>Once you approve a <code>shell</code> command in Full control, it runs directly on your Mac with your user permissions. The Seatbelt command sandbox covers <code>run_command</code>, not arbitrary shell. Do not approve commands or scripts you have not read, and do not paste real secrets into prompts, tool arguments or browser forms.</p></div>
+          <h3>Run log, changes and preview</h3>
+          <ul>
+            <li><strong>Run log</strong> is under Features in the sidebar. It lists the current session and persona's most recent 100 runs. Select one to step/play the event timeline, inspect Q&amp;A, and open the <strong>Files</strong> tab for line-level diffs and per-file or whole-turn restore. <strong>Copy JSON</strong> copies the run record after best-effort redaction; full exports use <code>hive trace export</code>. Replay is display-only and never re-runs tools.</li> <li><strong>Checkpoints</strong> snapshot workspace text at the start of a round and diff at the end, independently of Git. Restore checks current hashes first: a file changed after the round is refused unless you explicitly force it. Whole-round restore pre-checks every file and writes nothing if any conflict or truncated snapshot would block it. Scope is UTF-8 text, up to 1 MB per file, 3,000 files and about 100 retained rounds.</li>
+            <li><strong>File-change chips</strong> above the composer show <code>N files +X −Y</code>; hover for the diff, click to pin. The separate <strong>Workbench → Changes</strong> view handles Git status/diff, branches, stage, commit, push and PR; the Shell tab is Full-control only and is host execution.</li> <li><strong>Background tasks</strong> (sidebar → Background tasks) list subagent or long-running background work, with status, result, cancel, retry and cleanup. Unfinished background work is marked interrupted after a restart and does not auto-resume. See also <a href="#agent">Agent</a>.</li>
+          </ul>
+          <div class="callout warn"><p class="callout-label">Warning · practical Beta limits</p><p>There is no stop-generation control, no global search or command palette, no in-app editor and no workspace-switching UI: the app workspace is fixed at <code>~/Documents/HiveHarness</code> (use the CLI's <code>--workspace</code> for another directory). A SIGKILL can lose the last unsaved streamed text. Checkpoints do not cover binaries or Office files, and are not a substitute for Git.</p></div>
+        </section>
+        <section id="task-board" class="doc-section" aria-labelledby="task-board-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">07</span>Planning</p><div class="section-title-row"><h2 id="task-board-title">Task board</h2><a class="anchor" href="#task-board" aria-label="Permalink to Task board">#</a></div></header>
+          <p class="lead">The task board is a compact popover opened from the Header's <strong>Tasks</strong> button — not a persistent panel and not a floating overlay in the message area. It gives the Agent a forecast plan and gives you a direct way to correct that plan.</p>
+          <figure>
+            <a href="../../assets/screenshots/02-task-capsule.png" aria-label="Open the task entry screenshot at full size"><img src="../../assets/screenshots/02-task-capsule.png" alt="Header Tasks button showing 0/3 and an open 336-point popover with This round and Next round tasks" width="1600" height="1155" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 05</span>Header <strong>Tasks</strong> entry with <code>0/3</code> progress and its popover. The board is anchored to the Header button, uses a solid surface, and no longer covers the first message with a floating capsule. QA reference capture; some labels are Chinese.</figcaption>
+          </figure>
+          <h3>Entry and visibility rules</h3>
+          <ul>
+            <li>The checklist button is always available in the Header. With no unfinished tasks and no active run it reads <strong>Tasks</strong> and shows no count. Clicking it opens the board, where you can add tasks any time.</li> <li>With at least one visible <code>pending</code> or <code>inProgress</code> task, or when all visible tasks are complete but the current run is still busy, it shows <code>done/total</code> in amber.</li>
+            <li><code>cancelled</code> tasks are hidden from the board and excluded from both the numerator and denominator. They remain in storage and can be restored or deleted from the More menu or the archive area.</li> <li>No board content is shown until you click. The popover closes on an outside click or <kbd>Esc</kbd>, and never pushes the conversation or composer.</li>
+          </ul>
+          <h3>Inside the popover</h3>
+          <ul>
+            <li><strong>Size:</strong> fixed 336 pt width. One or two visible tasks size to content; more than two scroll inside a list capped at 208 pt. The card uses the window background with a shadow rather than transparent glass.</li> <li><strong>Grouping:</strong> <strong>This round</strong>, <strong>Next round</strong>, <strong>Later</strong>; rounds are 1–8. Completed or cancelled items move to the expandable <strong>Archived N</strong> section.</li>
+            <li><strong>Adding:</strong> the <code>+</code> button or <strong>Add task</strong> lets you enter a title and an expected round. <kbd>Return</kbd> or Add commits it. The Agent's <code>todowrite</code> can also write to the same plan.</li> <li><strong>Row controls:</strong> status menu, title (up to two lines), priority menu, inline edit pencil, and a <strong>More</strong> menu with status, priority, expected round, move up, move down and delete. Task titles are no longer squeezed by eight inline controls.</li>
+            <li><strong>Batch and collaboration:</strong> the header's More menu completes all or cancels all. Entries with <code>origin=user</code> carry a person marker and are protected from Agent overwrite. Agent writes use <code>expectedRevision</code>; on conflict the board offers <strong>Keep mine</strong> / <strong>Use latest</strong>, and an error offers <strong>Refresh</strong>.</li> <li><strong>Rollover:</strong> after a successful turn, round 2 becomes 1 and 3 becomes 2; completed and cancelled items are archived. A failed or cancelled turn does not roll rounds. Deleted or cancelled tasks no longer count toward progress.</li>
+          </ul>
+          <figure class="figure-narrow">
+            <a href="../../assets/screenshots/03-task-board.png" aria-label="Open the task board detail screenshot at full size"><img src="../../assets/screenshots/03-task-board.png" alt="Close-up of the task board popover with status, title, priority, edit and More menus for three tasks" width="718" height="582" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 06</span>The compact board with three tasks; row controls are reduced to status, title, priority, edit and More. Group headings show the round, and the add control sits at the bottom. QA reference capture; labels are Chinese.</figcaption>
+          </figure>
+          <h3>Team linkage</h3>
+          <p><strong>Settings → Team</strong> creates work from the plan's current unfinished items (up to four). Team status is written back to the same plan by matching task titles: queued, failed and skipped-budget become <code>pending</code>; running becomes <code>inProgress</code>; completed becomes <code>completed</code>; cancelled becomes <code>cancelled</code>. Unmatched items and user-authored entries remain. The Header progress, board and Team panel read the same plan. The full workflow is in <a href="#team">Team</a>.</p>
+          <div class="callout warn"><p class="callout-label">Warning · limits</p><p>The board cannot be dragged, docked or shown side-by-side with a long conversation; there is no true drag-and-drop ordering and the More menu handles up/down moves. It has no duration or cost aggregation, and in a very small window it can cover part of a message — click outside to close. SwiftUI layout has no automated UI test; policy logic and isolated QA runs cover it instead.</p></div>
+        </section>
+        <section id="models" class="doc-section" aria-labelledby="models-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">08</span>Models</p><div class="section-title-row"><h2 id="models-title">Models &amp; API keys</h2><a class="anchor" href="#models" aria-label="Permalink to Models and API keys">#</a></div></header>
+          <p class="lead">HIVE can call cloud providers with your own key, connect local Ollama models, or fall back to an explicit local placeholder when no real model is available. A cloud key is stored only in macOS Keychain.</p>
+          <h3>Three ways to get a reply</h3>
+          <div class="table-wrap compact" role="region" aria-label="Model connection types" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Connection</th><th scope="col">Key required</th><th scope="col">Use it for</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Cloud provider</strong></td><td>Yes</td><td>An OpenAI-compatible, Anthropic-compatible or Responses endpoint such as DeepSeek, OpenAI or a relay. You pay the provider directly.</td></tr>
+                <tr><td><strong>Local Ollama</strong></td><td>No</td><td>Offline or privacy-sensitive work and zero API cost; requires Ollama and a model on this Mac.</td></tr>
+                <tr><td><strong><code>local-fallback</code></strong></td><td>No</td><td>An explicit placeholder reply when every candidate is missing, disabled or unavailable. It is <strong>not a real model answer</strong>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Configure a cloud model</h3>
+          <ol>
+            <li><strong>Settings → Models → Providers → Add.</strong> Enter a provider name, the endpoint type, a Base URL (the API root, not a manually appended <code>/chat/completions</code>), enable it, paste the API key into the <strong>API Key</strong> SecureField and choose an <strong>API protocol</strong>.</li> <li><strong>Models → Add.</strong> Choose the provider, a display name and the real <strong>model ID</strong> sent in requests (for example <code>deepseek-chat</code>). Configure enabled state, automatic or manual context window, output-token limit and capability tags (tools / vision / auxiliary).</li>
+            <li><strong>Agent fallback chain.</strong> Add models in priority order and move or remove them. This is the default model group the Agent works through.</li> <li><strong>Save</strong> at the top right, then choose any available model from the composer's model panel to make it the preferred one. Adjust reasoning in that panel.</li>
+          </ol>
+          <div class="table-wrap" role="region" aria-label="Supported API protocols" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Protocol</th><th scope="col">Endpoint shape</th><th scope="col">Notes</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Chat Completions</strong> (default)</td><td><code>/chat/completions</code></td><td>OpenAI-compatible, DeepSeek official and most relays. This is the only protocol Ollama supports.</td></tr>
+                <tr><td><strong>Responses</strong></td><td><code>/responses</code></td><td>OpenAI Responses / Codex style. Stateless; full input is resent each turn. Reasoning and cached-token fields are mapped to the common shape.</td></tr>
+                <tr><td><strong>Anthropic Messages</strong></td><td><code>/v1/messages</code></td><td>Anthropic / Claude Code ecosystem; uses <code>x-api-key</code>, a top-level system prompt and <code>tool_use</code> / <code>tool_result</code> blocks. DeepSeek's Anthropic endpoint uses <code>https://api.deepseek.com/anthropic</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>“OpenAI-compatible” describes endpoint and authentication type, not the response format: the three protocols have different request bodies and streaming events. A provider uses one protocol; create separate providers if you need Chat and Responses against the same vendor. For custom proxies, enter the complete base URL. Missing older protocol fields fall back to Chat Completions.</p>
+          <h3>Ollama, locally</h3>
+          <p>In <strong>Settings → Models → Local models (Ollama)</strong>, keep the default address <code>http://127.0.0.1:11434</code> or choose another local port, then click <strong>Scan this Mac</strong>. HIVE calls <code>/api/tags</code> and <code>/api/show</code> and shows parameter count, quantisation, actual serving context and tool / vision / thinking capability. <strong>Connect and set as preferred</strong> creates or reuses an Ollama provider, registers the model and puts it first in the Agent fallback chain; no key is needed. Local OpenAI-compatible endpoints such as <code>http://127.0.0.1:11500/v1</code> are also accepted, with a provider key used as a Bearer token.</p>
+          <h3>Fallback chain, context and reasoning</h3>
+          <ul>
+            <li><strong>Fallback chain.</strong> Models are tried in order. A model request failure such as a network error, rate limit or HTTP error moves to the next model. A failed <em>tool call</em> is returned to the model as a tool result and does not switch models. If every candidate is disabled, unkeyed or unavailable, HIVE uses <code>local-fallback</code>; an error may say no main-model API key is configured. That placeholder is not a model reply. The configuration layer supports <code>modelGroups</code>, but the Beta UI edits only the default Agent chain — there is no multi-group manager.</li> <li><strong>Context.</strong> Leave automatic context on to match known windows by model name (for example <code>deepseek-flash</code> / <code>deepseek-v4</code> are recognised as 100M tokens), or turn it off and set the window manually. The output limit is separate from the context window. At about <strong>85%</strong> of the available budget HIVE compresses early history into a handoff summary, keeps the most recent two rounds, and trims very long tool results if still over. The context ring prefers the real prompt token count from the last request and falls back to a local estimate. Open it for the <strong>Context Bill</strong>: system prompt, rules, memory receipts, skill index, task plan, repository map, summary, history, tool results and tool definitions. Original history remains stored locally. The bill describes the last request, not a predictive pre-send editor.</li>
+            <li><strong>Reasoning.</strong> Five levels: Off, Low, Medium, High and Max. For DeepSeek, HIVE sends <code>thinking</code> and <code>reasoning_effort</code> (Medium is mapped to high server-side; Max is sent as <code>max</code>) and returns <code>reasoning_content</code> across tool turns. OpenAI-compatible providers receive high for Max; Off sends no reasoning field. Reasoning is request semantics, not just a visual slider.</li>
+          </ul>
+          <figure>
+            <a href="../../assets/screenshots/04-models.png" aria-label="Open the models settings screenshot at full size"><img src="../../assets/screenshots/04-models.png" alt="Models settings showing discovered local Ollama models, the Agent fallback chain and provider configuration" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 07</span>Settings → Models in the isolated QA build: local Ollama discovery, one-click preferred model, the Agent fallback chain and provider fields. QA reference capture; some labels are Chinese.</figcaption>
+          </figure>
+          <div class="callout danger"><p class="callout-label">Danger · key handling</p><p>Put keys only in the <strong>API Key</strong> field. Never put a key in a model name or display name: HIVE detects <code>sk-</code>-like values there and may reject or warn. Keys never belong in prompts, attachments, screenshots, Issues, browser forms or <code>servers.json</code> headers. Tool traces and run JSON can contain raw arguments; review before sharing.</p></div>
+          <p>The Keychain prompt, per-key storage and reset behaviour are described in <a href="#keychain">Keychain</a>; costs and budgets in <a href="#cost">Cost</a>.</p>
+        </section>
+        <section id="tools" class="doc-section" aria-labelledby="tools-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">09</span>Tools</p><div class="section-title-row"><h2 id="tools-title">Local tools</h2><a class="anchor" href="#tools" aria-label="Permalink to Local tools">#</a></div></header>
+          <p class="lead">Six small, local, read-only utilities handle routine calculations and text checks without sending you to a shell. They are enabled by default and can be switched off individually; online enhancements are a separate, off-by-default layer.</p>
+          <div class="table-wrap" role="region" aria-label="Six local utility tools" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">Inputs and limits</th><th scope="col">Know the edge</th></tr></thead>
+              <tbody>
+                <tr><td><code>calc</code></td><td>Evaluates an arithmetic expression without executing code.</td><td>Expression with <code>+ − * / % ^</code>, parentheses, unary signs and functions such as <code>sqrt</code>, <code>log</code>, <code>sin</code>, <code>min</code>, <code>max</code>; constants <code>pi</code>, <code>e</code>.</td><td>Uses <code>Double</code> (about 12 significant digits). Not for exact currency, big integers or financial accounting.</td></tr>
+                <tr><td><code>json_query</code></td><td>Queries or pretty-prints JSON.</td><td>Inline JSON or a workspace JSON file; paths like <code>users[0].name</code>, <code>.key</code>, <code>["key"]</code>, <code>[#]</code> / <code>[length]</code>, optional <code>$.</code> prefix; empty query pretty-prints; 2 MB file limit; 8,000-character output cap.</td><td>A path subset, not full JSONPath or JSON Pointer. No filters, wildcards or dotted keys (use <code>["a.b"]</code>).</td></tr>
+                <tr><td><code>datetime</code></td><td>Reports the current date and time.</td><td>IANA timezone; formats <code>iso8601</code> (default), <code>date</code>, <code>time</code>, <code>unix</code>, <code>human</code>.</td><td>Only “now”. No date arithmetic or timezone conversion; depends on the system clock.</td></tr>
+                <tr><td><code>hash_text</code></td><td>Computes a checksum digest.</td><td>Text, or a workspace file up to 10 MB; <code>sha256</code> (default), <code>sha1</code>, <code>md5</code>.</td><td>SHA-1 and MD5 are legacy checksums only. No HMAC or SHA-512; never treat these as password or signing security.</td></tr>
+                <tr><td><code>diff_text</code></td><td>Compares two texts or files with a unified line diff.</td><td>Two texts or two workspace file paths; 12,000-character output cap; falls back to line replacement for very large inputs.</td><td>Simplified unified diff: no rich context hunks or configurable labels. Read-only; never writes a file.</td></tr>
+                <tr><td><code>regex</code></td><td>Matches or replaces text with a regular expression, including capture groups.</td><td>Pattern, text or workspace file; modes <code>match</code> / <code>replace</code>; options for case-insensitive, multiline and dot-matches-newline; 2 MB input limit.</td><td>NSRegularExpression, no timeout and no pattern-length limit → <strong>ReDoS risk</strong> with adversarial patterns. It only returns text; it never writes files.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Switches and exposure</h3>
+          <ul>
+            <li>Find these in <strong>Settings → Tools → Enable extended utilities</strong>. The master switch gates all six; each row has its own switch. The master off means none of the six is registered. Per-tool off takes precedence.</li> <li>They are read-only and local. They are not in the gateway's narrow read-only whitelist, and they do not replace the core read/write/search/memory/plan/approval tools, which remain governed by the work mode.</li>
+            <li>Tool selection is relevance-aware: the selector exposes tools appropriate to the user's message and history instead of stuffing every definition into every request. A request may still call tools normally when it matches.</li>
+          </ul>
+          <div class="callout tip"><p class="callout-label">Tip · stay in Safety mode</p><p>Use <code>calc</code>, <code>json_query</code>, <code>datetime</code>, <code>hash_text</code>, <code>diff_text</code> and <code>regex</code> for small deterministic jobs rather than escalating to <code>shell</code>. They cannot run commands, and the output is visible in the tool trace.</p></div>
+          <p>The online layer is separate and off by default: continue to <a href="#online-tools">Online tools</a>. Design notes and deferred candidates such as <code>csv_query</code> are in <a href="../../../docs/TOOLS_RESEARCH.md">TOOLS_RESEARCH.md</a>.</p>
+        </section>
+        <section id="online-tools" class="doc-section" aria-labelledby="online-tools-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">10</span>Online extensions</p><div class="section-title-row"><h2 id="online-tools-title">Online tools</h2><a class="anchor" href="#online-tools" aria-label="Permalink to Online tools">#</a></div></header>
+          <p class="lead">Online enhancements are <strong>off by default</strong>. When you enable them, HIVE can send a target URL or search query to one third-party provider. They are available only in Full control, require approval, and taint the run after a successful call.</p>
+          <div class="table-wrap compact" role="region" aria-label="Online tool providers" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Provider</th><th scope="col">Tools registered</th><th scope="col">Key and endpoint</th><th scope="col">What leaves the Mac</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Jina Reader</strong> (default)</td><td><code>web_extract</code></td><td>Key optional (free tier / rate-limited; a key raises quota); fixed <code>https://r.jina.ai/</code> endpoint.</td><td>The target URL, including any query parameters, is sent to Jina.</td></tr>
+                <tr><td><strong>Tavily</strong></td><td><code>web_extract</code> and <code>online_search</code></td><td>Your Tavily API key is required; fixed <code>https://api.tavily.com/</code> endpoint.</td><td>The query or URL (and your key) is sent to Tavily; its search index and infrastructure receive the request.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout privacy"><p class="callout-label">Privacy · data leaves the Mac</p><p>Enabling online tools sends queries or URLs and request metadata such as your public IP to the selected provider. Results also enter the conversation context and may later be sent to your configured cloud model. Do not send private URLs, credentials or sensitive query strings. Review each provider's privacy policy; HIVE does not proxy or host these services.</p></div>
+          <h3>Enable and control</h3>
+          <ol>
+            <li>Open <strong>Settings → Tools → Online enhancements (non-local, off by default)</strong>. Turn on the master online switch and choose <strong>Jina Reader</strong> or <strong>Tavily</strong>.</li> <li>Paste the key into the provider's field and choose <strong>Save key</strong>; <strong>Show</strong> / <strong>Hide</strong> reveals the field, and <strong>Clear key</strong> removes it. Keys are stored per provider in Keychain as <code>tools.jina.api_key</code> and <code>tools.tavily.api_key</code>. Switching provider loads a separate slot and clears the input; the old key is not sent to the new service.</li>
+            <li>In Full control, ask for an extraction or online search. Each call needs approval. After a successful call, the run is tainted: the next network request requires a fresh approval instead of reusing a 10-minute lease. Chat and Safety do not expose these tools. Changes apply to new runs; a run already in progress keeps its tool set.</li>
+          </ol>
+          <p><code>web_extract</code> accepts a public <code>http</code>/<code>https</code> URL and an optional <code>max_chars</code> between 500 and 20,000 (default 8,000). <code>online_search</code> accepts a query and a result limit from 1 to 10 (default 5). Local and private-network URLs are rejected. HIVE uses only the provider's official fixed HTTPS endpoint; a custom <code>online_endpoint</code> value is <strong>ignored</strong>, not used as an override, and there is no self-hosted endpoint path in this Beta. Output is text returned by the provider, not raw HTML, cookies or a browser screenshot; JavaScript-heavy pages, paywalls and logged-in content are not guaranteed.</p>
+          <figure>
+            <a href="../../assets/screenshots/09-tools.png" aria-label="Open the tools settings screenshot at full size"><img src="../../assets/screenshots/09-tools.png" alt="Tools settings showing six local switches and the off-by-default online enhancements card with Jina Reader and Tavily options" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 08</span>Settings → Tools: six local utilities (default on) and the online enhancements card (default off) with provider selection, key field and the data-egress notice. Note that this capture predates the final per-provider wording; QA reference capture with Chinese labels.</figcaption>
+          </figure>
+          <div class="callout warn"><p class="callout-label">Warning · validation status and no fallback</p><p>In Beta QA, a live Jina request timed out on the QA network after about 35 seconds, and Tavily was not exercised with a real key. Protocol, authentication, SSRF rejection, per-provider key slots and taint wiring are covered by unit tests and mocks; the online chain is <strong>not verified end-to-end against a live paid service</strong>. A failure is reported explicitly and is not silently retried against the other provider or the built-in search. There is no automatic provider fallback, no SearXNG/Brave/Exa/Firecrawl integration, no separate per-tool online switch (only the master switch and provider choice), no connection test and no quota or cost tracking.</p></div>
+          <p>For the research, provider comparisons and deferred options, read <a href="../../../docs/TOOLS_RESEARCH.md">TOOLS_RESEARCH.md</a>. Emergency fallback is always available: turn the online switch off and use local tools or approved built-in web tools instead.</p>
+        </section>
+        <section id="settings" class="doc-section" aria-labelledby="settings-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">11</span>Configuration</p><div class="section-title-row"><h2 id="settings-title">Settings</h2><a class="anchor" href="#settings" aria-label="Permalink to Settings">#</a></div></header>
+          <p class="lead">Settings has 19 pages in two groups: 12 everyday pages, and 7 developer pages that are collapsed by default. HIVE opens on <strong>Appearance</strong>, not on Models, so entering Settings does not immediately read every Keychain key.</p>
+          <p>Open Settings from the avatar/name at the bottom of the sidebar or with <kbd>⌘,</kbd>. The window is 940 × 700 (the sidebar scrolls at shorter heights). The common group is always visible; click <strong>Developer options 7</strong> to expand the advanced group. The expanded/collapsed state is remembered.</p>
+          <h3>Common — 12 pages</h3>
+          <div class="table-wrap compact" role="region" aria-label="Common settings pages" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Page</th><th scope="col">What it covers</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Appearance</strong></td><td>Interface language, theme, glass intensity, sidebar width, usage-bar visibility and reset. Default landing page. See <a href="#appearance">Appearance</a>.</td></tr>
+                <tr><td><strong>Models</strong></td><td>Ollama scan and connect, providers, API protocol, API keys (Keychain), models, context/output settings and the Agent fallback chain. See <a href="#models">Models</a>.</td></tr>
+                <tr><td><strong>Agent</strong></td><td>Default persona, tool-round limit, ask-before-proceeding preference, auto diagnostics, skill proposals, Hooks and browser switches, storage paths. See <a href="#agent">Agent</a>.</td></tr>
+                <tr><td><strong>Tools</strong></td><td>Six local utilities with master and per-tool switches; optional Jina Reader / Tavily online enhancements, default off. See <a href="#tools">Tools</a> and <a href="#online-tools">Online tools</a>.</td></tr>
+                <tr><td><strong>Personas</strong></td><td>Seven built-in personas plus custom ones; edit, reset, add or delete. Stored per persona. See <a href="#agent">Agent</a>.</td></tr>
+                <tr><td><strong>Local account</strong></td><td>Optional local display name and non-sensitive snapshot; rename, auto-save, save / restore and delete. See <a href="#local-account">Local account</a>.</td></tr>
+                <tr><td><strong>Cost</strong></td><td>Cost accounting and budget protection, budget and period, over-limit action and fallback model, reports, unpriced notice and ledger path. Default off. See <a href="#cost">Cost</a>.</td></tr>
+                <tr><td><strong>Team</strong></td><td>Create a worktree team from unfinished tasks, concurrency, soft budget, pause/resume/cancel, review and merge. See <a href="#team">Team</a>.</td></tr>
+                <tr><td><strong>Artifacts</strong></td><td>Opening mode per artifact type: right sidebar, separate window or system default app; one-click restore all to sidebar.</td></tr>
+                <tr><td><strong>Memory</strong></td><td>Pending-review inbox, active and archived memories, search, add, edit, delete; per-persona isolation. See <a href="#agent">Agent → Memory</a>.</td></tr>
+                <tr><td><strong>Help</strong></td><td>Built-in 18-topic, searchable, offline help. See <a href="#help">Help</a>.</td></tr>
+                <tr><td><strong>About</strong></td><td>Product name, version (Beta 0.1.0), build, Beta notice and GitHub link.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Developer options — 7 pages, collapsed by default</h3>
+          <p>These are advanced controls for people configuring rules, automation, supply-chain or integration surfaces. <strong>Daily use does not require changing any of them.</strong> Click the group header to reveal the pages; it shows a count and chevron and remembers whether it is expanded. Expanding the group does not turn any feature on.</p>
+          <div class="table-wrap compact" role="region" aria-label="Developer options pages" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Page</th><th scope="col">What it is for</th><th scope="col">Default or boundary</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Rules</strong></td><td>View project rules, sources, scope, priority and content; rescan; enable/disable. Read-only, never executed.</td><td>On by default; bounded and loaded from the workspace.</td></tr>
+                <tr><td><strong>Automations</strong></td><td>Local scheduled / file / Git-HEAD automations: toggle, rescan, last run and Run now. Config is edited in <code>.hive/automations.json</code>.</td><td>Off by default; runs only while the app is open; read-only.</td></tr>
+                <tr><td><strong>Artifact ledger</strong></td><td>Independent artifact version index with SHA-256, blobs, retention, restore and Finder reveal.</td><td>Manual page; 30-day default retention; no encryption.</td></tr>
+                <tr><td><strong>Supply chain</strong></td><td>Hash and permission manifests, Ed25519 signing and trust, tamper audit, quarantine and restore.</td><td>Explicit audit/stamp; local trust only; no PKI.</td></tr>
+                <tr><td><strong>MCP</strong></td><td>Edit <code>mcp/servers.json</code> for stdio or Streamable HTTP servers; save and reload; tools appear as <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>.</td><td>Manual setup; Full control + per-call approval only.</td></tr>
+                <tr><td><strong>Skills</strong></td><td>Enable/reload, open directory, archive unused skills, review proposals, inspect versions and roll back.</td><td>Declarative skills; proposals need approval.</td></tr>
+                <tr><td><strong>Gateway</strong></td><td>Loopback OpenAI-compatible gateway: port, required Bearer token, persona, start/stop and client URL.</td><td>Off by default; loopback only; read-only tools.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The detail and safety models for each page are in <a href="#developer-options">Developer options</a>. Settings are stored in <code>~/Library/Application Support/HiveHarness/config.json</code>; secrets never go there. The whole settings window is localized; switching the language under <a href="#appearance">Appearance</a> updates it immediately without a restart.</p>
+        </section>
+        <section id="appearance" class="doc-section" aria-labelledby="appearance-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">12</span>Appearance</p><div class="section-title-row"><h2 id="appearance-title">Appearance</h2><a class="anchor" href="#appearance" aria-label="Permalink to Appearance">#</a></div></header>
+          <p class="lead">Appearance controls how HIVE looks and which language its interface uses. It is the default settings page, so opening Settings is a low-risk operation that does not read stored API keys.</p>
+          <ul>
+            <li><strong>Language:</strong> switch between <strong>English</strong> and <strong>中文</strong>. English is the default; see <a href="#language">Language</a> for coverage and onboarding.</li> <li><strong>Theme:</strong> Follow System, Light or Dark.</li>
+            <li><strong>Liquid glass intensity:</strong> 0–100%, default <strong>55%</strong> (the guide describes 0.55 as close to Apple desktop cards). It affects highlights, edges and refraction on chrome; body text stays opaque. On macOS 26+ HIVE uses Apple Liquid Glass where available; older systems fall back to material, highlights and edge effects.</li> <li><strong>Sidebar width:</strong> 200–360 pt, default 240 pt. You can also drag the sidebar's right edge; the value is saved.</li>
+            <li><strong>Show bottom token usage bar:</strong> toggles the token, cache, round and tool-call statistics at the bottom of the chat.</li> <li><strong>Live glass preview</strong> lets you see the effect while sliding; <strong>Reset default appearance</strong> restores the design defaults.</li>
+          </ul>
+          <figure>
+            <a href="../../assets/screenshots/11-appearance.png" aria-label="Open the appearance settings screenshot at full size"><img src="../../assets/screenshots/11-appearance.png" alt="Appearance settings showing theme, glass intensity, live preview, sidebar width and token usage bar controls" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 09</span>Settings → Appearance in the QA build before the language control was added. The theme, glass, preview, sidebar width and token-bar controls are the same. QA reference capture; labels are Chinese.</figcaption>
+          </figure>
+          <div class="callout warn"><p class="callout-label">Warning · verification coverage</p><p>QA systematically exercised only the dark appearance with default window sizes. Light theme, different window sizes and font scaling, and VoiceOver were not systematically tested. If a layout or contrast issue appears, include your macOS version and window size in a sanitised report.</p></div>
+          <p>Next: <a href="#agent">Agent</a> for behaviour defaults, or <a href="#settings">Settings</a> for the full page map.</p>
+        </section>
+        <section id="agent" class="doc-section" aria-labelledby="agent-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">13</span>Agent behaviour</p><div class="section-title-row"><h2 id="agent-title">Agent</h2><a class="anchor" href="#agent" aria-label="Permalink to Agent">#</a></div></header>
+          <p class="lead">The Agent page sets the defaults that shape how HIVE plans, asks, diagnoses and uses advanced integrations. Most daily users can leave the defaults unchanged.</p>
+          <h3>Defaults at a glance</h3>
+          <div class="table-wrap compact" role="region" aria-label="Default Agent settings" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Setting</th><th scope="col">Default</th></tr></thead>
+              <tbody>
+                <tr><td>Work mode</td><td><strong>Safety</strong> (<code>sandbox</code>)</td></tr>
+                <tr><td>Persona</td><td><code>assistant</code> (HIVE)</td></tr>
+                <tr><td>Maximum tool rounds</td><td>12 (configurable 1–40)</td></tr>
+                <tr><td>Ask before proceeding</td><td>Balanced (Off / Balanced / Active)</td></tr>
+                <tr><td>Reasoning effort</td><td>Medium (Off / Low / Medium / High / Max)</td></tr>
+                <tr><td>Automatic SourceKit-LSP diagnostics</td><td>On</td></tr>
+                <tr><td>Project rules</td><td>On</td></tr>
+                <tr><td>Automatic skill proposals</td><td>On (proposals still require approval)</td></tr>
+                <tr><td>Hooks, Automations, controlled browser</td><td>Off</td></tr>
+                <tr><td>Cost protection, local gateway, online tools</td><td>Off</td></tr>
+                <tr><td>MCP</td><td>Manual configuration; per-call approval</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Settings → Agent</h3>
+          <ul>
+            <li><strong>Default persona</strong>; <strong>maximum tool rounds</strong> (1–40, default 12; old configurations with 6 migrate to 12); <strong>Ask before proceeding</strong> (Off / Balanced / Active) controls how readily <code>ask_user</code> may interrupt; <strong>auto-diagnose Swift after tool writes</strong> (SourceKit-LSP, default on); and <strong>automatically propose skill improvements after success</strong>.</li> <li><strong>Hooks</strong> has a global switch here, default off. Hooks need a second, project-level enablement in <code>.hive/hooks.json</code>; opening the global switch alone does nothing.</li>
+            <li><strong>Controlled browser</strong> has a global switch here, default off. It also needs <code>.hive/browser.json</code> enabled with an allowlist, and the session must be in Full control. See <a href="#developer-options">Developer options</a>.</li> <li>The page shows the workspace and database paths and provides <strong>Save</strong>. Changing a tool-round limit or persona does not silently elevate permissions; mode remains explicit at the composer.</li>
+          </ul>
+          <h3>Personas and memory</h3>
+          <p>Seven built-in personas ship with HIVE: <code>assistant</code> (HIVE), <code>engineer</code>, <code>researcher</code>, <code>writer</code>, <code>analyst</code>, <code>planner</code> and <code>tutor</code>. A built-in persona can be edited and saved as a user override, then restored to default; it cannot be deleted. Custom personas can be created, edited and deleted. Overrides and custom personas live in <code>~/Documents/HiveHarness/personas/&lt;id&gt;.json</code>. Sessions, plans, memory, run history and usage are separated by persona; the workspace files are shared.</p>
+          <p><strong>Memory v2</strong> keeps automatic captures in a pending-review inbox first; accept or ignore them in <strong>Settings → Memory</strong>. Accepted and manual memories can be edited, archived, restored or deleted. Retrieval combines FTS5 trigram lexical hits, a character-vector cosine signal, confidence, a 30-day time decay and usage count; only active memories are injected. De-duplication is by normalised content and persona/kind. Unreviewed automatic memories are archived after 30 days; deleting a session removes its unreviewed automatic memories but keeps active, manual or archived memories and detaches their source session. The context receipt of injected memory is recorded in the Context Bill.</p>
+          <h3>Delegation and background work</h3>
+          <p>The Agent can call <code>run_subagent</code> for one read-only helper with its own context, <code>run_subagent_cluster</code> for 2–4 parallel read-only helpers, or <code>spawn_background_task</code> for work that returns immediately. View background tasks under <strong>Features → Background tasks</strong>; you can inspect, cancel, retry or clean finished items. Subagents get no external-execution permission and do not recursively spawn subagents. After a restart, unfinished background tasks are marked interrupted and require a manual retry; they do not resume and consume API budget on their own. Their results are not yet written back into the conversation or artifact index, and there is no concurrency cost cap in this Beta.</p>
+          <div class="callout tip"><p class="callout-label">Tip · start conservative</p><p>Keep Safety mode, Balanced questions, automatic diagnostics and project rules as shipped. Add hooks, browser or automations only after reading their section and testing against a disposable repository. Never enable an external capability just to make an error message disappear; read the boundary it needs first.</p></div>
+        </section>
+        <section id="team" class="doc-section" aria-labelledby="team-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">14</span>Parallel work</p><div class="section-title-row"><h2 id="team-title">Team</h2><a class="anchor" href="#team" aria-label="Permalink to Team">#</a></div></header>
+          <p class="lead">Team runs up to four Agent tasks in parallel, each in its own Git worktree and branch with an isolated sandbox Agent. It is a controlled parallel runner, not an auto-merging or auto-testing pipeline.</p>
+          <h3>Prerequisites</h3>
+          <ul>
+            <li><strong>The app workspace must be a Git repository.</strong> The app workspace is fixed at <code>~/Documents/HiveHarness</code>. If it is not a repository yet, configure Git identity and run <code>git init</code>, <code>git add -A</code> and <code>git commit -m "init workspace"</code> there. Alternatively, use the CLI's <code>--workspace</code> with another Git repository.</li>
+            <li>The current session must be <strong>idle</strong>, with <strong>no other team running</strong>.</li>
+            <li>The current session's task board must contain at least one <strong>unfinished</strong> task (<code>pending</code> or <code>inProgress</code>). The Team panel takes up to four unfinished items; it does not create plan entries for you.</li>
+            <li>Before merging, switch back to the base branch and make sure <strong>tracked changes are clean</strong>. Untracked files, such as <code>.hive/worktrees</code>, do not block a merge. The base branch is the branch that was checked out when the team was created.</li>
+            <li><code>git</code> must be usable on this Mac. Automatic commits record failure if <code>user.name</code> / <code>user.email</code> are not configured; <code>commitHash</code> may then be empty.</li>
+          </ul>
+          <h3>Create and run a team</h3>
+          <ol>
+            <li>Create a plan with the Agent's <code>todowrite</code> or add tasks by hand from Header → <strong>Tasks</strong>. Leave the work to delegate unfinished.</li>
+            <li>Open <strong>Settings → Team</strong>. The panel shows the unfinished tasks it will take (up to four).</li>
+            <li>Optionally set a <strong>team goal</strong>; it defaults to the first 500 characters of the session's most recent user message. Choose concurrency <strong>2 / 3 / 4</strong> and an optional <strong>soft budget in USD</strong>.</li>
+            <li>Click <strong>Create team and run</strong>. The panel refreshes from disk every 250 ms.</li>
+          </ol>
+          <p>Each task gets a branch such as <code>hive/&lt;teamSuffix&gt;/agent-N</code> and a worktree under <code>.hive/worktrees/&lt;teamSuffix&gt;/agent-N</code>. Each Agent runs in <strong>Safety</strong> mode in its own worktree with an independent database directory (<code>team-runs/&lt;task-id&gt;/</code>). There is no approval callback, so every approval-gated tool is denied; <code>run_command</code> still follows <code>.hive/policy.json</code> and Seatbelt. The prompt restricts the Agent to its own worktree, prevents branch switching, and forbids merging or pushing. On success, the coordinator stages and commits its changes as <code>team: &lt;title&gt;</code>; with no changes it records the current HEAD. Nothing is merged or pushed automatically.</p>
+          <figure>
+            <a href="../../assets/screenshots/05-team.png" aria-label="Open the team settings screenshot at full size"><img src="../../assets/screenshots/05-team.png" alt="Team settings showing three unfinished tasks, concurrency choices, soft budget, two completed agent worktree tasks and review controls" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 10</span>Settings → Team with a completed two-Agent team created from the plan, review results and a merge menu per task. QA reference capture; some labels are Chinese.</figcaption>
+          </figure>
+          <h3>Pause, resume, cancel, review and merge</h3>
+          <div class="table-wrap" role="region" aria-label="Team operations" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Operation</th><th scope="col">Behaviour</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Pause</strong></td><td>Stops <em>new</em> tasks from starting. Tasks already running are allowed to finish; the session becomes <code>paused</code>.</td></tr>
+                <tr><td><strong>Resume</strong></td><td>Continues starting queued tasks. Only works for a team started in this app process and still active; historical or CLI teams are read-only in this respect.</td></tr>
+                <tr><td><strong>Cancel</strong></td><td>Cancels queued tasks immediately and makes a best-effort cancellation of running tasks.</td></tr>
+                <tr><td><strong>Review</strong></td><td>Read-only: for each completed task, shows ahead commits, changed files and a <code>git merge-tree</code> conflict pre-check. It does not modify the workspace or branches.</td></tr>
+                <tr><td><strong>Merge</strong></td><td>Only on completed tasks. <strong>Default (abort on conflict)</strong> runs a pre-check and refuses without touching the base workspace if conflicts exist. <strong>Prefer branch</strong> (equivalent to <code>-X theirs</code>) or <strong>Prefer base</strong> (<code>-X ours</code>) explicitly resolves overlaps in favour of that side. A merge conflict invokes <code>git merge --abort</code> to restore the base workspace. Results and conflict files are written to the team's notice area.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Team → TaskPlan writeback.</strong> By matching task titles, the coordinator maps <code>queued</code>, <code>failed</code> and <code>skippedBudget</code> to <code>pending</code>; <code>running</code> to <code>inProgress</code>; <code>completed</code> to <code>completed</code>; and <code>cancelled</code> to <code>cancelled</code>. Unmatched items and entries you edited remain untouched. The Header progress, task board and Team panel read the same plan.</p>
+          <div class="callout warn"><p class="callout-label">Warning · no automatic recovery, tests or cleanup</p><p>After the app restarts, running teams are <strong>not resumed automatically</strong>. Team state, branches and worktrees remain on disk; you can view and review historical teams, but pause/resume applies only to an active team this process started. Merge does <strong>not</strong> run tests or CI, and does not push or create a PR. Worktrees and branches are <strong>not cleaned up automatically</strong>; remove them yourself after reviewing or merging. The soft budget is checked only before starting a new task, so concurrent tasks can exceed it; team cost is an estimated <code>spentUSD</code> in the panel, not merged into the app cost report. Each Agent has an independent database and does not share chat or long-term memory.</p></div>
+          <p>Cleanup after a merge, once you no longer need the worktree, is manual. Paths and branch names are on each task:</p>
+          <pre tabindex="0"><code>git worktree remove &lt;worktreePath&gt;
+git branch -d &lt;branch&gt;          # only after confirming it is merged</code></pre>
+          <p>Because every worktree starts from the same base, later branches can conflict with each other after an earlier merge. Review and merge in order, or resolve manually. There is no automatic three-way conflict resolution. The full design and verified limits are in <a href="../../../docs/TEAM_WORKTREES.md">TEAM_WORKTREES.md</a>; CLI usage is in <a href="#developer-options">Developer options</a>.</p>
+        </section>
+        <section id="cost" class="doc-section" aria-labelledby="cost-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">15</span>Cost control</p><div class="section-title-row"><h2 id="cost-title">Cost</h2><a class="anchor" href="#cost" aria-label="Permalink to Cost">#</a></div></header>
+          <p class="lead">Cost protection is a local estimate, ledger and budget gate for runs that go through <code>AgentLoop</code>. It is off by default, and its numbers are estimates from a local price table — not your provider's bill.</p>
+          <figure>
+            <a href="../../assets/screenshots/06-cost.png" aria-label="Open the cost settings screenshot at full size"><img src="../../assets/screenshots/06-cost.png" alt="Cost Governor settings with budget, pause or switch over-limit action, period summary, model breakdown and recent records" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 11</span>Settings → Cost with a budget, current-period summary, per-model breakdown, unpriced warning and recent records. The screenshot includes <strong>three QA demo fixture records</strong> (<code>deepseek-chat</code>, <code>gpt-4o-mini</code>, <code>unknown-model</code>) used to exercise the model breakdown and unpriced UI; they are not a real bill. QA's real local runs were <code>ollama-flint</code> at $0 (priced). QA reference capture; labels are Chinese.</figcaption>
+          </figure>
+          <h3>Enable and configure</h3>
+          <p>Find the controls in <strong>Settings → Cost</strong>: <strong>Enable cost accounting and budget protection</strong>; <strong>Budget (USD)</strong> where <code>0</code> means no ceiling but still records; <strong>Period</strong> Daily / Monthly / Total in local time; and <strong>Over-limit action</strong> Pause or Switch to fallback model, with a fallback model ID. The ledger is <code>~/Library/Application Support/HiveHarness/costs/ledger.jsonl</code>; CLI runs with <code>--data-dir</code> use <code>&lt;data-dir&gt;/costs/</code>.</p>
+          <p>When accounting is disabled, HIVE does not account, limit or emit cost events. When enabled, it applies to every run that goes through <code>AgentLoop</code>: the main chat, CLI/headless runs, <code>hive serve</code>, the in-app gateway, Automations and Eval reruns. A record is appended to the ledger for each successful or budget-paused run.</p>
+          <h3>Budget gates and COST-2</h3>
+          <ol>
+            <li><strong>Before a run:</strong> if the current period's spend is at or above the budget, the new run is refused before any model call. The app reports the error; the CLI exits 1.</li>
+            <li><strong>During a run (pause, default):</strong> after each model call HIVE accumulates the run's cost. If that cost is at least the remaining budget and the round requested tools, HIVE does not execute the pending tools. It returns an explanation with <code>engine=budget-paused</code>. The model cost already incurred is recorded; the next new run is blocked by the pre-run gate.</li>
+            <li><strong>During a run (COST-2 switch):</strong> with <code>cost.on_budget_exceeded = "switch"</code> and an enabled, resolvable <code>fallback_model_id</code>, HIVE records a cost-fallback event, <strong>keeps and executes the tools already requested for this round</strong>, and uses the fallback model for subsequent rounds of the same run. It does not repeatedly pause on the original budget. If the fallback cannot be found, or the current model is already the fallback, HIVE falls back to pause.</li>
+            <li><strong>End-of-run edge:</strong> if the final model call is a direct final reply with no tool call, the run may exceed the budget slightly. The next new run is still blocked. <strong>Failed or cancelled runs are not charged</strong>; real tokens they consumed may therefore be missing from the ledger. This is a conservative accounting gap, not free usage.</li>
+          </ol>
+          <p><strong>COST-2 is deliberately narrow:</strong> it switches once, has no multi-level fallback chain, does not automatically switch back to the primary model, and does no task-based routing. A fallback run can exceed the original budget and is recorded at actual accumulated cost; the ledger record stays attributed to the primary model while events preserve from/to models. Context is still sized for the initial primary model. A fallback can be local Ollama if it is resolvable and enabled.</p>
+          <h3>Prices, unpriced models and the ledger</h3>
+          <p>The built-in table holds example USD-per-million-token prices for models such as <code>deepseek-chat</code>, <code>deepseek-reasoner</code>, <code>gpt-4o-mini</code>, <code>gpt-4o</code>, <code>claude-sonnet-4</code> and <code>claude-3-5-haiku</code>; <code>ollama</code> and <code>local-fallback</code> are $0. These are examples and may be stale — always compare with the provider's bill. Price matching is by model-ID substring, longest match first, case-insensitive. A model not in the table is recorded at $0 with <code>priced=false</code> and shown as <strong>unpriced</strong>; it will not trigger real-cost budget protection. This Beta's built-in table does not cover every newer model, so add your own entry in <code>config.json</code> and restart the app:</p>
+          <pre tabindex="0"><code>"cost": {
+  "enabled": true, "budget_usd": 5, "period": "daily",
+  "prices": {
+    "your-model-id": { "input_per_million": 0.00, "output_per_million": 0.00, "cached_input_per_million": 0.00 }
+  }
+}</code></pre>
+          <p>The values above are placeholders; enter your provider's current prices. The settings UI does not edit the price table. Prices are estimates; HIVE does not connect to a provider billing API. <code>byModel</code> groups the full actual cost under the primary model, not a precise split after a fallback switch.</p>
+          <h3>CLI reports and CI gates</h3>
+          <pre tabindex="0"><code>hive cost report [--period daily|monthly|total] [--data-dir PATH] [--json]
+hive cost gate --period daily --max-spent-usd 5 --max-single-run-usd 1 --max-unpriced 0 [--json]</code></pre>
+          <p><code>report</code> prints the configured period or an override. <code>gate</code> accepts any combination of <code>--max-spent-usd</code>, <code>--max-single-run-usd</code> and <code>--max-unpriced</code> (at least one is required). Equality passes; any failure exits 1; argument errors exit 2. A gate only sees the ledger written while <code>cost.enabled</code> is on — an empty ledger passes but provides no protection. Unpriced runs count as $0, so use <code>--max-unpriced 0</code> to expose them. Cost accounting and gates for a team are separate; see <a href="#team">Team</a>.</p>
+          <div class="callout warn"><p class="callout-label">Warning · what is not implemented</p><p>No multi-level fallback, automatic switch-back, task routing or hard concurrency budget; no ledger rotation, billing API or OTel metrics. Failed/cancelled runs and some provider cache-accounting differences can make the report differ from your bill. The UI and CLI read the same ledger only when pointed at the same data directory. Read <a href="../../../docs/COST_GOVERNOR.md">COST_GOVERNOR.md</a> and <a href="../../../docs/OBSERVABILITY.md">OBSERVABILITY.md</a> for verified details.</p></div>
+        </section>
+        <section id="developer-options" class="doc-section" aria-labelledby="developer-options-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">16</span>Advanced</p><div class="section-title-row"><h2 id="developer-options-title">Developer options</h2><a class="anchor" href="#developer-options" aria-label="Permalink to Developer options">#</a></div></header>
+          <p class="lead">The seven developer pages expose rules, automation, artifact history, supply-chain controls, MCP, skills and the gateway. They are folded away by default because daily use does not require them. Folding is navigation only: the pages and their boundaries still exist once you expand them.</p>
+          <div class="callout warn"><p class="callout-label">Warning · capability does not follow navigation</p><p>Opening the developer group toggles nothing. Hooks, Automations, the browser, the gateway and cost protection remain off until their own switches and project files are set. MCP requires explicit server configuration. High-risk actions still need Full control and approval; read each boundary before enabling.</p></div>
+          <h3>The seven pages</h3>
+          <div class="table-wrap" role="region" aria-label="Developer options detail" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Page</th><th scope="col">Capabilities and defaults</th><th scope="col">Boundary</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Rules</strong></td><td>Read-only project rules from <code>HIVE.md</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>.hive/rules/**/*.md</code>; view sources, scope, depth, priority and content; rescan; enable/disable. Default on.</td><td>Never executed; no <code>@import</code>; rules are untrusted project input and cannot override system safety constraints.</td></tr>
+                <tr><td><strong>Automations</strong></td><td>Local scheduled, file-change and Git-HEAD triggers; inspector with toggle, rescan, last run and Run now; config in <code>.hive/automations.json</code>. Default off.</td><td>Only while the app is open and on a 15-second poll; read-only; missed runs are not replayed; no daemon.</td></tr>
+                <tr><td><strong>Artifact ledger</strong></td><td>Independent index of artifact versions with SHA-256, sizes, blobs, source run/tool and expiry; refresh, prune, Finder reveal, restore-as. Default 30-day retention.</td><td>Not automatic for raw shell writes; files over 50 MB skipped; no encryption or signing.</td></tr>
+                <tr><td><strong>Supply chain</strong></td><td>Per-file hash and permission manifests, Ed25519 signatures, local trust store, tamper audit, permission notes, quarantine and restore.</td><td>Install/update do not auto-stamp; no PKI, revocation or online verification; permissions are declarative, not a runtime sandbox.</td></tr>
+                <tr><td><strong>MCP</strong></td><td>Edit <code>~/Documents/HiveHarness/mcp/servers.json</code> for stdio or Streamable HTTP; save and reload. Tools are <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>.</td><td>Full control + per-call approval only; not exposed to the gateway, Automations or teams; headers are stored in plain text.</td></tr>
+                <tr><td><strong>Skills</strong></td><td>Enable/reload, open folder, archive 30-day-unused skills, review proposals, inspect backups/versions, roll back, check updates.</td><td>Declarative <code>SKILL.md</code> workflows; no arbitrary plugin scripts; proposals require manual approval.</td></tr>
+                <tr><td><strong>Gateway</strong></td><td>OpenAI-compatible local server, port 8788 by default, required Bearer token (Keychain), persona, start/stop and copyable base URL.</td><td>Loopback only; separate read-only session prefix; no writes, MCP or <code>ask_user</code>. Not the same API as <code>hive serve</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Rules, Hooks and Automations</h3>
+          <ul>
+            <li><strong>Rules.</strong> Deeper directories override shallower rules for their scope; within one directory, <code>.hive/rules</code> precedes <code>HIVE.md</code>, <code>AGENTS.md</code> and <code>CLAUDE.md</code>. Limits are 12,000 characters per file, 24 entries and 32,000 characters in total; higher-priority rules survive truncation. Rules are read-only context, shown as a Context Bill line, and never execute commands.</li>
+            <li><strong>Hooks.</strong> <em>Double default-off</em>: Settings → Agent's global switch <strong>and</strong> <code>"enabled": true</code> in <code>.hive/hooks.json</code> are both required. Events are <code>run.start</code>, <code>run.finish</code>, <code>run.error</code>, <code>tool.after</code>, <code>file.write</code> and <code>git.commit</code>; a matcher can be a tool name, workspace-relative glob or branch name. Up to 32 hooks; a command is a single simple command of at most 2,000 characters with no pipes, redirects or variable interpolation, run through <code>run_command</code> and therefore the policy + Seatbelt path. Hooks run synchronously, can lengthen a turn, do not recurse into <code>tool.after</code>, and their output is not injected into the model context.</li>
+            <li><strong>Automations.</strong> <em>Double default-off</em>: the Automations page switch and <code>"enabled": true</code> in <code>.hive/automations.json</code>. Up to 16 entries with a <code>schedule</code> (five-field local-time cron), <code>file</code> (workspace-relative glob, baseline on first scan) or <code>gitHook</code> (only <code>post-commit</code>, watching HEAD). HIVE ticks every 15 seconds <strong>only while the app is running</strong>, runs at most one at a time, never replays missed cron firings and cannot run a background daemon. Automations are fixed read-only: chat mode plus a read-only whitelist, independent <code>automation_&lt;id&gt;</code> thread, no writes, shell, Git changes, hooks or skill evolution; approvals are denied. Results are a normal RunRecord plus state and audit files, and can be run immediately from the page.</li>
+          </ul>
+          <h3>Artifacts, supply chain, MCP, skills and plugins</h3>
+          <ul>
+            <li><strong>Artifact ledger and Handoff Capsule.</strong> Metadata is in <code>artifacts/index.jsonl</code> with content blobs under <code>artifacts/blobs/&lt;sha256&gt;</code>. Agent runs record files returned in tool <code>files</code> / <code>changes</code>; a path's version increments. Default retention is 30 days; <code>prune</code> removes expired entries and unreferenced blobs. Capsules export a DSH-compatible Markdown handoff and control-plane JSON via <code>hive capsule</code>; import creates a new HIVE thread. Capsules are not lossless (they sample recent messages and omit full tool output), and import does not rebuild the TaskPlan. DSH-side auto-discovery is not wired.</li>
+            <li><strong>Supply chain.</strong> A <code>.hive-supplychain.json</code> manifest records per-file SHA-256 and size, a content hash, declared permissions and risk, with an optional Ed25519 signature. Signing keys live in Keychain; the trust store and quarantine area live under the app data directory. Audit distinguishes <code>valid</code>, <code>unsigned</code>, <code>unstamped</code>, <code>tampered</code> and <code>untrusted</code>. Quarantine moves a skill or plugin directory into quarantine; restore refuses to overwrite an existing path without <code>--force</code>. HIVE does not execute third-party plugin TypeScript, handlers, hooks or commands.</li>
+            <li><strong>MCP.</strong> <code>servers.json</code> accepts HIVE's <code>servers</code> array, Claude/VS Code's <code>mcpServers</code> form and single-server files. stdio commands run as your user; HTTP uses streamable transport. Every MCP tool call needs Full control and a fresh approval. MCP servers are not started automatically by plugin install and are not in the gateway, Automations or team tool sets.</li>
+            <li><strong>Skills, marketplace and plugin studio.</strong> User skills live in <code>skills/&lt;id&gt;/SKILL.md</code>; the marketplace has 43 built-in cards plus GitHub and ModelScope sources. Installs are declarative: <code>SKILL.md</code> and optional MCP config are written; bundled MCP is disabled by default; <code>commands</code> / <code>hooks</code> are shown for compatibility but not executed. Automatic skill evolution reflects on proposals; approving one creates a version, with backups under <code>_versions/</code> and an audit trail in <code>_ledger.jsonl</code>. A heuristic risk scan is not a replacement for review.</li>
+          </ul>
+          <h3>Local gateway and controlled browser</h3>
+          <ul>
+            <li><strong>Gateway.</strong> The in-app OpenAI-compatible server is for local clients: <code>GET /v1/models</code> and <code>POST /v1/chat/completions</code> (SSE streaming). It binds <code>127.0.0.1</code> (default port 8788) and refuses to start without a Bearer token; the token is stored in Keychain. It uses a separate <code>gateway_</code> thread namespace, fixed Chat mode and a narrow read-only whitelist: <code>read_file</code>, <code>list_dir</code>, <code>glob</code>, <code>grep</code>, <code>read_pdf</code>, <code>search_memory</code>, <code>list_skills</code>, <code>run_skill</code>, <code>repo_map</code> and <code>symbol_search</code>. It does not expose writes, memory writes, task-plan writes, subagents, MCP, <code>ask_user</code>, Office or browser tools. <code>hive serve</code> is a different JSON/NDJSON bridge, not this OpenAI-compatible endpoint.</li>
+            <li><strong>Controlled browser.</strong> Requires all three: Settings → Agent's browser switch on, <code>.hive/browser.json</code> with <code>enabled=true</code> and an <code>allowed_domains</code> list, and a Full-control session. It runs Chrome headless with CDP; the allowlist accepts up to 50 exact hosts or <code>*.example.com</code> subdomain patterns (not the bare domain), not <code>*</code>, IPs, ports, URLs or localhost/private hosts. Every call needs a fresh approval. <code>browser_interact</code> allows up to 12 declarative steps per call (<code>click</code>, <code>type</code>, <code>press</code>, <code>wait</code>, <code>scroll</code>) with no arbitrary JavaScript. Fetch interception blocks all requests outside the allowlist; each call uses an isolated temporary profile, forbids downloads and returns only title, visible text, final URL, a screenshot path and an interception summary. There is no cross-call login/cookie persistence, iframe/contenteditable/file-upload support or visual understanding. Chrome is not inside Seatbelt; the browser is not Mac Computer Use.</li>
+          </ul>
+          <h3>Diagnostics, Eval and traces</h3>
+          <ul>
+            <li><strong>Diagnostics and repo map.</strong> Automatic SourceKit-LSP runs after tool writes to up to four <code>.swift</code> files and feeds errors/warnings back as <code>[Automatic diagnostics]</code> plus a diagnostic event. The read-only <code>diagnostics</code> tool is available in Chat, Safety and Full. Only Swift is supported: no clangd, tsc, pyright or quick fixes; each call starts a new LSP process with a 20-second total timeout; manual edits do not trigger it. <code>repo_map</code> and <code>symbol_search</code> are heuristic regex indexes, not AST or semantic search, with no call graph or persistent disk cache.</li>
+            <li><strong>Eval 2.0.</strong> <code>./scripts/eval.sh</code> supports <code>capture</code>, <code>run</code>, <code>rerun</code>, <code>capture-failure</code> and <code>report</code>. Real reruns take a workspace, default to Safety mode, deny interactive approvals and use the Cost Governor. <code>--trials</code> computes pass@k / pass^k; <code>--models</code> compares variants of models in the default fallback chain; an LLM judge is controlled by the case rubric and fails closed; pass-rate and pass^k gates exit non-zero on failure. Real reruns and A/B tests spend your model budget and are not run by automated tests. There are no parallel trials, resume, case editor or workflow file.</li>
+            <li><strong>Traces.</strong> <code>hive trace list</code> and <code>hive trace export</code> produce OTLP JSON (default) or JSONL from a completed RunRecord and the cost ledger. The root span is <code>hive.run</code>, with <code>gen_ai.chat</code>, <code>hive.tool</code>, <code>hive.approval</code>, <code>hive.diagnostic</code>, <code>hive.cost</code> and related children. String attributes are heuristically redacted and long details truncated; prompts, full tool arguments and full responses are not exported. Export is offline only: no collector URL, authentication, push or UI viewer. Each team Agent run must be exported separately.</li>
+          </ul>
+          <h3>CLI quick reference</h3>
+          <pre tabindex="0"><code>swift build
+.build/debug/hive version
+.build/debug/hive run --workspace . --message "Summarise the repository" --json   # default sandbox; --mode chat is read-only
+.build/debug/hive run --workspace . --mode chat --message "Read-only question" --jsonl
+hive serve --workspace . --mode chat --port 8787
+HIVE_SERVE_TOKEN="$(openssl rand -hex 24)" hive serve --workspace . --mode sandbox --port 8787
+hive team run --workspace &lt;git-repo&gt; --task "Backend: implement the API" --concurrency 2 --budget 5 --json
+hive team list | hive team review &lt;team-id&gt; | hive team merge &lt;team-id&gt; &lt;task-id&gt; --strategy abort|prefer-branch|prefer-base
+hive trace list | hive trace export --run &lt;run-id&gt; --out trace.json [--format otlp|jsonl]
+hive cost report | hive cost gate --max-spent-usd 5 --max-single-run-usd 1 --max-unpriced 0
+hive capsule export --workspace . --thread &lt;thread-id&gt; --persona assistant --goal "Finish X" --plan "Steps" --artifact &lt;path&gt;
+hive capsule import &lt;capsule.md&gt; --workspace .
+hive supplychain audit [--strict] | hive supplychain verify &lt;dir&gt; --kind skill|plugin
+hive supplychain stamp &lt;dir&gt; --kind skill|plugin [--sign] | hive supplychain quarantine &lt;dir&gt; --reason "..."</code></pre>
+          <ul>
+            <li><code>hive run</code> defaults to a sandboxed workspace and non-interactive approvals are denied. <code>--mode chat</code> is read-only; <code>--mode full</code> is explicitly refused because there is no interactive approval path in headless mode. <code>--approval prompt</code> works only on a TTY. <code>--json</code> emits one final outcome; <code>--jsonl</code> emits an event stream.</li>
+            <li><code>hive serve</code> listens only on <code>127.0.0.1</code>, exposes <code>/health</code>, <code>/v1/run</code> and <code>/v1/run/stream</code>, is not an OpenAI-compatible API and requires a Bearer token of at least 16 characters for sandbox mode. Use <code>--data-dir</code> and <code>--keychain-service</code> together when isolating; <code>--data-dir</code> alone does not isolate Keychain.</li>
+            <li>CLI JSON, JSONL, run traces and tool parameters can contain raw sensitive arguments. Exports use heuristic redaction and truncation; never place real keys or passwords in a prompt, tool argument or test case.</li>
+            <li>Full references: <a href="../../../docs/HEADLESS.md">HEADLESS.md</a>, <a href="../../../docs/EVAL_V2.md">EVAL_V2.md</a>, <a href="../../../docs/SUPPLY_CHAIN.md">SUPPLY_CHAIN.md</a>, <a href="../../../docs/ARTIFACTS_HANDOFF.md">ARTIFACTS_HANDOFF.md</a>, <a href="../../../docs/BROWSER.md">BROWSER.md</a> and <a href="../../../docs/DEVELOPER_OPTIONS.md">DEVELOPER_OPTIONS.md</a>.</li>
+          </ul>
+        </section>
+        <section id="help" class="doc-section" aria-labelledby="help-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">17</span>Help</p><div class="section-title-row"><h2 id="help-title">Help</h2><a class="anchor" href="#help" aria-label="Permalink to Help">#</a></div></header>
+          <p class="lead">HIVE has two layers of help: a compact offline reference inside the app, and this full HTML manual. Both describe the same Beta, at different depths.</p>
+          <figure>
+            <a href="../../assets/screenshots/13-help-en.png" aria-label="Open the English Help settings screenshot at full size"><img src="../../assets/screenshots/13-help-en.png" alt="English Help settings with a search field, topic list and buttons for opening the full help and troubleshooting" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">Fig. 12</span>Settings → Help in the English Beta build: 18 built-in topics, search, “Open full help” and topic deep links. The built-in help is a concise offline reference; this HTML manual is the longer field guide.</figcaption>
+          </figure>
+          <h3>Built-in help (Settings → Help)</h3>
+          <p>Eighteen concise topics are compiled into the app and work fully offline. The page has a category index on the left and a <strong>Search settings or problems</strong> field. Search is a case-insensitive substring match across titles, summaries, categories, keyword lists and body text; an empty query lists everything by category, and no results shows an explicit message. Selecting a topic reveals its content, and a footer link can jump to troubleshooting. Topics include quick start; models and connections; Agent; modes and approvals; tools and background tasks; local tools and online enhancements; the turn rail; preview and diffs; appearance; first-run and local account; terms and privacy; Beta limits and daily use; and storage and keys.</p>
+          <p><strong>Deep links.</strong> The in-app Help entry and the <code>?</code> buttons beside settings such as Tools, Online enhancements, Local account, Language, Appearance, Models, Team, Cost and onboarding open the relevant anchor in the bundled HTML help. Anchor IDs are stable and identical in the English and Chinese pages: for example <code>#online-tools</code>, <code>#local-account</code>, <code>#team</code> and <code>#limitations</code>. If a link points at a section, this manual can be reached directly as <code>docs/help/en/index.html#team</code> or <code>docs/help/zh/index.html#team</code>.</p>
+          <h3>This HTML manual</h3>
+          <p>This page is a static, offline-capable field manual with 24 sections. The desktop contents column filters by section name or group as you type (press <kbd>/</kbd> to focus it); the search filters the table of contents only, not the body text. On narrow screens the contents collapse into a top-of-page <strong>Contents</strong> panel using native HTML details. The active section is highlighted while you scroll. No CDN, web font, external script, analytics or network request is used by the page. The demo video and screenshots are local files; external GitHub links are followed only when you click them.</p>
+          <h3>Documentation map</h3>
+          <div class="table-wrap" role="region" aria-label="Documentation map" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Read this</th><th scope="col">For</th></tr></thead>
+              <tbody>
+                <tr><td><a href="../../../README.en.md">README (English)</a> · <a href="../../../README.md">README (中文)</a></td><td>Project overview, screenshots, quick start and the document index.</td></tr>
+                <tr><td><a href="../../../docs/USER_GUIDE.md">USER_GUIDE.md</a> · <a href="../../../docs/FEATURES.md">FEATURES.md</a></td><td>Complete Chinese user guide and the feature matrix with per-module boundaries.</td></tr>
+                <tr><td><a href="../../../docs/TERMS.md">TERMS.md</a> · <a href="../../../docs/PRIVACY.md">PRIVACY.md</a></td><td>Full Beta terms, data handling, local account and third-party-service notice.</td></tr>
+                <tr><td><a href="../../../docs/TOOLS_RESEARCH.md">TOOLS_RESEARCH.md</a> · <a href="../../../docs/DEVELOPER_OPTIONS.md">DEVELOPER_OPTIONS.md</a></td><td>Local tools, online-provider research and limits; settings grouping and QA isolation variables.</td></tr>
+                <tr><td><a href="../../../docs/TEAM_WORKTREES.md">TEAM_WORKTREES.md</a> · <a href="../../../docs/TASK_PANEL_UX.md">TASK_PANEL_UX.md</a> · <a href="../../../docs/COST_GOVERNOR.md">COST_GOVERNOR.md</a> · <a href="../../../docs/OBSERVABILITY.md">OBSERVABILITY.md</a></td><td>Team internals, task-board policy, cost and fallback logic, trace and cost CI gates.</td></tr>
+                <tr><td><a href="../../../docs/BETA_QA_REPORT.md">BETA_QA_REPORT.md</a> · <a href="../../../docs/DESIGN_ICON.md">DESIGN_ICON.md</a> · <a href="../../../docs/RELEASE_NOTES_v0.1.0-beta.1.md">Release notes</a></td><td>QA evidence and fixes, the Hive Gate icon system, and what shipped in Beta 1.</td></tr>
+                <tr><td><a href="../../../ROADMAP.md">ROADMAP.md</a> · <a href="../../../docs/HEADLESS.md">HEADLESS.md</a> · <a href="../../../docs/EVAL_V2.md">EVAL_V2.md</a> · <a href="../../../docs/BROWSER.md">BROWSER.md</a></td><td>Future direction and the deep references for CLI, Eval and the controlled browser.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>If the in-app text, this manual and the source disagree, the running app and current source are authoritative; report the mismatch on <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">Issues</a> with the section name and version. Built-in help and repository docs are maintained in parallel, not generated from one another.</p>
+        </section>
+        <section id="keychain" class="doc-section" aria-labelledby="keychain-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">18</span>Credentials</p><div class="section-title-row"><h2 id="keychain-title">Keychain</h2><a class="anchor" href="#keychain" aria-label="Permalink to Keychain">#</a></div></header>
+          <p class="lead">API keys and tokens are stored in macOS Keychain, not in <code>config.json</code>, the local-account snapshot, the cost ledger or run exports. The default Keychain service is <code>com.hiveharness.app</code>.</p>
+          <ul>
+            <li><strong>Provider API keys</strong> — entered through the provider's SecureField in Settings → Models and stored per provider.</li>
+            <li><strong>Online-tool keys</strong> — per-provider slots <code>tools.jina.api_key</code> and <code>tools.tavily.api_key</code>.</li>
+            <li><strong>Gateway Bearer token</strong> — required for the local gateway; the old <code>config.gateway.token</code> field is only a migration source and is cleared after a successful migration.</li>
+            <li><strong>Marketplace GitHub token</strong> — optional, to raise GitHub API quota from 60 to 5,000 requests per hour.</li>
+            <li><strong>Supply-chain signing key</strong> — local Ed25519 private key under <code>supplychain.signing_key</code> for signing manifests.</li>
+          </ul>
+          <h3>First authorisation and “Always Allow”</h3>
+          <p>The first time HIVE saves or reads a stored item, macOS may display a Keychain access prompt naming HIVE's Harness. Confirm that the requesting app is the HIVE build you launched, then choose <strong>Always Allow</strong> (or <strong>Allow</strong> for that access). If the prompt is denied, the key cannot be read; HIVE cannot and does not bypass the system dialog. QA automation never clicked these prompts on the user's behalf.</p>
+          <p>Keychain trust is tied to the code-signing identity. Locally generated builds signed ad-hoc acquire a new identity each time they are rebuilt, which can cause repeated prompts. Run <code>./scripts/setup_signing.sh</code> once and then <code>./scripts/make_app.sh</code> to use the local <code>HIVE's Harness Local Signing</code> identity across rebuilds. A Release build and a local build are different identities; moving between them can prompt again. The local certificate is not a Developer ID and does not imply notarisation.</p>
+          <p>Settings now opens on <strong>Appearance</strong> instead of Models. This avoids reading every provider key the moment the Settings window opens. A key is read only when a surface actually needs it, such as a model request or the Models page. Expect the first such access to prompt once; later accesses under the same identity reuse your choice.</p>
+          <div class="callout danger"><p class="callout-label">Danger · protect the key itself</p><p>A key pasted into a prompt, model name, tool argument, browser form, <code>servers.json</code> header, screenshot, log or Issue is already exposed. HIVE's redaction is heuristic and does not cover every format. Do not rely on it as a secret scanner, and never approve a Keychain prompt for a build whose origin you cannot verify.</p></div>
+          <h3>Inspect, clear and back up</h3>
+          <ul>
+            <li>Clear a provider key from its Models field, an online key with <strong>Clear key</strong>, or the gateway token from the Gateway page. To remove everything, open <strong>Keychain Access</strong>, search for <code>com.hiveharness.app</code> and delete the relevant entries. Also remove the local signing identity if you installed it locally.</li>
+            <li>Keychain data is <strong>not included</strong> in the manual directory backup and is not restored from the local-account file. Back up secrets separately in a secure vault you control. On a new Mac or new signing identity, re-enter the keys.</li>
+            <li>QA and tests use <code>HIVE_KEYCHAIN_SERVICE</code> / <code>--keychain-service</code> to point at an isolated service so they never touch production keys. <code>--data-dir</code> alone does not isolate Keychain.</li>
+          </ul>
+          <p>For the exact privacy boundaries, see <a href="#privacy">Privacy</a>; for removing app data, see <a href="#backup">Backup &amp; recovery</a>.</p>
+        </section>
+        <section id="privacy" class="doc-section" aria-labelledby="privacy-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">19</span>Privacy</p><div class="section-title-row"><h2 id="privacy-title">Privacy</h2><a class="anchor" href="#privacy" aria-label="Permalink to Privacy">#</a></div></header>
+          <p class="lead">HIVE is local-first: there is no HIVE cloud account, no registration server and no analytics, tracking or crash-telemetry SDK. Data leaves the Mac only when you configure or trigger a service that receives it.</p>
+          <h3>What is stored locally</h3>
+          <div class="table-wrap" role="region" aria-label="Local data locations" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Data</th><th scope="col">Default location</th></tr></thead>
+              <tbody>
+                <tr><td>Sessions, memory, task plans, run records, context checkpoints and usage</td><td><code>~/Library/Application Support/HiveHarness/agent.db</code> (SQLite)</td></tr>
+                <tr><td>Providers, models, Agent, cost policy and UI configuration</td><td><code>~/Library/Application Support/HiveHarness/config.json</code>; does not contain API keys</td></tr>
+                <tr><td>Cost ledger; artifact ledger and blobs; file-checkpoint blobs; team state</td><td><code>costs/ledger.jsonl</code>, <code>artifacts/</code>, <code>checkpoints/</code>, <code>teams/</code> under the same Application Support directory</td></tr>
+                <tr><td>Workspace files, uploads, personas, skills, plugins, MCP configuration and browser policy</td><td><code>~/Documents/HiveHarness/</code>, including <code>.hive/</code>, <code>uploads/</code>, <code>personas/</code>, <code>skills/</code> and <code>mcp/servers.json</code></td></tr>
+                <tr><td>Optional local-account profile</td><td><code>~/Documents/HiveHarness/.hive/local-account/account.json</code>; display name and non-sensitive settings only</td></tr>
+                <tr><td>Team worktrees and branches</td><td><code>.hive/worktrees/</code> in the workspace and Git branches local to the repository</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>When data leaves this Mac</h3>
+          <ul>
+            <li><strong>Cloud models:</strong> when you send a message to a configured provider, the prompt, conversation context, relevant tool results, attachments and dynamic context (memory, project rules, skill index, task plan, repository map, summaries) are sent directly to that provider. Its privacy policy governs what happens next. <strong>Local Ollama</strong> stays on this Mac unless you point it at a remote address.</li>
+            <li><strong>Online tools:</strong> Jina Reader receives target URLs; Tavily receives queries/URLs and your key; the selected provider also sees request metadata such as your IP. <strong>Built-in web tools and browser:</strong> <code>http_get</code>, <code>web_search</code> and the controlled browser send requests or page interactions to the search engine or sites you approve.</li>
+            <li><strong>MCP and gateway:</strong> enabled MCP servers receive the tool arguments you send them (stdio locally, or an HTTP server you configure). The gateway listens on loopback and uses a token; it is separate from <code>hive serve</code>. <strong>Git/PR:</strong> push and PR operations send code to your remote. <strong>Exports and feedback:</strong> a Capsule, trace, trace/run export, copied JSON, screenshot, Issue or release feedback leaves only when you choose to share it.</li>
+          </ul>
+          <div class="callout privacy"><p class="callout-label">Privacy · no telemetry, but no magic</p><p>HIVE does not collect or upload personal data on its own. This help page has no external scripts, fonts, CDN assets, analytics or cookies; it makes no network request until you follow a link or play a local file. HIVE's local database and workspace files are not encrypted by HIVE itself: rely on FileVault and your macOS account, or encrypted storage you control. Redaction in traces, Capsules and copied run JSON is heuristic; tool arguments and raw logs can contain sensitive text.</p></div>
+          <h3>Local account and QA fixtures</h3>
+          <p>The local account is not a cloud account: no password, email or phone number, no server upload. It stores a display name and a non-sensitive snapshot locally; deleting it does not remove API keys, conversations or workspace files. The full data-handling statement is <a href="../../../docs/PRIVACY.md">PRIVACY.md</a>.</p>
+          <p><strong>QA material disclosure.</strong> The screenshots and video come from an isolated QA environment: a separate QA bundle, empty Keychain service, temporary QA data directory, and a local Ollama model — no real API keys, real user sessions, private workspaces or OS usernames. The cost screenshot intentionally contains <strong>three QA demo fixture records</strong> (<code>deepseek-chat</code>, <code>gpt-4o-mini</code>, <code>unknown-model</code>) to demonstrate the model breakdown and unpriced warning; they are not a real bill. QA's actual local runs used <code>ollama-flint</code> and were priced at $0. The sidebar shows the local display name (<code>Beta Tester</code>) or <code>HIVE User</code>, not the macOS username. Details are in <a href="../../../docs/BETA_QA_REPORT.md">BETA_QA_REPORT.md</a>.</p>
+          <div class="callout danger"><p class="callout-label">Danger · before sharing</p><p>Run logs, raw tool traces, copied run JSON, checkpoints, browser screenshots, Capsule exports and <code>config.json</code> can contain business content, private URLs, domain names or credentials. Inspect and redact before posting an Issue or sharing an artifact. HIVE does not provide content-level DLP and is not a substitute for your own data-handling policy.</p></div>
+        </section>
+        <section id="terms" class="doc-section" aria-labelledby="terms-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">20</span>Terms</p><div class="section-title-row"><h2 id="terms-title">Terms</h2><a class="anchor" href="#terms" aria-label="Permalink to Terms">#</a></div></header>
+          <p class="lead">HIVE's Harness is Beta software provided “as is” and “as available”. By downloading, installing or using it you accept the Beta Terms and Privacy notice; if you do not agree, stop using it and delete the software.</p>
+          <div class="callout warn"><p class="callout-label">Warning · Beta, not production</p><p>Functionality, configuration format, UI and compatibility may change; defects, data loss, unexpected cost or third-party API changes are possible. Back up first and try HIVE in a separate workspace or test project. Do not use it as the sole dependency for critical production or irreversible operations.</p></div>
+          <ul>
+            <li><strong>Acceptance and full terms.</strong> Onboarding requires an explicit checkbox for the <a href="../../../docs/TERMS.md">Terms of Use</a> and <a href="../../../docs/PRIVACY.md">Privacy notice</a>. The complete Beta notice is <code>docs/TERMS.md</code>; the software is licensed under <strong>GNU GPL v3.0</strong> (<a href="../../../LICENSE">LICENSE</a>). The Beta notice does not replace GPL-3.0; if they conflict, applicable law and GPL-3.0 prevail.</li>
+            <li><strong>Your responsibility.</strong> You are responsible for the models, API keys, workspaces, commands, approvals, browsing and external services you configure, and for compliance with applicable law and your organisation's rules. Model output may be inaccurate, stale or biased; independently verify anything that matters, especially code, legal, medical or financial information.</li>
+            <li><strong>Third-party services and cost.</strong> HIVE provides no cloud account and does not proxy model or online-tool services. You contract directly with each provider; their terms and privacy policies apply, and you pay their charges. HIVE's cost panel is an estimate from a local price table and ledger and may not match your bill.</li>
+            <li><strong>Security and approvals.</strong> Do not try to bypass approvals, the sandbox, allowlists or other boundaries. High-risk capabilities are off by default or require explicit configuration and approval; Full control requires system authentication. No system is absolutely secure. Install only models, plugins, Skills, MCP servers and targets you trust, and use least privilege.</li>
+            <li><strong>Local account and data.</strong> The local account is optional, local-only and not a cloud identity. You are responsible for backups; Beta offers no cloud backup or one-click recovery guarantee. The app data directory, workspace and Keychain are separate stores with different retention and deletion paths.</li>
+            <li><strong>Liability, changes and contact.</strong> To the maximum extent permitted by law, the maintainers and contributors are not liable for indirect, incidental, special, consequential or punitive damages, including data loss, lost profits, charges or business interruption. Terms may change with releases; continued use accepts the updated notice. General questions and defects go to <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">GitHub Issues</a> with sanitised details; do not disclose exploitable vulnerabilities publicly — contact the maintainer privately first.</li>
+          </ul>
+          <p>HIVE is an independent open-source project. It is not affiliated with or endorsed by Apple or any model, tool or search provider; macOS is a trademark of Apple Inc.</p>
+        </section>
+        <section id="backup" class="doc-section" aria-labelledby="backup-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">21</span>Data care</p><div class="section-title-row"><h2 id="backup-title">Backup &amp; recovery</h2><a class="anchor" href="#backup" aria-label="Permalink to Backup and recovery">#</a></div></header>
+          <p class="lead">Beta 0.1.0 has no built-in backup button, automatic cloud backup or one-click restore guarantee. A complete local backup is two directories and a separate plan for secrets.</p>
+          <h3>Back up</h3>
+          <p>Quit HIVE with <kbd>⌘Q</kbd> and also quit the menu-bar extra, so SQLite WAL files and the cost ledger are quiescent. Then copy both directories; this only creates backup copies and does not modify the originals:</p>
+          <pre tabindex="0"><code>mkdir -p "$HOME/Desktop/hive-backup"
+ditto "$HOME/Library/Application Support/HiveHarness" "$HOME/Desktop/hive-backup/ApplicationSupport-HiveHarness"
+ditto "$HOME/Documents/HiveHarness" "$HOME/Desktop/hive-backup/Documents-HiveHarness"</code></pre>
+          <ul>
+            <li>The first directory holds the database, configuration, run/checkpoint/artifact/team data, evals, capsules and the cost ledger. The second holds your workspace files, uploads, personas, skills, plugins, MCP configuration and the optional local-account snapshot.</li>
+            <li><strong>Keychain is not in either directory.</strong> Provider keys, online-tool keys, Gateway tokens, GitHub tokens and the supply-chain signing key must be backed up separately or re-entered after restoring on another Mac or signing identity.</li>
+            <li>Copying the database while the app is running can produce an inconsistent WAL snapshot. Always quit first. Before an upgrade, signature change or bulk cleanup, make a fresh backup.</li>
+            <li>A local-account snapshot is not a backup of chats, memory, artifacts or workspace files. To recover the local account, keep <code>~/Documents/HiveHarness/</code>; see <a href="#local-account">Local account</a>.</li>
+          </ul>
+          <h3>Restore</h3>
+          <ol>
+            <li>Quit HIVE. Rename the current two directories out of the way as a safety copy; do not delete them first.</li>
+            <li>Copy your backups back to the original paths. Directory names must remain <code>HiveHarness</code>.</li>
+            <li>Reopen the app. On the same Mac with the same signing identity, Keychain items are usually still readable; approve a fresh prompt if macOS asks. On a new Mac or identity, re-enter keys and tokens in Models, Gateway, marketplace and supply chain.</li>
+            <li>If you only need part of the data, you can restore <code>config.json</code>, <code>agent.db</code> or the workspace separately. Do not overwrite an older install with a newer config schema; old backups can reference models or skills that no longer exist. Afterwards check the model fallback chain, cost budget and team panel.</li>
+          </ol>
+          <h3>Upgrade and uninstall</h3>
+          <ul>
+            <li><strong>Upgrade:</strong> there is no in-app auto-update channel. Back up, download the new Release (or <code>git pull</code> and <code>./scripts/make_app.sh</code>) and replace the app bundle. User data lives outside the bundle and is not removed. A new signing identity may trigger one macOS permission prompt; data itself is unchanged.</li>
+            <li><strong>Uninstall:</strong> quit the app and menu-bar extra; delete <code>/Applications/HiveHarness.app</code> (or <code>build/HiveHarness.app</code>); then, only if you intend to remove data, delete <code>~/Library/Application Support/HiveHarness/</code> and <code>~/Documents/HiveHarness/</code>. These are the only locations HIVE creates for app data; no helper agent or background daemon is installed.</li>
+            <li><strong>Keys:</strong> open Keychain Access, search <code>com.hiveharness.app</code> and delete the entries (or clear individual keys in Settings). Remove the local signing identity <code>HIVE's Harness Local Signing</code> if you created it. Delete Git secret-scan hooks from repositories if you installed them with <code>scripts/install_git_hooks.sh</code>.</li>
+          </ul>
+          <div class="callout danger"><p class="callout-label">Danger · deletion is irreversible</p><p>Deleting <code>~/Documents/HiveHarness/</code> deletes your workspace files, uploads, skills, plugins and local account. Deleting <code>agent.db</code> removes chats, memory and run records. There is no trash recovery guarantee, and Keychain entries survive app deletion until you remove them. Back up before any cleanup.</p></div>
+        </section>
+        <section id="troubleshooting" class="doc-section" aria-labelledby="troubleshooting-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">22</span>Support</p><div class="section-title-row"><h2 id="troubleshooting-title">Troubleshooting</h2><a class="anchor" href="#troubleshooting" aria-label="Permalink to Troubleshooting">#</a></div></header>
+          <p class="lead">Start with the exact symptom, then check the relevant boundary: mode, key, project configuration or restart state. Most surprises are deliberate Beta limits or a missing prerequisite, not a failed install.</p>
+          <div class="table-wrap" role="region" aria-label="Troubleshooting guide" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Symptom</th><th scope="col">Likely cause</th><th scope="col">What to do</th></tr></thead>
+              <tbody>
+                <tr><td>Keychain asks again after every rebuild</td><td>Ad-hoc rebuild changed the signing identity; TCC/Keychain grants are tied to it.</td><td>Run <code>./scripts/setup_signing.sh</code> then <code>./scripts/make_app.sh</code>; reopen and choose <strong>Always Allow</strong> after confirming the app. Do not mix Release and locally signed builds without expecting a prompt.</td></tr>
+                <tr><td>Replies are empty or a message says no main-model API key is configured</td><td>No usable model candidate; HIVE fell back to <code>local-fallback</code>, which is not a real model.</td><td>Open Settings → Models; enable the provider and model, enter the key, add the model to the Agent fallback chain and Save. Or scan and connect Ollama. Select an available model in the composer.</td></tr>
+                <tr><td>HTTP 401/403/404, parse error or <code>LLMError error 0</code></td><td>Wrong Base URL, protocol, model ID or key placement; provider/model disabled.</td><td>Base URL is the API root, not <code>/chat/completions</code>; match protocol to endpoint; use the provider's real model ID; put the key only in the API Key field. For DeepSeek Anthropic use <code>https://api.deepseek.com/anthropic</code>. Never paste the key into a model name.</td></tr>
+                <tr><td>Team creation is disabled or says the workspace is not a Git repository</td><td>The app workspace <code>~/Documents/HiveHarness</code> is not a Git repo; or the session is busy, another team runs, or there is no unfinished task.</td><td>Initialise and commit the workspace (<code>git init</code>, <code>git add -A</code>, <code>git commit</code>), or use CLI <code>hive team run --workspace &lt;git-repo&gt;</code>. Finish the session, stop the other team and add an unfinished task. Before merging, check out base and clean tracked changes.</td></tr>
+                <tr><td>Task progress is missing, cancelled tasks are hidden, or the board seems absent</td><td>By design the Header button always exists but shows a count only for visible pending/in-progress work (or busy completion). Cancelled items are hidden and excluded from the denominator.</td><td>Open Header → <strong>Tasks</strong>; add or restore a task, or check the <strong>Archived N</strong> area. If all tasks are complete and idle, only the word “Tasks” is shown. A popover is not a docked panel.</td></tr>
+                <tr><td>Online tools do not appear or cannot be called</td><td>Online enhancements are off by default, the session is not in Full control, or the selected provider/key is missing. Chat and Safety never expose these tools.</td><td>Enable Settings → Tools → Online enhancements, choose Jina or Tavily, save the provider key if required, switch to Full control and approve the call. Check the run log for a denial or configuration error.</td></tr>
+                <tr><td>Jina Reader times out; Tavily fails</td><td>QA observed a live Jina timeout after about 35 s on the QA network. Tavily needs a valid Tavily key; no real key was used in QA. Online calls do not auto-fallback to the other provider.</td><td>Try again later or use a short/less restricted URL; check connectivity and your key. Do not expect automatic provider switching — none is implemented. Use local tools or approved built-in web tools instead. See <a href="#online-tools">Online tools</a>.</td></tr>
+                <tr><td>Cost shows $0, “unpriced”, or the budget did not block</td><td>Cost protection is off; the model has no price entry; failed runs are not charged; team cost is tracked separately.</td><td>Enable cost accounting; add the model to <code>cost.prices</code> in <code>config.json</code> and restart; use <code>--max-unpriced</code>; verify the data directory/ledger. Read <a href="#cost">Cost</a>.</td></tr>
+                <tr><td>Developer options are not visible</td><td>The group is collapsed by default.</td><td>Open Settings and click <strong>Developer options 7</strong> to expand. This is navigation only; it enables nothing. Some advanced pages may still be in Chinese in this Beta.</td></tr>
+                <tr><td>After restart a team is gone or cannot be controlled</td><td>Teams do not auto-resume; pause/resume/cancel apply only to an active team started by this process.</td><td>Open Settings → Team to inspect historical state and review merged/committed work; recreate the team if needed. The state, worktrees and branches remain until you clean them up. See <a href="#team">Team</a>.</td></tr>
+                <tr><td>An automation never fires</td><td>The app is closed; the global or workspace switch is off; the first scan only builds a baseline; cron is missed while closed; only one run at a time.</td><td>Keep the app running; enable both switches; use <strong>Run now</strong>; inspect last run and the audit file. Missed runs are not replayed; there is no background daemon.</td></tr>
+                <tr><td>An attachment cannot be read; an image is not understood</td><td>Attachments are copied as paths; images are not automatically sent as vision input.</td><td>Ask the Agent to read the attachment explicitly. Text via <code>read_file</code>; PDF via <code>read_pdf</code>; Office via <code>office_*</code> in Full control with Microsoft Office installed. Respect the 12-file / 30 MB limits.</td></tr>
+                <tr><td>A label or built-in content is still Chinese after switching to English</td><td>The UI is fully localized; remaining Chinese is normally user/model content, model-instruction persona bodies or third-party marketplace data. Older screenshots 01–03 predate the English rollout.</td><td>Check whether it is a current UI label; if so report the page on Issues. Language: Settings → Appearance → Language; the choice is local to this Mac and applies immediately.</td></tr>
+                <tr><td>A run will not stop or seems stuck</td><td>There is no Stop generation button in Beta.</td><td>Deny any pending approval or wait for the turn to finish. If it is truly hung, quit and reopen; an interrupted run is marked <code>interrupted</code> and saved content remains. For CLI runs, use Ctrl+C.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>When reporting a defect, include the Beta version, macOS version and chip, exact reproduction steps, expected versus actual behaviour, and the error text or run ID. Redact keys, private workspace paths and sensitive logs first. Security issues with exploitable detail should go to the maintainer privately, not a public Issue.</p>
+        </section>
+        <section id="faq" class="doc-section" aria-labelledby="faq-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">23</span>Questions</p><div class="section-title-row"><h2 id="faq-title">FAQ</h2><a class="anchor" href="#faq" aria-label="Permalink to FAQ">#</a></div></header>
+          <p class="lead">Short answers to the questions that decide whether HIVE fits your workflow.</p>
+          <div class="faq-list">
+            <details class="faq-item" open><summary>Is HIVE's Harness a cloud service, or does it need an account?</summary><div class="faq-answer"><p>No. HIVE is a local macOS app with no HIVE cloud account or hosted model. You bring your own cloud-provider key or a local Ollama model. The optional local account exists only on this Mac and is not a sign-in.</p></div></details>
+            <details class="faq-item"><summary>Is the local account required? What does it save?</summary><div class="faq-answer"><p>No, it can be skipped in onboarding or never created. It remembers a display name plus a non-sensitive settings snapshot at <code>~/Documents/HiveHarness/.hive/local-account/account.json</code>. It has no password, email or phone number, does not upload, and never contains API keys, chats, memory or workspace files. It is intended for reinstall recovery, not backup.</p></div></details>
+            <details class="faq-item"><summary>When does my data leave the Mac?</summary><div class="faq-answer"><p>When you configure or trigger a service that receives it: a cloud model request sends prompt and context to that provider; online tools send URLs/queries to Jina or Tavily; built-in web tools and the browser contact approved sites; enabled MCP servers receive tool arguments; push/PR sends code to your remote; exports are shared when you choose. Local Ollama stays local unless pointed at a remote host. HIVE itself has no telemetry.</p></div></details>
+            <details class="faq-item"><summary>Does HIVE send analytics, crash reports or usage telemetry?</summary><div class="faq-answer"><p>No analytics, tracking or crash-telemetry SDK is included, and there is no registration server. This HTML help page also has no external scripts, fonts, analytics or cookies. It loads only local files until you follow an external link.</p></div></details>
+            <details class="faq-item"><summary>Does a team merge, test and clean up automatically?</summary><div class="faq-answer"><p>No. Each Agent auto-commits inside its own worktree, but merging is explicit and only on completed tasks. A merge does not run tests or CI, does not push or open a PR, and worktrees/branches are not cleaned up automatically. Running teams do not resume after an app restart. Clean up with <code>git worktree remove</code> and <code>git branch -d</code> after confirming the merge.</p></div></details>
+            <details class="faq-item"><summary>Do the cost numbers match my provider's bill?</summary><div class="faq-answer"><p>Not necessarily. HIVE estimates from a local price table and recorded tokens; prices are examples and can be stale, unpriced models are recorded at $0, failed or cancelled runs are not charged, and team spend is separate. COST-2 is a single fallback switch, not a multi-level router. Use it as a guardrail and compare with your provider invoice.</p></div></details>
+            <details class="faq-item"><summary>Can HIVE control my desktop apps (Mac Computer Use)?</summary><div class="faq-answer"><p>No. Mac Computer Use is not implemented in Beta 0.1.0. HIVE does not request Screen Recording or Accessibility for controlling apps. The “CUA” in the QA report describes the external Computer Use tool used to test the app, not a shipped feature. The controlled browser is Chrome headless and is separate.</p></div></details>
+            <details class="faq-item"><summary>Can I use it on an Intel Mac or on macOS 13?</summary><div class="faq-answer"><p>The prebuilt Beta requires macOS 14 or later and Apple Silicon (arm64); there is no Intel prebuilt. Source builds need a compatible Xcode/Swift 6.2 toolchain, and Intel is not a validated Beta target. Linux and container execution backends are not provided.</p></div></details>
+            <details class="faq-item"><summary>Why do some screenshots or content still show Chinese?</summary><div class="faq-answer"><p>English is the default and the whole app UI is localized. Screenshots 01–03 and the video were captured before the English rollout, so those images may show Chinese labels; 04–15 show the English UI. User content, model output, bundled persona instruction bodies and third-party marketplace data are never auto-translated.</p></div></details>
+            <details class="faq-item"><summary>Is there automatic updating or Apple notarisation?</summary><div class="faq-answer"><p>No. Beta builds are not Developer ID-signed or notarised and there is no auto-update channel. Download a new Release (or rebuild from source), verify the SHA-256, and replace the app. Back up data first; a new signing identity may cause one macOS permission prompt.</p></div></details>
+          </div>
+        </section>
+        <section id="limitations" class="doc-section" aria-labelledby="limitations-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">24</span>Beta boundary</p><div class="section-title-row"><h2 id="limitations-title">Limitations</h2><a class="anchor" href="#limitations" aria-label="Permalink to Limitations">#</a></div></header>
+          <p class="lead">Beta 0.1.0 is feature-rich but not production-ready. The list below is part of the product description: do not infer a capability that is marked as not implemented or unverified.</p>
+          <div class="table-wrap" role="region" aria-label="Known limitations by area" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Area</th><th scope="col">Known boundary in this Beta</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Release and platform</strong></td><td>Prebuilt artifacts are macOS 14+ on Apple Silicon (arm64) only; no Intel prebuild. No Developer ID signature, no Apple notarisation and no auto-update channel. Local self-signing only stabilises TCC/Keychain grants. No Linux or container backend. No third-party security audit or penetration test. CI runs secret scanning only; build and tests are local, and CI does not run them.</td></tr>
+                <tr><td><strong>Mac CUA and browser</strong></td><td><strong>Mac Computer Use is not implemented</strong>: HIVE cannot control desktop apps and does not request Screen Recording or Accessibility permission. The controlled browser is Chrome headless only, with no persistent cookies/login, downloads, iframe/contenteditable/upload support, or visual understanding; Chrome is not inside Seatbelt. QA's “CUA” was a test method, not a product capability.</td></tr>
+                <tr><td><strong>Validation and QA gaps</strong></td><td>No real paid-cloud end-to-end run was executed during QA: the real model path used local Ollama; paid Eval/A-B needs your own model, key and budget. Real paid-model errors, rate limits and recovery were not QA-verified. Jina's live QA call timed out after about 35 s; Tavily was covered by mocks without a real key; do not assume the online chain is live-proven. Keychain system prompts can only be resolved by the user. QA systematically covered dark appearance and the default window; light theme, scaling and VoiceOver were not systematically tested. SwiftUI has no automated UI tests. No production SLA or format-compatibility guarantee.</td></tr>
+                <tr><td><strong>Teams and recovery</strong></td><td>Requires a Git workspace, unfinished planned tasks, an idle session and no other team; up to four tasks, 2–4 concurrency. Running teams do not auto-resume after restart; worktrees and branches are not auto-cleaned; merges do not run tests/CI and do not auto-push or open a PR; no automatic three-way merge. The budget is soft and checked only before a new task; team cost is not merged into the app report; each Agent has an independent database.</td></tr>
+                <tr><td><strong>Automation and advanced tools</strong></td><td>Hooks are synchronous, have no interpolation/pipes and output is not injected. Automations run only while the app is open, poll every 15 seconds, run at most one at a time and never replay missed cron jobs; they are read-only and have no daemon. Artifact ledger skips raw shell writes and files over 50 MB, has 30-day default retention and no encryption. Supply chain is local TOFU, without PKI, revocation or online verification; installs are not auto-stamped. MCP has no OAuth or per-tool allowlist, and headers are plaintext. SearXNG, per-tool online switches and automatic online fallback are not implemented; <code>online_endpoint</code> is ignored.</td></tr>
+                <tr><td><strong>Cost and observability</strong></td><td>Costs are estimates from a local table; failed or cancelled runs are not charged; unpriced models count as $0; no billing API, ledger rotation, hard concurrency budget or OTel metrics/logs. COST-2 switches once with no multi-level fallback, automatic switch-back or task routing; a fallback run can exceed the budget. Traces export offline only (OTLP JSON/JSONL), with heuristic redaction and no collector push or UI viewer. Other gaps: no stop-generation button; image attachments are not vision input; diagnostics are Swift-only; no cloud sync, multi-user mode, iOS/Web client or built-in editor.</td></tr>
+                <tr><td><strong>English coverage</strong></td><td>The entire app UI is bilingual (English default): onboarding, chat, task board, tools, local account, help entry, menus, errors and every settings page including theme, security control and model picker. Exceptions: model-instruction bodies of bundled personas, third-party marketplace data and user/model-generated content. Screenshots 01–03, the video, parts of the source documentation and some reports predate or are outside the English rollout; the HTML help itself is fully bilingual.</td></tr>
+                <tr><td><strong>Security model limits</strong></td><td>No local database encryption beyond FileVault; redaction in traces/Capsules is heuristic; no content-level DLP; no OS-level isolation for Chrome, MCP servers or Full-control shell; no per-action 2FA; approval waiting times out to deny. Workspace policy/rules/plugins are untrusted project input and can influence the model but not override system boundaries. No absolute security.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>What the QA pass did establish.</strong> An isolated QA bundle with Computer Use and a local Ollama model found and fixed 12 classes of issues, including a P0 crash when opening Settings → Team with a team present, tool-history rendering after restart, task-board layout and entry-icon problems, default settings-page Keychain blocking, developer-group folding and sidebar alignment. The final local baseline is <strong>408 tests in 83 suites passed</strong>, with live tests skipped by default. That is evidence for those paths and fixes, not a clean bill for every unexercised paid or hardware-dependent path.</p>
+          <div class="callout warn"><p class="callout-label">Warning · before relying on HIVE</p><p>Use a separate workspace, start in Chat or Safety mode, set a budget and a fallback you understand, review each approval, keep backups, and read the full <a href="../../../docs/FEATURES.md">FEATURES.md</a> and <a href="../../../docs/BETA_QA_REPORT.md">BETA_QA_REPORT.md</a>. If a workflow would be dangerous or expensive to get wrong, test it with local or low-cost models first and independently verify the result.</p></div>
+          <p>Feedback and bug reports: <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">GitHub Issues</a> — sanitised logs only. Full known-limits detail: <a href="../../../docs/FEATURES.md">FEATURES.md</a>; QA evidence: <a href="../../../docs/BETA_QA_REPORT.md">BETA_QA_REPORT.md</a>; user manual: <a href="../../../docs/USER_GUIDE.md">USER_GUIDE.md</a>.</p>
+        </section>
+      </article>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand"><img src="../../assets/icon-256.png" alt="" width="30" height="30"><div><strong>HIVE's Harness</strong><small>Beta 0.1.0 · Help Center</small></div></div>
+        <p class="footer-tagline">Local-first, auditable macOS agent. Built in Swift; released under GPL-3.0.</p>
+        <p class="footer-fine">This static manual works from <code>file://</code> and GitHub Pages. It loads no CDN, external fonts, analytics or external scripts; it makes no network request until you follow a link or play a local file.</p>
+      </div>
+      <div class="footer-side">
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="../../../README.en.md">README</a>
+          <a href="../../../README.md" lang="zh-CN" hreflang="zh-CN">中文 README</a>
+          <a href="https://github.com/JohnWick6999/HIVEs-Harness">GitHub</a>
+          <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">Feedback · Issues</a>
+          <a href="#top">Back to top ↑</a>
+        </nav>
+        <div class="footer-lang"><span>Language</span>
+          <nav class="lang-switch" aria-label="Footer language">
+            <a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a>
+            <a href="../zh/index.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+          </nav>
+        </div>
+        <div class="footer-meta"><span>Beta 0.1.0</span><span>GPL-3.0</span><span>macOS 14+</span><span>Updated 2026-12-26</span></div>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>HIVE's Harness — Help Center · English</span><span>GPL-3.0 · © 2026 HIVE's Harness contributors</span></div>
+  </footer>
+</body>
+</html>

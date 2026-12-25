@@ -263,6 +263,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var gateway: Gateway
     /// N10: 成本预算/账本设置
     public var cost: CostSettings
+    /// 工具开关 / 可选在线增强（Beta 新增）
+    public var tools: ToolSettings
 
     public static let `default` = AppConfig()
 
@@ -274,7 +276,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         modelGroups: [String: ModelGroup] = [:],
         defaultModelGroup: String = "default",
         gateway: Gateway = .init(),
-        cost: CostSettings = .init()
+        cost: CostSettings = .init(),
+        tools: ToolSettings = .init()
     ) {
         self.llm = llm
         self.agent = agent
@@ -284,10 +287,11 @@ public struct AppConfig: Codable, Sendable, Equatable {
         self.defaultModelGroup = defaultModelGroup
         self.gateway = gateway
         self.cost = cost
+        self.tools = tools
     }
 
     private enum CodingKeys: String, CodingKey {
-        case llm, agent, providers, models, modelGroups, defaultModelGroup, gateway, cost
+        case llm, agent, providers, models, modelGroups, defaultModelGroup, gateway, cost, tools
     }
 
     /// 兼容旧配置:新增字段缺失时使用默认值,避免整份配置解码失败。
@@ -301,6 +305,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         defaultModelGroup = try container.decodeIfPresent(String.self, forKey: .defaultModelGroup) ?? "default"
         gateway = try container.decodeIfPresent(Gateway.self, forKey: .gateway) ?? Gateway()
         cost = try container.decodeIfPresent(CostSettings.self, forKey: .cost) ?? CostSettings()
+        tools = try container.decodeIfPresent(ToolSettings.self, forKey: .tools) ?? ToolSettings()
     }
 
     /// 把旧版单模型配置迁移成 provider/model/group,并补齐缺失的默认值。

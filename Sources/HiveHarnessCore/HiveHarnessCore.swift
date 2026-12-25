@@ -11,5 +11,5 @@
 /// - Plugin:   插件清单与策略
 public enum HiveHarnessCore {
     /// 核心库版本号,与 App 产品版本解耦
-    public static let version = "0.1.0"
+    public static let version = "0.1.0-beta.1"
 }

@@ -88,3 +88,24 @@ public enum ConversationTurnBuilder {
         return String(cleaned.prefix(limit)) + "…"
     }
 }
+
+/// 重启/刷新后只展示有内容的对话消息:
+/// 工具循环的 checkpoint 会保留 assistant 空占位(toolCalls)与 tool 结果,这些是 Agent 内部
+/// 历史,不应在重启后渲染成大量「正在思考…」气泡或原始工具输出。
+public enum ChatReloadPresentation {
+    public static func visibleMessages(_ messages: [ChatMessage]) -> [ChatMessage] {
+        messages.filter { message in
+            switch message.role {
+            case .user:
+                return true
+            case .assistant:
+                let text = message.content.plainText.trimmingCharacters(in: .whitespacesAndNewlines)
+                return !text.isEmpty || !message.fileAttachments.isEmpty
+            case .tool:
+                return false
+            case .system:
+                return !message.content.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+        }
+    }
+}

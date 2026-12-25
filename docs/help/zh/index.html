@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="HIVE's Harness Beta 0.1.0 中文帮助手册：安装、首次引导、本地账号、语言、对话、任务看板、模型、工具、团队、成本、隐私、故障排查与已知限制。">
+  <meta name="theme-color" content="#151518">
+  <title>HIVE's Harness 帮助中心 — Beta 0.1.0</title>
+  <link rel="icon" type="image/png" href="../../assets/icon-256.png">
+  <link rel="stylesheet" href="../assets/help.css">
+  <script src="../assets/help.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="topbar" id="top">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html" aria-label="HIVE's Harness 帮助中心首页">
+        <img src="../../assets/icon-256.png" alt="" width="34" height="34">
+        <span class="brand-text"><strong>HIVE's Harness</strong><small>帮助中心</small></span>
+      </a>
+      <span class="beta-pill">Beta 0.1.0</span>
+      <div class="topbar-actions">
+        <a class="topbar-link" href="https://github.com/JohnWick6999/HIVEs-Harness" aria-label="在 GitHub 查看 HIVE's Harness"><span class="arrow" aria-hidden="true">↗</span><span class="gh-label">GitHub</span></a>
+        <nav class="lang-switch" aria-label="语言">
+          <a href="../en/index.html" lang="en" hreflang="en">EN</a>
+          <a href="index.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">中文</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="本页目录">
+      <div class="toc-search">
+        <label for="toc-search-input">搜索章节</label>
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="toc-search-input" type="search" placeholder="筛选目录…" autocomplete="off" spellcheck="false" data-toc-search aria-describedby="toc-search-status">
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <p class="search-status" id="toc-search-status" role="status" aria-live="polite" data-toc-status>共 24 个章节</p>
+      </div>
+      <nav id="toc" aria-label="目录">
+        <p class="toc-label">目录 <span>24 个章节</span></p>
+        <div class="toc-group">
+          <p class="toc-group-title">开始使用</p>
+          <a class="toc-link" href="#overview"><span class="toc-num">01</span><span>概览</span></a>
+          <a class="toc-link" href="#install"><span class="toc-num">02</span><span>安装与首次启动</span></a>
+          <a class="toc-link" href="#onboarding"><span class="toc-num">03</span><span>首次引导</span></a>
+          <a class="toc-link" href="#local-account"><span class="toc-num">04</span><span>本地账号</span></a>
+          <a class="toc-link" href="#language"><span class="toc-num">05</span><span>语言</span></a>
+        </div>
+        <div class="toc-group">
+          <p class="toc-group-title">日常使用</p>
+          <a class="toc-link" href="#chat"><span class="toc-num">06</span><span>对话与工作区</span></a>
+          <a class="toc-link" href="#task-board"><span class="toc-num">07</span><span>任务看板</span></a>
+          <a class="toc-link" href="#models"><span class="toc-num">08</span><span>模型与 API Key</span></a>
+          <a class="toc-link" href="#tools"><span class="toc-num">09</span><span>本地工具</span></a>
+          <a class="toc-link" href="#online-tools"><span class="toc-num">10</span><span>在线增强</span></a>
+        </div>
+        <div class="toc-group">
+          <p class="toc-group-title">配置与扩展</p>
+          <a class="toc-link" href="#settings"><span class="toc-num">11</span><span>设置</span></a>
+          <a class="toc-link" href="#appearance"><span class="toc-num">12</span><span>外观</span></a>
+          <a class="toc-link" href="#agent"><span class="toc-num">13</span><span>Agent</span></a>
+          <a class="toc-link" href="#team"><span class="toc-num">14</span><span>团队</span></a>
+          <a class="toc-link" href="#cost"><span class="toc-num">15</span><span>成本</span></a>
+          <a class="toc-link" href="#developer-options"><span class="toc-num">16</span><span>开发者选项</span></a>
+        </div>
+        <div class="toc-group">
+          <p class="toc-group-title">信任与参考</p>
+          <a class="toc-link" href="#help"><span class="toc-num">17</span><span>帮助</span></a>
+          <a class="toc-link" href="#keychain"><span class="toc-num">18</span><span>钥匙串</span></a>
+          <a class="toc-link" href="#privacy"><span class="toc-num">19</span><span>隐私</span></a>
+          <a class="toc-link" href="#terms"><span class="toc-num">20</span><span>使用条款</span></a>
+          <a class="toc-link" href="#backup"><span class="toc-num">21</span><span>备份与恢复</span></a>
+        </div>
+        <div class="toc-group">
+          <p class="toc-group-title">支持</p>
+          <a class="toc-link" href="#troubleshooting"><span class="toc-num">22</span><span>故障排查</span></a>
+          <a class="toc-link" href="#faq"><span class="toc-num">23</span><span>常见问题</span></a>
+          <a class="toc-link" href="#limitations"><span class="toc-num">24</span><span>已知限制</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-note"><strong>离线可用。</strong>本手册不加载 CDN、外部字体、统计或外部脚本。<a href="../../../README.md">README</a> · <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">反馈</a></div>
+    </aside>
+    <main class="main" id="main" tabindex="-1">
+      <details class="mobile-toc">
+        <summary><span>目录</span><span class="toc-summary-meta">24 个章节</span><span class="chev" aria-hidden="true">›</span></summary>
+        <nav aria-label="移动端目录">
+          <div class="mobile-toc-links">
+            <a class="toc-link" href="#overview"><span class="toc-num">01</span><span>概览</span></a> <a class="toc-link" href="#install"><span class="toc-num">02</span><span>安装与首次启动</span></a>
+            <a class="toc-link" href="#onboarding"><span class="toc-num">03</span><span>首次引导</span></a> <a class="toc-link" href="#local-account"><span class="toc-num">04</span><span>本地账号</span></a>
+            <a class="toc-link" href="#language"><span class="toc-num">05</span><span>语言</span></a> <a class="toc-link" href="#chat"><span class="toc-num">06</span><span>对话与工作区</span></a>
+            <a class="toc-link" href="#task-board"><span class="toc-num">07</span><span>任务看板</span></a> <a class="toc-link" href="#models"><span class="toc-num">08</span><span>模型与 API Key</span></a>
+            <a class="toc-link" href="#tools"><span class="toc-num">09</span><span>本地工具</span></a> <a class="toc-link" href="#online-tools"><span class="toc-num">10</span><span>在线增强</span></a>
+            <a class="toc-link" href="#settings"><span class="toc-num">11</span><span>设置</span></a> <a class="toc-link" href="#appearance"><span class="toc-num">12</span><span>外观</span></a>
+            <a class="toc-link" href="#agent"><span class="toc-num">13</span><span>Agent</span></a> <a class="toc-link" href="#team"><span class="toc-num">14</span><span>团队</span></a>
+            <a class="toc-link" href="#cost"><span class="toc-num">15</span><span>成本</span></a> <a class="toc-link" href="#developer-options"><span class="toc-num">16</span><span>开发者选项</span></a>
+            <a class="toc-link" href="#help"><span class="toc-num">17</span><span>帮助</span></a> <a class="toc-link" href="#keychain"><span class="toc-num">18</span><span>钥匙串</span></a>
+            <a class="toc-link" href="#privacy"><span class="toc-num">19</span><span>隐私</span></a> <a class="toc-link" href="#terms"><span class="toc-num">20</span><span>使用条款</span></a>
+            <a class="toc-link" href="#backup"><span class="toc-num">21</span><span>备份与恢复</span></a> <a class="toc-link" href="#troubleshooting"><span class="toc-num">22</span><span>故障排查</span></a>
+            <a class="toc-link" href="#faq"><span class="toc-num">23</span><span>常见问题</span></a> <a class="toc-link" href="#limitations"><span class="toc-num">24</span><span>已知限制</span></a>
+          </div>
+        </nav>
+      </details>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-inner">
+          <div>
+            <p class="hero-kicker">操作手册 · Beta 0.1.0</p>
+            <h1 id="hero-title">HIVE's Harness<br><span class="hero-accent">帮助中心</span></h1>
+            <p class="hero-lead">本地优先、可审计的 macOS Agent——从首次启动到受控执行。</p>
+            <p class="hero-copy">本手册说明 Beta 0.1.0 能做什么、安全边界在哪里，以及哪些事情它刻意没有做。新用户从安装开始；遇到具体界面或故障，可直接从目录跳转。</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#install">从安装开始 <span class="arrow" aria-hidden="true">→</span></a>
+              <a class="btn btn-ghost" href="#onboarding">首次引导</a>
+              <a class="btn btn-text" href="https://github.com/JohnWick6999/HIVEs-Harness/releases/tag/v0.1.0-beta.1">下载 Beta <span aria-hidden="true">↗</span></a>
+            </div>
+            <ul class="hero-meta" aria-label="版本信息">
+              <li class="hot">Beta 0.1.0</li><li>macOS 14+</li><li>Apple Silicon</li><li>Swift 原生</li><li>GPL-3.0</li><li>更新于 2026-12-26</li>
+            </ul>
+          </div>
+          <aside class="hero-plate" aria-label="快速定位">
+            <img src="../../assets/icon-256.png" alt="HIVE's Harness 应用图标：深石墨底座上的暖琥珀蜂巢 H 门洞" width="78" height="78">
+            <p class="plate-kicker">快速定位</p>
+            <ol class="plate-list">
+              <li><span>01</span><div><strong>安装并选择语言</strong><small>默认 English，也可一键切换中文。</small></div></li> <li><span>02</span><div><strong>接入一个模型</strong><small>云模型 Key 进 Keychain；Ollama 无需 Key。</small></div></li>
+              <li><span>03</span><div><strong>在可审查的边界内工作</strong><small>模式、审批、日志与预算。</small></div></li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+      <article class="article">
+        <section id="overview" class="doc-section" aria-labelledby="overview-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">01</span>定位</p><div class="section-title-row"><h2 id="overview-title">概览</h2><a class="anchor" href="#overview" aria-label="概览的固定链接">#</a></div></header>
+          <p class="lead">HIVE's Harness 是一个本地优先、可审计的 macOS Agent 工作台。多模型对话、工具调用、任务计划、工作区命令沙箱、文件级检查点、长期记忆、并行 worktree 团队、成本账本与运行证据，都放在一个 Swift 原生应用里。</p>
+          <p>它是 Python 版 <a href="https://github.com/windbreake/ShizukuAgent">ShizukuAgent</a> 的 Swift 原生重写，内部代码名为 <code>HiveHarness</code>。它不是云 IDE、不是托管模型，也不承诺生产就绪。Beta 0.1.0 包含 M1「可信编码闭环」、M2「自动化与可观测」，以及 UX-1 任务入口、OBS-1（trace / 成本 CI）和 COST-2（单次降级切换）。</p>
+          <div class="card-grid">
+            <div class="card"><span class="card-index">本地优先</span><h3>数据留在这台 Mac</h3><p>会话、记忆、运行台账、产物、检查点和成本账本都保存在本机；API Key 只进 macOS Keychain。HIVE 不含分析、追踪或崩溃遥测 SDK。</p></div>
+            <div class="card"><span class="card-index">可审计</span><h3>每次运行都留证据</h3><p>模型调用、工具、审批、诊断、上下文构成与成本事件都有记录，可时间线回放，也可导出为 OTLP JSON / JSONL。</p></div>
+            <div class="card"><span class="card-index">受控执行</span><h3>能力需要显式开启</h3><p>三档工作模式、审批租约、Seatbelt 命令沙箱、检查点、SSRF 防护与 taint 重审，把高风险动作放在你明确作出的选择之后。</p></div>
+          </div>
+          <h3>如何阅读本手册</h3>
+          <p>界面术语：<strong>安全</strong>对应配置值 <code>sandbox</code>，<strong>对话</strong>对应 <code>chat</code>，<strong>完全控制</strong>对应 <code>full</code>。“产物”是对话里交付的文件；“产物台账”是开发者选项里的独立版本索引。命令、配置键、路径和协议名在两种语言环境中保留原拼写。</p>
+          <p>如果只有五分钟，请先读<a href="#install">安装</a>、<a href="#onboarding">首次引导</a>、<a href="#chat">对话与工作区</a>和<a href="#limitations">已知限制</a>。在启用团队、在线工具、浏览器、MCP 或网关前，先看对应章节的默认值与权限边界。</p>
+          <div class="callout warn"><p class="callout-label">Beta 边界</p><p>这是首个公开测试版。界面、配置格式与行为仍可能变化；部分路径尚未在真实付费云模型上验证，也没有第三方安全审计。请备份数据、在独立工作区试用，不要把 HIVE 作为关键任务的唯一路径。</p></div>
+          <h3>Beta 演示</h3>
+          <div class="video-block">
+            <video controls preload="metadata" poster="../../assets/media/hive-beta-demo-poster.png" width="1600" height="900" aria-label="HIVE's Harness Beta 0.1.0 的 17.7 秒无声演示">
+              <source src="../../assets/media/hive-beta-demo.mp4" type="video/mp4">
+              当前浏览器无法播放此 MP4。<a href="../../assets/media/hive-beta-demo.mp4">打开或下载演示视频</a>。
+            </video>
+            <p class="video-caption"><span class="fig-label">演示 · 17.7 秒</span> 由隔离 QA 窗口截图编排的 1600 × 900 无声演示。<a href="../../assets/media/hive-beta-demo-poster.png">海报</a> · <a href="../../assets/media/hive-beta-demo.mp4">MP4</a>。画面来自 Beta 1 早期 QA 构建（英文化落地前），因此部分标签为中文；当前英文界面见 12–15 截图。</p>
+          </div>
+          <p>当前边界以 <a href="../../../docs/FEATURES.md">FEATURES.md</a> 与 <a href="../../../docs/RELEASE_NOTES_v0.1.0-beta.1.md">Beta 1 发布说明</a>为准；完整中文操作手册见 <a href="../../../docs/USER_GUIDE.md">USER_GUIDE.md</a>。</p>
+        </section>
+        <section id="install" class="doc-section" aria-labelledby="install-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">02</span>开始使用</p><div class="section-title-row"><h2 id="install-title">安装与首次启动</h2><a class="anchor" href="#install" aria-label="安装与首次启动的固定链接">#</a></div></header>
+          <p class="lead">Beta 0.1.0 提供 Apple Silicon 的 macOS 应用，可选择 ZIP、DMG 或从源码构建。预构建包未经 Apple 公证。</p>
+          <h3>运行要求</h3>
+          <ul>
+            <li><strong>macOS 14 或更高版本。</strong>Beta 预构建仅面向 <strong>Apple Silicon（arm64）</strong>，不提供 Intel 预构建。</li> <li><strong>源码构建：</strong>需要 Xcode 27.1，或可编译 Swift 6.2 的完整工具链（<code>Package.swift</code> 使用 Swift tools 6.2）。本 Beta 的构建与测试结果均在本机产生。</li>
+            <li><strong>零第三方包依赖。</strong>只使用 Foundation、Swift Concurrency、SQLite3、Security、CryptoKit 等系统框架。</li> <li>使用云端模型需要你自己的服务端点、模型 ID 与 API Key；本机 Ollama 不需要 Key；第三方服务费用由你承担。</li>
+          </ul>
+          <h3>方式 A — 下载 Beta</h3>
+          <p>在 <a href="https://github.com/JohnWick6999/HIVEs-Harness/releases/tag/v0.1.0-beta.1">v0.1.0-beta.1 Release</a> 选择所需资产。文件名与 SHA256 以 Release 页面为准，预期包括：</p>
+          <div class="table-wrap compact" role="region" aria-label="Beta 下载资产" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">资产</th><th scope="col">操作</th></tr></thead>
+              <tbody>
+                <tr><td><code>HIVE-Harness-0.1.0-beta.1-macOS-arm64.zip</code></td><td>解压后把 <code>HiveHarness.app</code> 拖入 <code>/Applications</code>。</td></tr>
+                <tr><td><code>HIVE-Harness-0.1.0-beta.1-macOS-arm64.dmg</code></td><td>打开磁盘映像，把 <code>HiveHarness.app</code> 拖入 <code>/Applications</code>。</td></tr>
+                <tr><td><code>SHA256SUMS.txt</code></td><td>打开 App 前核对下载的 ZIP 或 DMG 哈希。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre tabindex="0"><code>shasum -a 256 ~/Downloads/HIVE-Harness-0.1.0-beta.1-macOS-arm64.zip
+shasum -a 256 ~/Downloads/HIVE-Harness-0.1.0-beta.1-macOS-arm64.dmg</code></pre>
+          <p>如果 Release 暂时没有构建产物，请使用下方源码构建；不要安装来自非官方镜像的副本。</p>
+          <h3>Gatekeeper 与未公证 Beta</h3>
+          <div class="callout danger"><p class="callout-label">危险 · 绕过前先验证</p><p>Beta 未使用 Apple Developer ID 签名，且<strong>未经公证</strong>，Gatekeeper 可能阻止首次启动。确认文件来自本仓库 Release、SHA-256 一致后，再选择绕过方式。绝不要对来源不明的构建执行移除隔离属性的命令。</p></div>
+          <ol>
+            <li>若 macOS 提示无法验证开发者：在 <strong>Finder</strong> 中右键 <code>HiveHarness.app</code> → <strong>打开</strong>，或按提示前往<strong>系统设置 → 隐私与安全性 → 仍要打开</strong>。</li> <li>若你信任本 Release、已核对哈希，且文件确被隔离，可对已安装副本移除隔离属性：
+              <pre tabindex="0"><code>xattr -dr com.apple.quarantine /Applications/HiveHarness.app</code></pre>
+            </li>
+            <li>若仍无法启动：重新核对 SHA-256、重新下载，必要时从源码构建；不要为此关闭系统安全保护。</li>
+          </ol>
+          <p>源码构建会优先使用本机自签名身份 <code>HIVE's Harness Local Signing</code>。它能让 TCC 与 Keychain 授权在本地重建间保持稳定，但不是 Developer ID，也不代表公证。</p>
+          <h3>方式 B — 从源码构建</h3>
+          <pre tabindex="0"><code>git clone https://github.com/JohnWick6999/HIVEs-Harness.git
+cd HIVEs-Harness
+./scripts/setup_signing.sh   # 可选但推荐：稳定本地签名，保留 TCC / Keychain 授权
+./scripts/build.sh
+./scripts/make_app.sh
+open build/HiveHarness.app</code></pre>
+          <p>应用包生成在 <code>build/HiveHarness.app</code>。只需要 CLI 时，<code>swift build</code> 会生成 <code>.build/debug/hive</code>，用 <code>.build/debug/hive version</code> 检查。完整命令面见<a href="#developer-options">开发者选项</a>与 <a href="../../../docs/HEADLESS.md">HEADLESS.md</a>。</p>
+          <h3>首次启动</h3>
+          <ol>
+            <li>打开 <code>HiveHarness.app</code>。HIVE 会创建数据目录 <code>~/Library/Application Support/HiveHarness/</code> 与工作区 <code>~/Documents/HiveHarness/</code>。</li> <li>首次引导自动打开。默认 English；可在引导顶部选择 <strong>中文</strong> 或 <strong>English</strong> 后再继续，并按<a href="#onboarding">首次引导</a>完成三步。</li>
+            <li>引导完成后打开<strong>设置 → 模型</strong>：添加提供商与模型（或接入本机 Ollama），加入 Agent 回退链并点<strong>保存</strong>。默认设置页是「外观」，不会在引导前抢先读取全部 Key。</li> <li>回到对话发送消息。需要外部执行或写入时，输入区上方会出现审批；建议先从<strong>对话</strong>或<strong>安全</strong>模式开始，并在授予更大权限前查看运行日志。</li>
+          </ol>
+          <div class="callout tip"><p class="callout-label">提示 · 首次授权</p><p>首次创建或读取工作区时，macOS 可能请求访问「文稿」文件夹；首次读取已保存的 Key 时可能出现 Keychain 弹窗。Beta 不使用屏幕录制或辅助功能：Mac Computer Use 尚未实现。</p></div>
+          <p>数据位置、备份与清理分别见<a href="#privacy">隐私</a>、<a href="#keychain">钥匙串</a>与<a href="#backup">备份与恢复</a>。</p>
+        </section>
+        <section id="onboarding" class="doc-section" aria-labelledby="onboarding-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">03</span>首次启动</p><div class="section-title-row"><h2 id="onboarding-title">首次引导</h2><a class="anchor" href="#onboarding" aria-label="首次引导的固定链接">#</a></div></header>
+          <p class="lead">首次启动打开三步引导。本地账号可选；使用条款与隐私声明确认不可跳过。</p>
+          <p>全新安装会显示引导；若检测到本地账号快照但当前配置缺失（疑似卸载重装），也会显示。引导为固定尺寸 Sheet，不能用 <kbd>Esc</kbd> 关闭；退出重开仍会回到引导。</p>
+          <h3>三步流程</h3>
+          <ol>
+            <li><strong>了解功能。</strong>四张卡片介绍对话与工具、任务看板、worktree 团队，以及本地与可审计。顶部语言选择器可选 <strong>English</strong> 或 <strong>中文</strong>，默认 English。<strong>跳过引导</strong>会直接前往条款确认，但条款仍必须同意。</li> <li><strong>可选本地账号。</strong>填显示名后点<strong>创建本地账号并继续</strong>，或点<strong>跳过本地账号</strong>。不要求邮箱、手机号或密码，也不会联网上传。若检测到已有本机快照，则提供<strong>恢复设置并继续</strong>或<strong>改用新账号</strong>。</li>
+            <li><strong>使用条款与隐私。</strong>必须勾选已阅读并同意<a href="../../../docs/TERMS.md">《使用条款》</a>与<a href="../../../docs/PRIVACY.md">《隐私说明》</a>、理解这是 Beta 测试版；勾选前<strong>同意并进入 HIVE's Harness</strong> 保持禁用。</li>
+          </ol>
+          <p>完成状态保存在本机 UserDefaults 的 <code>hive.onboarding.v1.completed</code>，之后不再展示（重装恢复场景除外）。侧栏显示本地账号显示名；没有本地账号时显示 <strong>HIVE User</strong>，不再显示 macOS 系统用户名。</p>
+          <figure>
+            <a href="../../assets/screenshots/07-onboarding.png" aria-label="打开首次引导截图查看大图"><img src="../../assets/screenshots/07-onboarding.png" alt="HIVE's Harness 首次引导第一步：四张功能卡片、三步指示与开始设置按钮" width="1600" height="1155" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 01</span>首次引导第 1 / 3 步：功能概览。Beta 0.1.0 构建在引导顶部提供语言选择。QA 参考截图，标签为中文。</figcaption>
+          </figure>
+          <div class="callout tip"><p class="callout-label">提示 · 可以跳过什么</p><p>跳过本地账号不影响对话、工具、团队或成本功能；之后可在<strong>设置 → 本地账号</strong>创建。跳过功能概览或账号步骤，都不会跳过条款确认。</p></div>
+          <p>下一步：<a href="#local-account">本地账号保存什么</a>、<a href="#terms">条款覆盖什么</a>。</p>
+        </section>
+        <section id="local-account" class="doc-section" aria-labelledby="local-account-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">04</span>本机身份</p><div class="section-title-row"><h2 id="local-account-title">本地账号</h2><a class="anchor" href="#local-account" aria-label="本地账号的固定链接">#</a></div></header>
+          <p class="lead">本地账号是可选、非云端、只存本机的资料，没有密码、邮箱、手机号或服务器端组件；它用于记住显示名，并在卸载重装后恢复一份非敏感设置快照。</p>
+          <p>文件位于 <code>~/Documents/HiveHarness/.hive/local-account/account.json</code>，包含账号 ID、显示名、时间戳、经清理的配置快照、UI 偏好与 <code>secretsExcluded</code> 标记。保存不会上传，也不需要联网。</p>
+          <h3>保存与不保存</h3>
+          <div class="table-wrap" role="region" aria-label="本地账号快照内容" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">快照会保存</th><th scope="col">快照不会保存</th></tr></thead>
+              <tbody>
+                <tr><td>模型、提供商、回退链与 Agent 偏好</td><td>Provider API Key、在线工具 Key、Gateway Token、GitHub Token、供应链签名密钥——只在 Keychain</td></tr>
+                <tr><td>外观：主题、玻璃强度、侧栏宽度、Token 用量栏等 UI 偏好</td><td>聊天记录、记忆、任务计划、工作区文件与上传</td></tr>
+                <tr><td>成本策略与预算设置</td><td>成本账本、运行日志、检查点、产物或团队状态</td></tr>
+                <tr><td>显示名与创建/更新时间</td><td>密码、邮箱、手机号——HIVE 根本不收集</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>HIVE 从不把 Provider Key 写入 <code>config.json</code>；本地账号写入前会显式清空 Gateway token。但 Base URL 仍可能包含私有地址，因此快照不适合公开分享。</p>
+          <h3>保存、恢复与卸载</h3>
+          <ul>
+            <li><strong>保存。</strong>创建账号时写入当前非敏感设置。<strong>自动保存设置到本地账号</strong>默认开启：开启时，保存模型、Agent 或成本配置会刷新快照。也可随时在<strong>设置 → 本地账号 → 保存当前设置到本地账号</strong>手动更新（包括外观变化）。</li> <li><strong>恢复。</strong>本机重装后，若工作区仍在，可在引导中选择<strong>恢复设置并继续</strong>，或在<strong>设置 → 本地账号 → 从本地账号恢复设置</strong>恢复。只恢复非敏感设置；Key 不在文件中，也不会由快照恢复。Keychain 中可能仍有 Key，需经 macOS 授权读取。</li>
+            <li><strong>重装检测。</strong>若 <code>account.json</code> 存在但当前配置丢失，引导会进入恢复步骤。保留 <code>~/Documents/HiveHarness/</code> 是这条恢复路径的前提。换机时可手动复制 <code>account.json</code>；API Key 必须重新填写。</li> <li><strong>管理。</strong>在<strong>设置 → 本地账号</strong>可重命名、切换自动保存、保存/恢复快照、在 Finder 显示；<strong>删除本地账号</strong>只删快照，不影响 Keychain 条目、工作区文件或聊天记录。</li>
+          </ul>
+          <figure>
+            <a href="../../assets/screenshots/08-local-account.png" aria-label="打开本地账号设置截图查看大图"><img src="../../assets/screenshots/08-local-account.png" alt="本地账号设置：Beta Tester、快照操作、自动保存开关与 account.json 路径" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 02</span>设置 → 本地账号：显示名、快照操作、自动保存与存储路径。QA 参考截图，标签为中文。</figcaption>
+          </figure>
+          <figure>
+            <a href="../../assets/screenshots/10-onboarding-restore.png" aria-label="打开重装恢复引导截图查看大图"><img src="../../assets/screenshots/10-onboarding-restore.png" alt="首次引导检测到已有本地账号，并提供恢复设置并继续" width="1600" height="1155" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 03</span>重装路径：引导找到本机快照，说明会/不会恢复什么，并允许改用新账号。QA 参考截图，标签为中文。</figcaption>
+          </figure>
+          <div class="callout privacy"><p class="callout-label">隐私 · 账号快照不是备份</p><p>快照只保存设置，不保存对话、记忆、产物或工作区文件，也不备份 Keychain、数据库或你的工作。完整备份请用<a href="#backup">备份与恢复</a>；请把 <code>account.json</code> 当作私密文件，它可能含内部主机名或 Base URL。</p></div>
+        </section>
+        <section id="language" class="doc-section" aria-labelledby="language-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">05</span>界面语言</p><div class="section-title-row"><h2 id="language-title">语言</h2><a class="anchor" href="#language" aria-label="语言的固定链接">#</a></div></header>
+          <p class="lead">Beta 0.1.0 默认界面语言为 English。首次引导内可选择中文；之后可在<strong>设置 → 外观</strong>随时切换。</p>
+          <ul>
+            <li><strong>首次启动：</strong>在引导顶部语言选择器选 <strong>English</strong> 或 <strong>中文</strong>，再继续完成步骤。</li> <li><strong>引导之后：</strong>打开<strong>设置 → 外观</strong>，在语言控件中切换并保存/确认。选择与其他 UI 偏好一起保存在本机。</li>
+            <li><strong>文档：</strong>本手册有<a href="../en/index.html" lang="en" hreflang="en">English 页面</a>与中文页面，顶部与页脚均可切换。README 提供 <a href="../../../README.md">中文</a> 与 <a href="../../../README.en.md" lang="en" hreflang="en">English</a>。</li>
+          </ul>
+          <h3>Beta 的英文覆盖范围</h3>
+          <p><strong>English 是默认语言，整个 App 界面均已本地化</strong>：首次引导、本地账号、任务看板、工具与在线增强、对话、模型选择器、安全/工作模式控制、审批条，以及全部设置页（外观与主题、模型、Agent、成本、团队、开发者选项、MCP、技能、网关、记忆、产物、供应链等），包括菜单、占位符、错误与 tooltip。例外：模型指令型内容（内置人格正文）、第三方市场数据、用户/模型生成内容。QA 截图 01–03 与视频拍摄于英文界面落地前；04–15 展示当前英文界面与内置 HTML 帮助。</p>
+          <ul>
+            <li>模型输出、你的提示词、网页抓取内容、可导入的 Skill 或插件文本不会自动翻译。</li> <li>命令名、配置键、文件路径与协议名在两种语言中保持英文原样。</li>
+            <li>手册中的 QA 截图与视频来自英文界面落地前的 Beta 1 QA 构建，因此英文页上的部分标签仍是中文；它们记录的是同一套产品流程。</li>
+          </ul>
+          <div class="callout warn"><p class="callout-label">警告 · 部分覆盖</p><p>如果界面文案与本手册不一致，以运行中的应用为准。发现缺失翻译或文案错位，请在 <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">Issues</a> 报告页面名与脱敏截图。不要附 API Key 或私有工作区内容。</p></div>
+          <p>完整覆盖声明见<a href="#limitations">已知限制中的「英文覆盖范围」</a>。</p>
+        </section>
+        <section id="chat" class="doc-section" aria-labelledby="chat-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">06</span>日常使用</p><div class="section-title-row"><h2 id="chat-title">对话与工作区</h2><a class="anchor" href="#chat" aria-label="对话与工作区的固定链接">#</a></div></header>
+          <p class="lead">主窗口是一个对话工作区：左侧会话，中间消息，按需展开 430 pt 产物预览，输入区承载模式、模型、上下文与审批状态。</p>
+          <div class="table-wrap" role="region" aria-label="主界面各区域" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">区域</th><th scope="col">位置</th><th scope="col">作用</th></tr></thead>
+              <tbody>
+                <tr><td><strong>侧栏</strong></td><td>左侧 200–360 pt，可折叠为 64 pt 图标栏</td><td>新会话、<strong>工作区</strong>（在 Finder 打开 <code>~/Documents/HiveHarness</code>）、会话与已归档、功能入口（插件市场 / 工作台 / 运行日志 / 后台任务），底部头像/显示名 → 设置。拖右边缘调宽，宽度自动保存。</td></tr>
+                <tr><td><strong>头部</strong></td><td>顶部</td><td>左侧人格菜单、会话菜单（新建 / 分叉 / 撤销上一轮 / 清空 / 删除）；右侧 <strong>任务</strong>、<strong>预览</strong>与思考中指示。</td></tr>
+                <tr><td><strong>消息区</strong></td><td>中央</td><td>用户气泡右对齐；HIVE 标识与 Markdown，代码块可复制、表格可横向滚动；内联工具轨迹、审批结果、文件变更徽章与产物卡片。空状态四张引导卡只填输入框，不直接发送。</td></tr>
+                <tr><td><strong>对话轮次轨</strong></td><td>消息区左缘</td><td>每轮短横线；悬停看摘要，点击跳转并高亮；上滑超过 160 pt 出现「回到最新对话」。</td></tr>
+                <tr><td><strong>任务</strong></td><td>头部右侧</td><td>checklist 按钮，有任务时显示 <code>done/total</code>；点击打开 336 pt popover，而不是压在消息上的浮层。见<a href="#task-board">任务看板</a>。</td></tr>
+                <tr><td><strong>输入区</strong></td><td>底部</td><td>输入框（<kbd>Enter</kbd> 发送，<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行）、回形针、工作模式、上下文圆环、模型与推理面板、发送按钮。运行中禁用。</td></tr>
+                <tr><td><strong>审批 / 提问条</strong></td><td>输入区上方</td><td>工具审批（拒绝 / 允许 10 分钟 / 允许一次）或 <code>ask_user</code> 澄清向导；两者都会真正暂停工具循环，直到你作出选择。</td></tr>
+                <tr><td><strong>AI 用量条</strong></td><td>最底部</td><td>总 token、缓存命中、模型轮数、运行次数与工具调用；点 ⓘ 看明细、复制统计或清零当前会话。可在设置 → 外观关闭。</td></tr>
+                <tr><td><strong>产物预览</strong></td><td>右侧 430 pt 面板或独立窗口</td><td>打开当前会话最近产物或本地选择文件。HTML 用 WKWebView；PDF / Office / 图片用 QuickLook；文本/代码用内置查看器。按类型设置打开方式在设置 → 产物；完整版本索引在开发者选项 → 产物台账。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure>
+            <a href="../../assets/screenshots/01-chat.png" aria-label="打开对话主界面截图查看大图"><img src="../../assets/screenshots/01-chat.png" alt="HIVE's Harness 对话主界面：侧栏本地账号 Beta Tester、本地模型回复、头部任务进度与输入区模式和模型控件" width="1600" height="1155" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 04</span>隔离 QA 构建中使用本地 Ollama 的对话界面：头部任务入口（<code>0/3</code>）、安全模式、上下文圆环、本地模型标签与用量条。QA 参考截图。</figcaption>
+          </figure>
+          <h3>会话、分叉与持久化</h3>
+          <ul>
+            <li>新建空白草稿只在内存中，发送首条消息才落库；切走会丢弃空白草稿。</li> <li><strong>分叉</strong>把消息复制到新会话，不带任务计划与上下文统计；<strong>撤销上一轮</strong>删除最后一条用户消息及其后内容，把文本回填输入框，并清空该会话任务计划与上下文状态。</li>
+            <li>侧栏会话菜单可重命名、归档（在「已归档」恢复或删除）、删除（需确认，清聊天、计划、上下文与运行记录）。重命名持久化，不被自动标题覆盖。</li> <li>会话、任务计划、记忆、运行日志与用量按人格隔离；工作区文件共享。切换头部人格即切换整套上下文。</li>
+            <li><strong>Beta 没有「停止生成」按钮。</strong>可拒绝审批或等本轮结束；真卡住时退出重开，遗留 <code>running</code> 运行会标记为 <code>interrupted</code>，已保存内容保留。</li>
+          </ul>
+          <h3>附件与主动澄清</h3>
+          <p>回形针一次最多 <strong>12 个文件</strong>、单个 <strong>≤ 30 MB</strong>；文件复制到 <code>~/Documents/HiveHarness/uploads/</code>，路径清单附在消息末尾，由 Agent 用 <code>read_file</code> 读取；超限会跳过并提示。Beta 中图片附件<strong>不会</strong>自动编码为视觉输入：文本用 <code>read_file</code>，PDF 用 <code>read_pdf</code>，Office 用 <code>office_*</code>（需完全控制、审批与本机安装 Microsoft Office）。</p>
+          <p>关键信息缺失时，Agent 可调用 <code>ask_user</code> 暂停工具循环。问题卡一次 2–4 问，支持上一步/下一步、保留选择、推荐项、自由补充与跳过；回答作为工具结果回填后才继续。<strong>设置 → Agent → 主动提问</strong>有「关闭 / 平衡（默认）/ 积极」三档。跳过意味着模型采用最保守、可逆的方案并说明假设。问答进运行日志「问答」页签；网关不暴露 <code>ask_user</code>。</p>
+          <h3>工作模式、审批与命令沙箱</h3>
+          <div class="table-wrap" role="region" aria-label="工作模式权限" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">模式</th><th scope="col">可以做</th><th scope="col">边界</th></tr></thead>
+              <tbody>
+                <tr><td><strong>对话</strong>（<code>chat</code>）</td><td>读/搜索文件、读 PDF、检索记忆、任务看板、技能、<code>ask_user</code>、只读子代理。</td><td>不能写文件、跑命令、联网、用 MCP、Office 或浏览器。</td></tr>
+                <tr><td><strong>安全</strong>（<code>sandbox</code>，默认）</td><td>增加工作区内写入、经 <code>.hive/policy.json</code> + Seatbelt 的 <code>run_command</code>，以及 Git/工作台变更；可在文件策略下读取工作区外路径。</td><td>单一简单命令（无管道、重定向、串联或替换），默认禁网；未知命令需审批，deny 命令直接拒绝。不暴露 <code>shell</code>、MCP、浏览器、Office 或原始 HTTP。</td></tr>
+                <tr><td><strong>完全控制</strong>（<code>full</code>）</td><td>全部工具：工作区外写入、<code>shell</code>、<code>http_get</code>、<code>web_search</code>、Office、MCP、受控浏览器与本机 Agent 调用。</td><td>外部写入与外部执行需审批；切换前需系统身份验证（Touch ID 或登录密码）。<code>shell</code> 获批后在宿主机直接执行，无 Seatbelt 隔离。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>审批条显示工具名与目标，按钮为<strong>拒绝 / 允许 10 分钟 / 允许一次</strong>。10 分钟租约按「工具 + 目标」限定（如命令、host、路径），切换模式/会话或重启即失效；读取不可信网页后，taint 会阻止租约复用。审批约 5 分钟无响应按拒绝处理。浏览器动作与 taint 后的联网始终新鲜审批。审批与工具结果写运行日志。</p>
+          <div class="callout danger"><p class="callout-label">危险 · 完全控制是宿主机权限</p><p>在完全控制下批准一条 <code>shell</code> 命令后，它会以你的用户权限直接在 Mac 上执行。Seatbelt 命令沙箱只覆盖 <code>run_command</code>，不覆盖任意 shell。不要批准未读过的命令或脚本，也不要把真实密钥粘进提示词、工具参数或浏览器表单。</p></div>
+          <h3>运行日志、文件变更与预览</h3>
+          <ul>
+            <li><strong>运行日志</strong>位于侧栏「功能 → 运行日志」，列出当前会话、当前人格最近 100 条运行。选中后可单步/播放事件时间线、查看「问答」、在「文件」页签看行级 diff 并恢复单文件或整轮。「复制 JSON」会在尽力脱敏后复制运行记录；完整导出用 <code>hive trace export</code>。回放只展示，不重跑工具。</li> <li><strong>检查点</strong>在 run 开始时快照工作区文本文件、结束时 diff，独立于 Git。恢复默认校验当前 hash：本轮之后又被修改的文件会被拒绝，除非明确强制覆盖；整轮恢复先全量预检，有冲突或快照截断则不写任何文件。范围是 UTF-8 文本、单文件 ≤ 1 MB、最多 3,000 文件、约保留最近 100 轮。</li>
+            <li><strong>文件变更徽章</strong>在输入区上方显示 <code>N 个文件 +X −Y</code>，悬停看 diff，点击固定。<strong>工作台 → 变更</strong>提供 Git 状态/diff、分支、暂存、提交、推送与 PR；Shell 页签仅完全控制可用，且为宿主机执行。</li> <li><strong>后台任务</strong>（侧栏 → 后台任务）显示子代理或长任务的状态、结果、取消、重试与清理。重启后未完成项标记「已中断」，不自动续跑；详见<a href="#agent">Agent</a>。</li>
+          </ul>
+          <div class="callout warn"><p class="callout-label">警告 · Beta 实用边界</p><p>没有停止生成、全局搜索/命令面板、内置编辑器或工作区切换 UI：App 工作区固定为 <code>~/Documents/HiveHarness</code>（其他目录请用 CLI 的 <code>--workspace</code>）。强杀（SIGKILL）可能丢失最后一段尚未落盘的流式文本。检查点不覆盖二进制或 Office 文件，也不能替代 Git。</p></div>
+        </section>
+        <section id="task-board" class="doc-section" aria-labelledby="task-board-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">07</span>任务计划</p><div class="section-title-row"><h2 id="task-board-title">任务看板</h2><a class="anchor" href="#task-board" aria-label="任务看板的固定链接">#</a></div></header>
+          <p class="lead">任务看板是从头部 <strong>任务</strong> 按钮打开的紧凑 popover——不是常驻面板，也不是消息区的悬浮浮层。它让 Agent 预测后续步骤，也让你直接修正计划。</p>
+          <figure>
+            <a href="../../assets/screenshots/02-task-capsule.png" aria-label="打开任务入口截图查看大图"><img src="../../assets/screenshots/02-task-capsule.png" alt="头部任务按钮显示 0/3，并展开 336 pt 的 popover 看板，包含本轮与下一轮任务" width="1600" height="1155" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 05</span>头部<strong>任务</strong>入口的 <code>0/3</code> 进度与 popover。看板锚定在头部按钮、使用实底卡片，不再用悬浮胶囊遮挡首条消息。QA 参考截图。</figcaption>
+          </figure>
+          <h3>入口与显示规则</h3>
+          <ul>
+            <li>checklist 按钮始终位于头部。没有未完成任务且没有运行中任务时只显示<strong>任务</strong>，不显示计数；点击仍可打开看板添加任务。</li> <li>存在可见的 <code>pending</code> / <code>inProgress</code> 任务，或全部可见任务已完成但本轮仍在运行时，显示琥珀色 <code>done/total</code>。</li>
+            <li><code>cancelled</code> 任务隐藏，不计入分子和分母；仍保存在存储中，可从「更多」菜单或归档区恢复、删除。</li> <li>未点击时不会自动出现看板内容。点外部或按 <kbd>Esc</kbd> 关闭，不推挤聊天与输入框。</li>
+          </ul>
+          <h3>看板内部</h3>
+          <ul>
+            <li><strong>尺寸：</strong>固定宽 336 pt；1–2 个可见任务自适应高度，超过 2 个在最高 208 pt 的列表内滚动。卡片使用窗口实底与阴影，不再半透明透出正文。</li> <li><strong>分组：</strong>「本轮 / 下一轮 / 后续」，预计轮次 1–8；已完成/已取消项进入可展开的<strong>已归档 N</strong>。</li>
+            <li><strong>添加：</strong>右上 <code>+</code> 或底部「添加任务」→ 填内容与预计轮次 → <kbd>Return</kbd> / 添加。Agent 的 <code>todowrite</code> 也写同一份计划。</li> <li><strong>行内控件：</strong>状态菜单、标题（最多两行）、优先级菜单、编辑铅笔与「更多」菜单（状态 / 优先级 / 预计轮次 / 上移 / 下移 / 删除）。标题不再被 8 个行内控件挤成竖排。</li>
+            <li><strong>批量与协作：</strong>卡片头部「更多」可全部完成/全部取消；<code>origin=user</code> 条目带人物标记，Agent 不覆盖。Agent 用 <code>expectedRevision</code> 写入；冲突时出现「保留我的 / 采用最新」，错误时提供「刷新」。</li> <li><strong>滚动与归档：</strong>成功结束一回合后 round 2→1、3→2，已完成/已取消项归档；失败或取消的回合不滚动；删除或取消的任务不再计入进度。</li>
+          </ul>
+          <figure class="figure-narrow">
+            <a href="../../assets/screenshots/03-task-board.png" aria-label="打开任务看板细节截图查看大图"><img src="../../assets/screenshots/03-task-board.png" alt="任务看板 popover 特写：三个任务的状态、标题、优先级、编辑与更多菜单" width="718" height="582" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 06</span>三个任务时的紧凑看板；行内只留下状态、标题、优先级、编辑与「更多」；分组标题显示轮次，底部为添加。QA 参考截图。</figcaption>
+          </figure>
+          <h3>与团队联动</h3>
+          <p><strong>设置 → 团队</strong>取计划中当前未完成项（最多 4 个）创建团队；团队状态按标题匹配回写同一份计划：<code>queued</code> / <code>failed</code> / <code>skippedBudget</code> → <code>pending</code>，<code>running</code> → <code>inProgress</code>，<code>completed</code> → <code>completed</code>，<code>cancelled</code> → <code>cancelled</code>。未匹配项与用户条目保留；头部进度、看板与团队面板读同一份计划。完整流程见<a href="#team">团队</a>。</p>
+          <div class="callout warn"><p class="callout-label">警告 · 边界</p><p>看板不能拖拽、停靠或与长对话并排；没有真正的拖拽排序，上下移动在「更多」菜单。没有耗时或成本聚合；窗口很小时可能覆盖部分消息（点外部关闭）。SwiftUI 布局没有自动化 UI 测试，由策略单测与隔离 QA 覆盖。</p></div>
+        </section>
+        <section id="models" class="doc-section" aria-labelledby="models-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">08</span>模型</p><div class="section-title-row"><h2 id="models-title">模型与 API Key</h2><a class="anchor" href="#models" aria-label="模型与 API Key 的固定链接">#</a></div></header>
+          <p class="lead">HIVE 可以用你自己的 Key 调用云端提供商、接入本机 Ollama，或在没有可用真实模型时回退到明确的本地占位回复。云模型 Key 只存 macOS Keychain。</p>
+          <h3>三种获得回复的方式</h3>
+          <div class="table-wrap compact" role="region" aria-label="模型接入方式" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">方式</th><th scope="col">需要 Key</th><th scope="col">适用</th></tr></thead>
+              <tbody>
+                <tr><td><strong>云端提供商</strong></td><td>需要</td><td>OpenAI 兼容、Anthropic 兼容或 Responses 端点，如 DeepSeek、OpenAI 或中转型端点；费用由你向提供商结算。</td></tr>
+                <tr><td><strong>本机 Ollama</strong></td><td>不需要</td><td>离线或隐私敏感任务、零 API 成本；需本机已安装 Ollama 与模型。</td></tr>
+                <tr><td><strong><code>local-fallback</code></strong></td><td>不需要</td><td>所有候选项缺失、禁用或不可用时的明确占位回复，<strong>不是真实模型回答</strong>。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>配置云端模型</h3>
+          <ol>
+            <li><strong>设置 → 模型 → 提供商 → 添加：</strong>填名称、端点类型、Base URL（API 根地址，不要手动拼 <code>/chat/completions</code>）、启用开关；在 <strong>API Key</strong> SecureField 粘贴 Key；选择 <strong>API 协议</strong>。</li> <li><strong>模型 → 添加：</strong>选提供商、展示名与真实<strong>模型 ID</strong>（如 <code>deepseek-chat</code>）；设置启用、自动或手动上下文窗口、输出 token 上限与能力标签（工具 / 视觉 / 仅辅助）。</li>
+            <li><strong>Agent 回退链：</strong>按优先级加入模型，可上移、下移、移除；这是 Agent 使用的默认模型组。</li> <li>右上角<strong>保存</strong>；在输入区的模型面板选一个可用模型即设为首选，可在同一面板调推理强度。</li>
+          </ol>
+          <div class="table-wrap" role="region" aria-label="API 协议" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">协议</th><th scope="col">端点形式</th><th scope="col">说明</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Chat Completions</strong>（默认）</td><td><code>/chat/completions</code></td><td>OpenAI 兼容、DeepSeek 官方与多数中转；Ollama 唯一支持的格式。</td></tr>
+                <tr><td><strong>Responses</strong></td><td><code>/responses</code></td><td>OpenAI Responses / Codex 风格；无状态，每轮回传完整 input；推理与缓存字段映射到统一结构。</td></tr>
+                <tr><td><strong>Anthropic Messages</strong></td><td><code>/v1/messages</code></td><td>Anthropic / Claude 生态；<code>x-api-key</code>、顶层 system 与 <code>tool_use</code> / <code>tool_result</code> 块。DeepSeek Anthropic 用 <code>https://api.deepseek.com/anthropic</code>。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>「OpenAI 兼容」是端点/鉴权类型，不是响应格式；三种协议的请求体与流式事件不同。一个提供商只能选一种协议，同一厂商要同时用 Chat 和 Responses 就建两个提供商。自定义代理请填完整 Base URL；旧配置缺失协议时回落到 Chat Completions。</p>
+          <h3>本机 Ollama</h3>
+          <p>在<strong>设置 → 模型 → 本地模型（Ollama）</strong>保留默认地址 <code>http://127.0.0.1:11434</code> 或改本机端口，点<strong>扫描本机</strong>。HIVE 调 <code>/api/tags</code> 与 <code>/api/show</code>，展示参数量、量化、实际 serving 上下文与工具/视觉/思考能力。<strong>接入并设为首选</strong>会创建或复用 Ollama 提供商、注册模型并放到 Agent 回退链首位，无需 Key。也兼容 <code>http://127.0.0.1:11500/v1</code> 这类本地 OpenAI 兼容端点（Key 作为 Bearer token）。</p>
+          <h3>回退链、上下文与推理</h3>
+          <ul>
+            <li><strong>回退链：</strong>按顺序调用；模型请求失败（网络、限流、HTTP 错误）自动换下一个；<em>工具调用</em>失败作为工具结果回填，不切换模型。所有候选禁用或无 Key 时退化为 <code>local-fallback</code>，并可能提示未配置主模型 API Key；它不是模型回答。配置层支持 <code>modelGroups</code>，但 Beta 设置界面只编辑默认 Agent 模型组，没有多组管理 UI。</li> <li><strong>上下文：</strong>自动上下文按模型名匹配已知窗口（如 <code>deepseek-flash</code> / <code>deepseek-v4</code> 识别为 100M tokens），也可关闭后手填；输出上限与上下文窗口是两件事。可用预算约 <strong>85%</strong> 时自动压缩早期历史，保留最近两轮并生成交接摘要；仍超时再节选超长工具结果。上下文圆环优先显示上次请求的真实 prompt token，缺失才用本地估算。点开看 <strong>Context Bill</strong>：系统提示、规则、记忆与收据、技能索引、任务计划、仓库地图、摘要、历史、工具结果、工具定义等。原始历史仍完整保存在本地；账单描述最近一次请求，不是发送前预览。</li>
+            <li><strong>推理强度：</strong>关闭 / 低 / 中 / 高 / 极高。DeepSeek 发送 <code>thinking</code> 与 <code>reasoning_effort</code>（「中」由服务端映射为 high，「极高」发 <code>max</code>），并在工具轮次回传 <code>reasoning_content</code>；OpenAI 兼容模型「极高」发 high；关闭则不发送。</li>
+          </ul>
+          <figure>
+            <a href="../../assets/screenshots/04-models.png" aria-label="打开模型设置截图查看大图"><img src="../../assets/screenshots/04-models.png" alt="模型设置：已发现的本地 Ollama 模型、Agent 回退链与提供商配置" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 07</span>隔离 QA 构建中的设置 → 模型：本地 Ollama 发现、一键首选、Agent 回退链与提供商字段。QA 参考截图。</figcaption>
+          </figure>
+          <div class="callout danger"><p class="callout-label">危险 · Key 处理</p><p>只把 Key 填进 <strong>API Key</strong> 字段。不要填进模型名或展示名：HIVE 会检测 <code>sk-</code> 类值并提示/拒绝。Key 不应出现在提示词、附件、截图、Issue、浏览器表单或 <code>servers.json</code> headers 中。工具 trace 与运行 JSON 可能包含原始参数，分享前请检查。</p></div>
+          <p>Keychain 授权、分槽存储与清理见<a href="#keychain">钥匙串</a>；预算与成本见<a href="#cost">成本</a>。</p>
+        </section>
+        <section id="tools" class="doc-section" aria-labelledby="tools-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">09</span>工具</p><div class="section-title-row"><h2 id="tools-title">本地工具</h2><a class="anchor" href="#tools" aria-label="本地工具的固定链接">#</a></div></header>
+          <p class="lead">六个小型本地只读工具处理日常计算与文本检查，不必为此进入 shell。它们默认开启，可逐项关闭；在线增强是独立的一层，默认关闭。</p>
+          <div class="table-wrap" role="region" aria-label="六个本地实用工具" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">工具</th><th scope="col">作用</th><th scope="col">输入与上限</th><th scope="col">边界</th></tr></thead>
+              <tbody>
+                <tr><td><code>calc</code></td><td>安全算术求值，不执行代码。</td><td>支持 <code>+ − * / % ^</code>、括号、一元符号，以及 <code>sqrt</code>、<code>log</code>、<code>sin</code>、<code>min</code>、<code>max</code> 等函数；常量 <code>pi</code>、<code>e</code>。</td><td>使用 <code>Double</code>（约 12 位有效数字），不适合精确货币、大整数或财务核算。</td></tr>
+                <tr><td><code>json_query</code></td><td>查询或美化 JSON。</td><td>内联 JSON 或工作区文件；路径如 <code>users[0].name</code>、<code>.key</code>、<code>["key"]</code>、<code>[#]</code> / <code>[length]</code>、可选 <code>$.</code> 前缀；空查询美化输出；文件 2 MB 上限；输出 8,000 字符截断。</td><td>是路径子集，不是完整 JSONPath / JSON Pointer；无过滤器、通配符或点号键（用 <code>["a.b"]</code>）。</td></tr>
+                <tr><td><code>datetime</code></td><td>报告当前日期时间。</td><td>IANA 时区；格式 <code>iso8601</code>（默认）/ <code>date</code> / <code>time</code> / <code>unix</code> / <code>human</code>。</td><td>只报「现在」，不做日期加减或时区换算；依赖系统时钟。</td></tr>
+                <tr><td><code>hash_text</code></td><td>计算校验摘要。</td><td>文本或工作区文件（≤ 10 MB）；<code>sha256</code>（默认）/ <code>sha1</code> / <code>md5</code>。</td><td>SHA-1 / MD5 仅用于旧校验和；无 HMAC / SHA-512，禁止当作密码或签名安全。</td></tr>
+                <tr><td><code>diff_text</code></td><td>以 unified 行级 diff 对比两段文本或文件。</td><td>两段文本或两个工作区路径；输出 12,000 字符截断；超大输入退化为逐行替换。</td><td>简化 unified diff，无精细 context hunk 或自定义标签；只读，不写文件。</td></tr>
+                <tr><td><code>regex</code></td><td>正则匹配或替换文本，含捕获组。</td><td>pattern、text 或工作区文件；<code>match</code> / <code>replace</code>；可设忽略大小写、多行、dot 匹配换行；输入 2 MB 上限。</td><td>NSRegularExpression，无超时、pattern 无长度上限 → 对抗性模式有 <strong>ReDoS 风险</strong>；只返回文本，不写文件。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>开关与暴露</h3>
+          <ul>
+            <li>在<strong>设置 → 工具 → 启用扩展实用工具</strong>中控制：总开关管六个工具，每行另有独立开关；总开关关闭则六个都不注册，单项关闭优先。</li> <li>它们只读、纯本地，不在网关的窄只读白名单中；也不会取代核心读/写/搜索/记忆/计划/审批工具，后者仍由工作模式控制。</li>
+            <li>工具按相关性暴露：选择器依据用户消息与历史选择合适工具，避免把全部定义塞进每个请求；匹配时模型仍可正常调用。</li>
+          </ul>
+          <div class="callout tip"><p class="callout-label">提示 · 留在安全模式</p><p>小任务优先用 <code>calc</code>、<code>json_query</code>、<code>datetime</code>、<code>hash_text</code>、<code>diff_text</code>、<code>regex</code>，不要动辄升级到 <code>shell</code>。它们不能执行命令，结果也会进入工具 trace。</p></div>
+          <p>在线层是独立开关，见<a href="#online-tools">在线增强</a>；工具调研与后续候选（如 <code>csv_query</code>）见 <a href="../../../docs/TOOLS_RESEARCH.md">TOOLS_RESEARCH.md</a>。</p>
+        </section>
+        <section id="online-tools" class="doc-section" aria-labelledby="online-tools-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">10</span>在线增强</p><div class="section-title-row"><h2 id="online-tools-title">在线增强</h2><a class="anchor" href="#online-tools" aria-label="在线增强的固定链接">#</a></div></header>
+          <p class="lead">在线增强<strong>默认关闭</strong>。启用后，HIVE 可把目标 URL 或搜索词发给一个第三方提供商；仅完全控制模式可用，每次调用需审批，成功后给本轮打 taint 标记。</p>
+          <div class="table-wrap compact" role="region" aria-label="在线工具提供商" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">提供商</th><th scope="col">注册工具</th><th scope="col">Key 与端点</th><th scope="col">什么离开本机</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Jina Reader</strong>（默认）</td><td><code>web_extract</code></td><td>Key 可选（免费档有限速；填 Key 可提升配额）；固定 <code>https://r.jina.ai/</code> 端点。</td><td>目标 URL（含查询参数）发给 Jina。</td></tr>
+                <tr><td><strong>Tavily</strong></td><td><code>web_extract</code> 与 <code>online_search</code></td><td>必须填你的 Tavily API Key；固定 <code>https://api.tavily.com/</code> 端点。</td><td>查询词或 URL（及你的 Key）发给 Tavily；其搜索索引与基础设施收到请求。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout privacy"><p class="callout-label">隐私 · 数据会离开本机</p><p>启用后，查询词或 URL 与请求元数据（如公网 IP）会发送给所选提供商；结果还会进入对话上下文，并可能随之后的请求发给已配置的云模型。不要发送私有 URL、凭据或敏感查询参数。请阅读各提供商隐私政策；HIVE 不代理、不托管这些服务。</p></div>
+          <h3>启用与控制</h3>
+          <ol>
+            <li>打开<strong>设置 → 工具 → 在线增强工具（非本地，默认关闭）</strong>，开启总开关并选择 <strong>Jina Reader</strong> 或 <strong>Tavily</strong>。</li> <li>把 Key 填入对应提供商的输入框，点<strong>保存 Key</strong>；<strong>显示 / 隐藏</strong>控制明文显示，<strong>清除 Key</strong>删除。Key 按 provider 分槽存 Keychain：<code>tools.jina.api_key</code> / <code>tools.tavily.api_key</code>。切换提供商时读取另一槽并清空输入，旧 Key 不会发给新服务。</li>
+            <li>在完全控制模式下请求正文抽取或在线搜索，每次调用都需审批。成功后本轮被 taint：下一次联网必须重新审批，不能复用 10 分钟租约。对话和安全模式不暴露这些工具；设置变更对新运行生效，进行中的运行保持原工具集。</li>
+          </ol>
+          <p><code>web_extract</code> 接受公网 <code>http</code>/<code>https</code> URL 与可选 <code>max_chars</code>（500–20,000，默认 8,000）；<code>online_search</code> 接受 query 与 1–10 条结果（默认 5）。本机/私网 URL 拒绝。HIVE 只使用官方固定 HTTPS 端点；自定义 <code>online_endpoint</code> 值会被<strong>忽略</strong>，不能作为覆写，Beta 也没有自托管端点路径。返回内容是提供商抽取的文本，不返回原始 HTML、cookie 或浏览器截图；不保证 JS 站点、付费墙或登录内容。</p>
+          <figure>
+            <a href="../../assets/screenshots/09-tools.png" aria-label="打开工具设置截图查看大图"><img src="../../assets/screenshots/09-tools.png" alt="工具设置：六个本地开关与默认关闭的在线增强卡片，含 Jina Reader 和 Tavily 选项" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 08</span>设置 → 工具：六个本地工具（默认开）与在线增强卡片（默认关），含提供商选择、Key 输入与外发提示。该截图早于最终的分槽 Key 文案；QA 参考截图。</figcaption>
+          </figure>
+          <div class="callout warn"><p class="callout-label">警告 · 验证状态与无自动回退</p><p>Beta QA 中，live Jina 请求在 QA 网络约 35 秒后超时；Tavily 未使用真实 Key 验证。协议、鉴权、SSRF 拒绝、按 provider 分槽 Key 与 taint 接线由单测和 mock 覆盖；在线链路<strong>未在真实付费服务上端到端验证成功</strong>。失败会明确报错，不会静默改用另一家或内置搜索；未实现自动 provider 回退，也未接 SearXNG、Brave、Exa、Firecrawl。没有在线工具单项开关（只有总开关与 provider 选择）、连接测试、额度或成本跟踪。</p></div>
+          <p>调研、提供商对比与后续方案见 <a href="../../../docs/TOOLS_RESEARCH.md">TOOLS_RESEARCH.md</a>。应急方案始终是关闭在线增强，改用本地工具或获批的内置联网工具。</p>
+        </section>
+        <section id="settings" class="doc-section" aria-labelledby="settings-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">11</span>配置</p><div class="section-title-row"><h2 id="settings-title">设置</h2><a class="anchor" href="#settings" aria-label="设置的固定链接">#</a></div></header>
+          <p class="lead">设置共有 19 页，分两组：12 个常用页，以及 7 个<strong>默认折叠</strong>的开发者选项页。HIVE 默认打开<strong>外观</strong>而不是模型，避免一进设置就读取全部 Keychain Key。</p>
+          <p>通过侧栏底部头像/显示名打开设置，或按 <kbd>⌘,</kbd>。窗口 940 × 700，高度较小时侧栏可滚动。常用组始终可见；点击<strong>开发者选项 7</strong>展开高级组，展开/收起状态会被记住。</p>
+          <h3>常用 — 12 项</h3>
+          <div class="table-wrap compact" role="region" aria-label="常用设置页" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">页面</th><th scope="col">内容</th></tr></thead>
+              <tbody>
+                <tr><td><strong>外观</strong></td><td>界面语言、主题、液态玻璃强度、侧栏宽度、Token 用量栏显隐与恢复默认；默认落地页。见<a href="#appearance">外观</a>。</td></tr>
+                <tr><td><strong>模型</strong></td><td>Ollama 扫描/接入、提供商、API 协议与 Key（Keychain）、模型、上下文/输出与 Agent 回退链。见<a href="#models">模型</a>。</td></tr>
+                <tr><td><strong>Agent</strong></td><td>默认人格、最大工具轮数、主动提问、自动诊断、技能提案、Hooks/浏览器开关与存储路径。见<a href="#agent">Agent</a>。</td></tr>
+                <tr><td><strong>工具</strong></td><td>6 个本地工具总开关与单项开关；可选 Jina Reader / Tavily 在线增强（默认关）。见<a href="#tools">本地工具</a>、<a href="#online-tools">在线增强</a>。</td></tr>
+                <tr><td><strong>人格</strong></td><td>7 个内置人格与自定义人格；编辑、恢复默认、增删；按人格隔离。</td></tr>
+                <tr><td><strong>本地账号</strong></td><td>可选本机显示名与非敏感快照；重命名、自动保存、保存/恢复、删除。见<a href="#local-account">本地账号</a>。</td></tr>
+                <tr><td><strong>成本</strong></td><td>记账与预算保护、预算/周期、超限动作与降级模型、报表、未定价提示与账本路径；默认关闭。见<a href="#cost">成本</a>。</td></tr>
+                <tr><td><strong>团队</strong></td><td>从未完成任务创建 worktree 团队、并发 2–4、软预算、暂停/恢复/取消、审查与合并。见<a href="#team">团队</a>。</td></tr>
+                <tr><td><strong>产物</strong></td><td>按 HTML / PDF / Office / 图片 / 文本 / 代码 / 其它设置打开方式：右侧边栏 / 独立窗口 / 系统默认应用；一键全部恢复右侧边栏。</td></tr>
+                <tr><td><strong>记忆</strong></td><td>待复核收件箱、已启用、已归档；搜索、添加、编辑、删除；按当前人格隔离。见<a href="#agent">Agent → 人格与记忆</a>。</td></tr>
+                <tr><td><strong>帮助</strong></td><td>内置 18 个主题的离线搜索帮助与完整 HTML 帮助入口。见<a href="#help">帮助</a>。</td></tr>
+                <tr><td><strong>关于</strong></td><td>产品名、版本（Beta 0.1.0）、构建号、Beta 提示与 GitHub 链接。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>开发者选项 — 7 项，默认折叠</h3>
+          <p>这些是给需要配置规则、自动化、供应链或集成面的高级用户准备的。<strong>日常使用无需修改其中任何一项。</strong>点击分组标题展开；标题显示数量与箭头并记住状态，展开不会开启任何功能。</p>
+          <div class="table-wrap compact" role="region" aria-label="开发者选项页" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">页面</th><th scope="col">用途</th><th scope="col">默认 / 边界</th></tr></thead>
+              <tbody>
+                <tr><td><strong>规则</strong></td><td>查看项目规则来源、范围、优先级与内容；重新扫描；启用/关闭。</td><td>默认开启；只读、不执行，从工作区加载。</td></tr>
+                <tr><td><strong>自动化</strong></td><td>本地定时 / 文件 / Git HEAD 自动化：开关、重新扫描、上次运行、立即运行；配置编辑在 <code>.hive/automations.json</code>。</td><td>默认关闭；仅 App 运行时轮询；固定只读。</td></tr>
+                <tr><td><strong>产物台账</strong></td><td>独立产物版本索引：SHA-256、blob、保留期、恢复与在 Finder 显示。</td><td>手动页；默认保留 30 天；无加密。</td></tr>
+                <tr><td><strong>供应链</strong></td><td>哈希与权限清单、Ed25519 签名与信任、篡改审计、隔离与恢复。</td><td>需显式审计/盖章；本地信任；无 PKI。</td></tr>
+                <tr><td><strong>MCP</strong></td><td>编辑 <code>mcp/servers.json</code>（stdio / Streamable HTTP）；保存并重载；工具名 <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>。</td><td>需手动配置；仅完全控制 + 每次审批。</td></tr>
+                <tr><td><strong>技能</strong></td><td>启用/重载、打开目录、归档 30 天未用技能、审阅提案、版本与回滚。</td><td>声明式技能；提案需人工批准。</td></tr>
+                <tr><td><strong>网关</strong></td><td>本地 OpenAI 兼容网关：端口、必需 Bearer Token、人格、启停与客户端 URL。</td><td>默认关闭；仅 loopback；只读工具。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>各页详情与安全模型见<a href="#developer-options">开发者选项</a>。配置保存在 <code>~/Library/Application Support/HiveHarness/config.json</code>，密钥不会写入其中。整个设置窗口均已本地化；在<a href="#appearance">外观</a>切换语言后立即生效，无需重启。</p>
+        </section>
+        <section id="appearance" class="doc-section" aria-labelledby="appearance-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">12</span>外观</p><div class="section-title-row"><h2 id="appearance-title">外观</h2><a class="anchor" href="#appearance" aria-label="外观的固定链接">#</a></div></header>
+          <p class="lead">外观决定 HIVE 的视觉与界面语言。它是默认设置页，因此打开设置是一个低风险操作，不会立刻读取已存 API Key。</p>
+          <ul>
+            <li><strong>语言：</strong>在 <strong>English</strong> 与 <strong>中文</strong>之间切换；默认 English。覆盖范围见<a href="#language">语言</a>。</li> <li><strong>主题：</strong>跟随系统 / 浅色 / 深色。</li>
+            <li><strong>液态玻璃强度：</strong>0–100%，默认 <strong>55%</strong>（文档把它描述为接近 Apple 桌面卡片的强度）；影响框架的高光、边缘折射与阴影，正文保持不透明。macOS 26+ 优先使用 Apple Liquid Glass；旧系统回退为材质 + 高光 + 边缘效果。</li> <li><strong>侧栏宽度：</strong>200–360 pt，默认 240 pt；也可直接拖动侧栏右边缘，宽度自动保存。</li>
+            <li><strong>显示底部 Token 用量栏：</strong>控制聊天底部的 token、缓存命中、轮次与工具调用统计。</li> <li><strong>实时玻璃预览</strong>在滑动时即时显示效果；<strong>恢复默认外观</strong>还原设计默认值。</li>
+          </ul>
+          <figure>
+            <a href="../../assets/screenshots/11-appearance.png" aria-label="打开外观设置截图查看大图"><img src="../../assets/screenshots/11-appearance.png" alt="外观设置：主题、玻璃强度、实时预览、侧栏宽度与 Token 用量栏开关" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 09</span>语言控件加入前的 QA 外观页；主题、玻璃、预览、侧栏宽度与 Token 栏控件相同。QA 参考截图。</figcaption>
+          </figure>
+          <div class="callout warn"><p class="callout-label">警告 · 验证覆盖</p><p>QA 只系统验证了深色跟随系统外观与默认窗口尺寸；浅色主题、不同窗口尺寸/字体缩放及 VoiceOver 未系统测试。若出现布局或对比度问题，请在脱敏报告中附 macOS 版本与窗口尺寸。</p></div>
+          <p>下一步：<a href="#agent">Agent</a>，或回到<a href="#settings">设置</a>查看全部页面。</p>
+        </section>
+        <section id="agent" class="doc-section" aria-labelledby="agent-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">13</span>Agent 行为</p><div class="section-title-row"><h2 id="agent-title">Agent</h2><a class="anchor" href="#agent" aria-label="Agent 的固定链接">#</a></div></header>
+          <p class="lead">Agent 页设置 HIVE 如何计划、提问、诊断和使用高级集成。多数日常使用可以保留默认值。</p>
+          <h3>默认值一览</h3>
+          <div class="table-wrap compact" role="region" aria-label="默认 Agent 设置" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">设置</th><th scope="col">默认值</th></tr></thead>
+              <tbody>
+                <tr><td>工作模式</td><td><strong>安全</strong>（<code>sandbox</code>）</td></tr>
+                <tr><td>人格</td><td><code>assistant</code>（HIVE）</td></tr>
+                <tr><td>最大工具轮数</td><td>12（可配 1–40）</td></tr>
+                <tr><td>主动提问</td><td>平衡（关闭 / 平衡 / 积极）</td></tr>
+                <tr><td>推理强度</td><td>中（关闭 / 低 / 中 / 高 / 极高）</td></tr>
+                <tr><td>自动 SourceKit-LSP 诊断</td><td>开</td></tr>
+                <tr><td>项目规则</td><td>开</td></tr>
+                <tr><td>成功后自动提炼技能提案</td><td>开（提案仍需人工批准）</td></tr>
+                <tr><td>Hooks、自动化、受控浏览器</td><td>关</td></tr>
+                <tr><td>成本保护、本地网关、在线工具</td><td>关</td></tr>
+                <tr><td>MCP</td><td>手动配置；每次调用审批</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>设置 → Agent</h3>
+          <ul>
+            <li><strong>默认人格</strong>；<strong>最大工具轮数</strong>（1–40，默认 12；旧配置的 6 自动迁为 12）；<strong>主动提问</strong>（关闭 / 平衡 / 积极）决定 <code>ask_user</code> 多容易中断；<strong>工具写入 Swift 后自动诊断</strong>（SourceKit-LSP，默认开）；<strong>成功后自动提炼技能提案</strong>。</li> <li><strong>Hooks</strong> 全局开关在此，默认关；还需要项目 <code>.hive/hooks.json</code> 再次启用，只开全局不会生效。</li>
+            <li><strong>受控浏览器</strong> 全局开关在此，默认关；还需 <code>.hive/browser.json</code> 启用并配置 allowlist，且当前会话为完全控制。见<a href="#developer-options">开发者选项</a>。</li> <li>页面显示工作区与数据库路径并提供<strong>保存</strong>。修改轮数或人格不会静默提权；工作模式仍在输入区显式切换。</li>
+          </ul>
+          <h3>人格与记忆</h3>
+          <p>内置 7 个人格：<code>assistant</code>（HIVE）、<code>engineer</code>、<code>researcher</code>、<code>writer</code>、<code>analyst</code>、<code>planner</code>、<code>tutor</code>。内置人格可编辑并保存为用户覆盖、可恢复默认、不可删除；自定义人格可增删改。覆盖与自定义文件位于 <code>~/Documents/HiveHarness/personas/&lt;id&gt;.json</code>。会话、计划、记忆、运行历史与用量按人格隔离，工作区文件共享。</p>
+          <p><strong>Memory v2</strong> 先把自动捕获放进待复核收件箱；在<strong>设置 → 记忆</strong>采纳或忽略。已采纳与手动记忆可编辑、归档、恢复、删除。检索结合 FTS5 trigram 词法命中、字符向量余弦、置信度、30 天时间衰减与使用次数；只有 active 记忆会被注入。按人格/类型规范化正文去重。30 天未复核的自动记忆自动归档；删除会话会清理未复核的自动记忆，保留 active、手动或归档记忆并解除来源会话。注入收据写入 Context Bill。</p>
+          <h3>委派与后台工作</h3>
+          <p>Agent 可用 <code>run_subagent</code>（单个只读子代理，独立上下文）、<code>run_subagent_cluster</code>（2–4 个并行只读子代理）或 <code>spawn_background_task</code>（后台运行，立即返回）。在<strong>功能 → 后台任务</strong>查看、取消、重试或清理。子代理没有外部执行权限，也不递归派生子代理。App 重启后未完成的后台任务标记「已中断」，需手动重试，不会自动续跑或消耗 API 预算。后台结果暂不回填会话或产物索引；Beta 并发费用上限仍属后续能力。</p>
+          <div class="callout tip"><p class="callout-label">提示 · 先从保守配置开始</p><p>保持安全模式、平衡提问、自动诊断与项目规则默认值。只有在读完对应章节并在可丢弃仓库中验证后，才启用 Hooks、浏览器或自动化。不要为了让错误消失而打开一项外部能力。</p></div>
+        </section>
+        <section id="team" class="doc-section" aria-labelledby="team-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">14</span>并行工作</p><div class="section-title-row"><h2 id="team-title">团队</h2><a class="anchor" href="#team" aria-label="团队的固定链接">#</a></div></header>
+          <p class="lead">团队最多并行运行四个 Agent 任务，每个任务拥有独立 Git worktree、分支与隔离的 sandbox Agent。它是受控的并行执行器，不是自动合并或自动测试流水线。</p>
+          <h3>前置条件</h3>
+          <ul>
+            <li><strong>当前工作区必须是 Git 仓库。</strong>App 工作区固定为 <code>~/Documents/HiveHarness</code>；若还不是仓库，先配置 Git 身份，再在该目录执行 <code>git init</code>、<code>git add -A</code> 与 <code>git commit -m "init workspace"</code>。也可用 CLI 的 <code>--workspace</code> 指向其他 Git 仓库。</li>
+            <li>当前会话<strong>不忙</strong>，且没有运行中的其他团队。</li>
+            <li>当前会话的任务看板至少有一个<strong>未完成</strong>任务（<code>pending</code> / <code>inProgress</code>）。团队最多取前四个，不自动创建计划条目。</li>
+            <li>合并前需切回 base 分支，并确保<strong>已跟踪改动干净</strong>；未跟踪文件（如 <code>.hive/worktrees</code>）不阻止合并。base 分支是创建团队时当前所在的分支。</li>
+            <li>本机 <code>git</code> 可用；若未配置 <code>user.name</code> / <code>user.email</code>，自动提交会失败并只记录当前 HEAD，<code>commitHash</code> 可能为空。</li>
+          </ul>
+          <h3>创建与运行</h3>
+          <ol>
+            <li>让 Agent 用 <code>todowrite</code> 生成计划，或用头部<strong>任务</strong>手动添加；保持待委派的工作未完成。</li>
+            <li>打开<strong>设置 → 团队</strong>，确认面板列出的未完成任务（最多 4 个）。</li>
+            <li>可选填写<strong>团队目标</strong>（默认取当前会话最近一条用户消息前 500 字）；选择并发 <strong>2 / 3 / 4</strong> 与可选<strong>软预算 USD</strong>。</li>
+            <li>点<strong>创建团队并运行</strong>；面板每 250 ms 从磁盘刷新状态。</li>
+          </ol>
+          <p>每个任务获得类似 <code>hive/&lt;teamSuffix&gt;/agent-N</code> 的分支与 <code>.hive/worktrees/&lt;teamSuffix&gt;/agent-N</code> worktree，并在独立数据库目录（<code>team-runs/&lt;task-id&gt;/</code>）中以<strong>安全模式</strong>运行。没有审批回调，所有审批类工具一律拒绝；<code>run_command</code> 仍走 <code>.hive/policy.json</code> 与 Seatbelt。提示词要求只改自己的 worktree，不切换/合并/推送。成功后自动 <code>git add</code> + <code>git commit</code>（<code>team: &lt;title&gt;</code>）；无改动则记录当前 HEAD。不会自动合并或推送。</p>
+          <figure>
+            <a href="../../assets/screenshots/05-team.png" aria-label="打开团队面板截图查看大图"><img src="../../assets/screenshots/05-team.png" alt="团队面板：三个未完成任务、并发选项与软预算、两个已完成 Agent worktree 任务及审查和合并控件" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 10</span>设置 → 团队：由计划创建的两个 Agent 已完成；可查看审查并选择合并策略。QA 参考截图。</figcaption>
+          </figure>
+          <h3>暂停、恢复、取消、审查与合并</h3>
+          <div class="table-wrap" role="region" aria-label="团队操作" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">操作</th><th scope="col">行为</th></tr></thead>
+              <tbody>
+                <tr><td><strong>暂停</strong></td><td>只阻止<em>新</em>任务启动；正在运行的任务让其完成；状态变 <code>paused</code>。</td></tr>
+                <tr><td><strong>恢复</strong></td><td>继续启动排队任务；仅对当前 App 进程内启动且仍在运行的团队有效；历史或 CLI 团队不能在这里恢复。</td></tr>
+                <tr><td><strong>取消</strong></td><td>立即取消排队任务，对运行中任务尽力取消。</td></tr>
+                <tr><td><strong>审查</strong></td><td>只读：对每个已完成任务显示 ahead commits、变更文件与 <code>git merge-tree</code> 冲突预检；不改工作区或分支。</td></tr>
+                <tr><td><strong>合并</strong></td><td>只对已完成任务出现。<strong>默认（冲突则中止）</strong>先预检，有冲突直接拒绝且不动 base 工作区。<strong>分支优先</strong>（等价 <code>-X theirs</code>）或 <strong>base 优先</strong>（<code>-X ours</code>）显式把重叠内容判给一侧。合并冲突会执行 <code>git merge --abort</code> 恢复 base；结果与冲突文件写入团队提示区。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>回写 TaskPlan。</strong>协调器按标题匹配：<code>queued</code> / <code>failed</code> / <code>skippedBudget</code> → <code>pending</code>；<code>running</code> → <code>inProgress</code>；<code>completed</code> → <code>completed</code>；<code>cancelled</code> → <code>cancelled</code>。未匹配项与你编辑过的条目保持不动；头部进度、任务看板与团队面板读同一份计划。</p>
+          <div class="callout warn"><p class="callout-label">警告 · 不自动恢复、测试或清理</p><p>App 重启后运行中的团队<strong>不会自动恢复</strong>；状态、分支与 worktree 保留在磁盘，可查看和审查历史团队，但暂停/恢复只对当前进程启动的活动团队有效。合并<strong>不跑测试/CI</strong>，不推送、不建 PR；worktree 与分支<strong>不自动清理</strong>，请在审查或合并后手动删除。软预算只在启动新任务前检查，并发任务可能超出；团队成本只是面板里的估算 <code>spentUSD</code>，不并入 App 成本报表。每个 Agent 有独立数据库，不共享对话或长期记忆。</p></div>
+          <p>确认不再需要某个 worktree 后，按任务记录的路径与分支手动清理：</p>
+          <pre tabindex="0"><code>git worktree remove &lt;worktreePath&gt;
+git branch -d &lt;branch&gt;          # 仅在确认已合并后执行</code></pre>
+          <p>所有 worktree 都从同一 base 创建，先合并的分支可能让后续分支产生冲突；请按顺序审查合并或手工解决，不存在自动三方合并。完整设计与验证边界见 <a href="../../../docs/TEAM_WORKTREES.md">TEAM_WORKTREES.md</a>；CLI 命令见<a href="#developer-options">开发者选项</a>。</p>
+        </section>
+        <section id="cost" class="doc-section" aria-labelledby="cost-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">15</span>成本控制</p><div class="section-title-row"><h2 id="cost-title">成本</h2><a class="anchor" href="#cost" aria-label="成本的固定链接">#</a></div></header>
+          <p class="lead">成本保护是面向 <code>AgentLoop</code> 运行的本机估算、账本与预算门禁。它默认关闭，数字来自本地价格表——不是你的供应商账单。</p>
+          <figure>
+            <a href="../../assets/screenshots/06-cost.png" aria-label="打开成本设置截图查看大图"><img src="../../assets/screenshots/06-cost.png" alt="成本 Governor 设置：预算、暂停或切换降级模型、周期摘要、按模型汇总与最近记录" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 11</span>设置 → 成本：预算、当前周期摘要、按模型汇总、未定价提示与最近记录。图中包含<strong>三条 QA 演示 fixture</strong>（<code>deepseek-chat</code>、<code>gpt-4o-mini</code>、<code>unknown-model</code>），用于展示按模型/未定价 UI，不是真实账单；QA 真实本地运行均为 <code>ollama-flint</code>、$0（已定价）。QA 参考截图。</figcaption>
+          </figure>
+          <h3>启用与配置</h3>
+          <p>在<strong>设置 → 成本</strong>：<strong>启用成本记账与预算保护</strong>；<strong>预算 (USD)</strong>（<code>0</code> = 不设上限但仍记账）；<strong>周期</strong>（每日 / 每月 / 累计，按本地时间）；<strong>超限动作</strong>（暂停 / 切换降级模型）与降级模型 ID。账本默认在 <code>~/Library/Application Support/HiveHarness/costs/ledger.jsonl</code>；CLI 带 <code>--data-dir</code> 时用 <code>&lt;data-dir&gt;/costs/</code>。</p>
+          <p>关闭时完全不记账、不限制、不产生成本事件；开启后对所有经 <code>AgentLoop</code> 的运行生效：App 主对话、CLI/headless、<code>hive serve</code>、App 内网关、自动化与 Eval rerun。每次成功或预算暂停的运行追加一条账本记录。</p>
+          <h3>预算门禁与 COST-2</h3>
+          <ol>
+            <li><strong>运行前：</strong>当前周期已花 ≥ 预算则拒绝新运行，不调用模型；App 报错，CLI 退出码 1。</li>
+            <li><strong>运行中（默认暂停）：</strong>每轮模型调用后累计本轮成本；若本轮成本 ≥ 剩余预算且该轮请求了工具，则不执行待执行工具，返回 <code>engine=budget-paused</code> 的说明。已发生的模型费用仍记账；下一次新运行会被预检拒绝。</li>
+            <li><strong>运行中（COST-2 切换）：</strong>当 <code>cost.on_budget_exceeded = "switch"</code> 且配置了可解析、已启用的 <code>fallback_model_id</code> 时，记录成本降级事件，<strong>保留并执行本轮已请求的工具</strong>，下一轮开始使用 fallback 继续本次运行；不再因原预算反复暂停。找不到 fallback、或当前已是 fallback 时回到暂停。</li>
+            <li><strong>收尾边界：</strong>若最后一次调用是直接最终回复（无工具调用），本轮可能略超预算；下一次新运行仍被拦截。<strong>失败或取消的运行不计费</strong>，真实已消耗 token 可能未入账，这是保守缺口，不是免费使用。</li>
+          </ol>
+          <p><strong>COST-2 刻意保持窄范围：</strong>只切一次，无多级 fallback、不自动切回主模型、不做按任务路由。降级后的本次运行可能超原预算，按实际累计成本入账；账本记录归到主模型，事件保留 from/to 模型。上下文仍按初始主模型窗口估算；fallback 可以是本地 Ollama，但必须可解析并启用。</p>
+          <h3>价格、未定价与账本</h3>
+          <p>内置表包含 <code>deepseek-chat</code>、<code>deepseek-reasoner</code>、<code>gpt-4o-mini</code>、<code>gpt-4o</code>、<code>claude-sonnet-4</code>、<code>claude-3-5-haiku</code> 等示例价格（USD / 百万 token）；<code>ollama</code> 与 <code>local-fallback</code> 为 $0。这些只是可能过期的示例，请与供应商账单核对。价格按模型 ID 子串匹配、不区分大小写、最长匹配优先。不在表中的模型按 $0 记录并标 <code>priced=false</code>，界面显示<strong>未定价</strong>，不会触发真实成本预算保护。Beta 内置表不会覆盖所有新模型；请在 <code>config.json</code> 中补价后重启 App：</p>
+          <pre tabindex="0"><code>"cost": {
+  "enabled": true, "budget_usd": 5, "period": "daily",
+  "prices": {
+    "your-model-id": { "input_per_million": 0.00, "output_per_million": 0.00, "cached_input_per_million": 0.00 }
+  }
+}</code></pre>
+          <p>上面数值只是占位，请填你的供应商当前单价。设置界面不编辑价格表；HIVE 不连接账单 API；<code>byModel</code> 会把切换后的实际总成本归到主模型，不是精确分摊。</p>
+          <h3>CLI 报表与 CI 门禁</h3>
+          <pre tabindex="0"><code>hive cost report [--period daily|monthly|total] [--data-dir PATH] [--json]
+hive cost gate --period daily --max-spent-usd 5 --max-single-run-usd 1 --max-unpriced 0 [--json]</code></pre>
+          <p><code>report</code> 输出配置周期或覆盖周期。<code>gate</code> 可组合 <code>--max-spent-usd</code>、<code>--max-single-run-usd</code>、<code>--max-unpriced</code>，至少给一个；等于阈值通过，任一失败退出 1，参数错误退出 2。门禁只读已启用成本账本：若从未启用，空账本会通过但没有保护意义；未定价按 $0，可用 <code>--max-unpriced 0</code> 暴露。团队成本单独核算，见<a href="#team">团队</a>。</p>
+          <div class="callout warn"><p class="callout-label">警告 · 未实现项与局限</p><p>没有多级 fallback、自动切回、按任务路由或并发硬预算；没有账本轮转、账单 API 或 OTel metrics。失败/取消运行以及供应商缓存计费差异会让报表与账单不完全一致。UI 与 CLI 只有在指向同一数据目录时读取同一账本。详见 <a href="../../../docs/COST_GOVERNOR.md">COST_GOVERNOR.md</a> 与 <a href="../../../docs/OBSERVABILITY.md">OBSERVABILITY.md</a>。</p></div>
+        </section>
+        <section id="developer-options" class="doc-section" aria-labelledby="developer-options-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">16</span>高级</p><div class="section-title-row"><h2 id="developer-options-title">开发者选项</h2><a class="anchor" href="#developer-options" aria-label="开发者选项的固定链接">#</a></div></header>
+          <p class="lead">七个开发者页涵盖规则、自动化、产物历史、供应链、MCP、技能与网关。它们默认折叠，因为日常使用无需修改。折叠只是导航层级，展开后页面与其边界仍然存在。</p>
+          <div class="callout warn"><p class="callout-label">警告 · 导航不等于开启</p><p>展开开发者分组不会开启任何功能。Hooks、自动化、浏览器、网关与成本保护仍保持关闭，直到设置各自开关与项目文件；MCP 必须显式配置服务器。高风险动作仍需完全控制与审批，请先读边界。</p></div>
+          <h3>七个页面</h3>
+          <div class="table-wrap" role="region" aria-label="开发者选项详情" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">页面</th><th scope="col">能力与默认值</th><th scope="col">边界</th></tr></thead>
+              <tbody>
+                <tr><td><strong>规则</strong></td><td>只读加载 <code>HIVE.md</code>、<code>AGENTS.md</code>、<code>CLAUDE.md</code> 与 <code>.hive/rules/**/*.md</code>；查看来源、范围、深度、优先级与内容；重新扫描；启用/关闭。默认开。</td><td>不执行；无 <code>@import</code>；规则属于不可信项目输入，不能覆盖系统安全约束。</td></tr>
+                <tr><td><strong>自动化</strong></td><td>定时、文件变化与 Git HEAD 触发；页面可开关、扫描、看上次结果并「立即运行」；配置在 <code>.hive/automations.json</code>。默认关。</td><td>仅 App 运行期间每 15 秒轮询；只读；错过不补跑；无后台 daemon。</td></tr>
+                <tr><td><strong>产物台账</strong></td><td>独立版本索引：SHA-256、大小、blob、来源 run/tool 与过期时间；刷新、清理、Finder 显示、恢复为…。默认保留 30 天。</td><td>不自动记录纯 shell 写入；>50 MB 跳过；无加密或签名。</td></tr>
+                <tr><td><strong>供应链</strong></td><td>逐文件哈希与权限清单、Ed25519 签名、本地信任库、篡改审计、隔离与恢复。</td><td>安装/更新不自动盖章；无 PKI、吊销或在线验证；权限是声明式清单，不是运行沙箱。</td></tr>
+                <tr><td><strong>MCP</strong></td><td>编辑 <code>~/Documents/HiveHarness/mcp/servers.json</code>，支持 stdio / Streamable HTTP；保存并重载；工具名 <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>。</td><td>仅完全控制 + 每次审批；不暴露给网关、自动化或团队；headers 明文存储。</td></tr>
+                <tr><td><strong>技能</strong></td><td>启用/重载、打开目录、归档 30 天未用技能、审阅提案、查看历史版本并回滚、检查更新。</td><td>声明式 <code>SKILL.md</code> 工作流；不执行任意插件脚本；提案需人工批准。</td></tr>
+                <tr><td><strong>网关</strong></td><td>OpenAI 兼容本地服务器，默认端口 8788；必需 Bearer Token（Keychain）、默认人格、启停与可复制 Base URL。</td><td>仅 loopback；独立只读会话前缀；无写入、MCP 或 <code>ask_user</code>。与 <code>hive serve</code> 不是同一套 API。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>规则、Hooks 与自动化</h3>
+          <ul>
+            <li><strong>规则。</strong>目录越深优先级越高；同目录下 <code>.hive/rules</code> 高于 <code>HIVE.md</code>、<code>AGENTS.md</code>、<code>CLAUDE.md</code>。上限：单文件 12,000 字符、最多 24 条、总 32,000 字符；超限优先保留高优先级。规则只读进入上下文与 Context Bill，不执行命令。</li>
+            <li><strong>Hooks。</strong><em>双重默认关闭</em>：设置 → Agent 的全局开关与 <code>.hive/hooks.json</code> 的 <code>"enabled": true</code> 必须同时满足。事件：<code>run.start</code>、<code>run.finish</code>、<code>run.error</code>、<code>tool.after</code>、<code>file.write</code>、<code>git.commit</code>；matcher 可为工具名、工作区相对 glob 或分支名。最多 32 条；命令是 ≤ 2,000 字符的单一简单命令，无管道、重定向、变量插值，经 <code>run_command</code> 走策略 + Seatbelt。同步执行，可能拉长本轮；不递归触发 <code>tool.after</code>；输出不进入模型上下文。</li>
+            <li><strong>自动化。</strong><em>双重默认关闭</em>：自动化页总开关与 <code>.hive/automations.json</code> 的 <code>"enabled": true</code>。最多 16 条，支持 <code>schedule</code>（5 段本地时区 cron）、<code>file</code>（工作区相对 glob，首轮建基线）与 <code>gitHook</code>（仅 <code>post-commit</code>，监听 HEAD）。仅在 <strong>App 运行期间每 15 秒 tick</strong>，同一时刻只跑一个，不补跑错过的 cron，无后台 daemon。固定只读：chat 模式 + 只读白名单、独立 <code>automation_&lt;id&gt;</code> 线程，不能写文件、shell、改 Git、触发 hooks 或技能自进化，审批一律拒绝。结果生成 RunRecord，并写状态与审计文件；可在页面立即运行。</li>
+          </ul>
+          <h3>产物、供应链、MCP、技能与插件</h3>
+          <ul>
+            <li><strong>产物台账与 Handoff Capsule。</strong>元数据在 <code>artifacts/index.jsonl</code>，内容 blob 在 <code>artifacts/blobs/&lt;sha256&gt;</code>。Agent 运行从工具 <code>files</code> / <code>changes</code> 自动记录；同一路径版本递增；默认保留 30 天，<code>prune</code> 清理过期记录与无引用 blob。<code>hive capsule</code> 导出 DSH 兼容 Markdown 与控制面 JSON，导入创建新 HIVE 线程。Capsule 非无损（采样近期消息、不含完整工具输出），导入不重建 TaskPlan；DSH 侧自动发现尚未接线。</li>
+            <li><strong>供应链。</strong><code>.hive-supplychain.json</code> 记录逐文件 SHA-256 与大小、contentHash、声明权限、风险及可选 Ed25519 签名。签名私钥在 Keychain，信任库与隔离区在应用数据目录。审计区分 <code>valid</code> / <code>unsigned</code> / <code>unstamped</code> / <code>tampered</code> / <code>untrusted</code>。隔离把技能/插件目录移入隔离区；恢复遇到原路径冲突默认拒绝，需 <code>--force</code>。HIVE 不执行第三方插件 TypeScript、handler、hooks 或 commands。</li>
+            <li><strong>MCP。</strong><code>servers.json</code> 兼容 HIVE 的 <code>servers</code> 数组、Claude/VS Code 的 <code>mcpServers</code> 对象及单服务器文件；stdio 命令以你的用户权限运行，HTTP 用 streamable transport。每次调用都需完全控制 + 新鲜审批；插件安装不会自动启动 MCP；网关、自动化与团队不暴露 MCP。</li>
+            <li><strong>技能、市场与插件工坊。</strong>用户技能在 <code>skills/&lt;id&gt;/SKILL.md</code>；市场含 43 个内置卡片与 GitHub / ModelScope 来源。安装只写声明式 <code>SKILL.md</code> 与可选 MCP 配置；随包 MCP 默认停用；<code>commands</code> / <code>hooks</code> 仅兼容展示不执行。自动技能进化只生成提案，人工批准后才启用；备份在 <code>_versions/</code>，审计在 <code>_ledger.jsonl</code>。启发式风险扫描不能替代人工审查。</li>
+          </ul>
+          <h3>本地网关与受控浏览器</h3>
+          <ul>
+            <li><strong>网关。</strong>供本机客户端使用的 OpenAI 兼容端点：<code>GET /v1/models</code>、<code>POST /v1/chat/completions</code>（SSE）。仅监听 <code>127.0.0.1</code>（默认 8788）；没有 Bearer Token 拒绝启动，Token 存 Keychain。使用独立 <code>gateway_</code> 线程命名空间、固定对话模式和窄只读白名单：<code>read_file</code>、<code>list_dir</code>、<code>glob</code>、<code>grep</code>、<code>read_pdf</code>、<code>search_memory</code>、<code>list_skills</code>、<code>run_skill</code>、<code>repo_map</code>、<code>symbol_search</code>。不暴露写入、记忆写入、任务计划写入、子代理、MCP、<code>ask_user</code>、Office 或浏览器。它和 JSON/NDJSON 的 <code>hive serve</code> 是两个入口。</li>
+            <li><strong>受控浏览器。</strong>三个条件同时满足才可用：设置 → Agent 的浏览器开关、<code>.hive/browser.json</code> 中 <code>enabled=true</code> 与 <code>allowed_domains</code>、当前完全控制。使用 Chrome headless + CDP；白名单最多 50 个精确域名或 <code>*.example.com</code> 子域模式（不含裸域），不支持 <code>*</code> / IP / 端口 / URL / localhost 或私网。每次调用都需新鲜审批。<code>browser_interact</code> 单次最多 12 步声明式动作（<code>click</code> / <code>type</code> / <code>press</code> / <code>wait</code> / <code>scroll</code>），不执行任意 JS；Fetch 拦截阻断白名单外请求；每次独立临时 profile、禁止下载、只返回标题、可见文本、最终 URL、截图路径与拦截摘要。无跨调用登录/cookie 持久化，不支持 iframe / contenteditable / 文件上传，也没有视觉理解。Chrome 不在 Seatbelt 内，浏览器不是 Mac Computer Use。</li>
+          </ul>
+          <h3>诊断、Eval 与 trace</h3>
+          <ul>
+            <li><strong>诊断与仓库地图。</strong>工具写入最多 4 个 <code>.swift</code> 文件后自动运行 SourceKit-LSP，把错误/警告作为 <code>[自动诊断]</code> 回填并写诊断事件；只读 <code>diagnostics</code> 工具在对话、安全、完全控制可用。仅 Swift：无 clangd、tsc、pyright 或 quick fix；每次启动独立 LSP 进程，总超时 20 秒；手动编辑不触发。<code>repo_map</code> / <code>symbol_search</code> 是启发式正则索引，不是 AST 或语义搜索，无调用图与持久磁盘缓存。</li>
+            <li><strong>Eval 2.0。</strong><code>./scripts/eval.sh</code> 提供 <code>capture</code>、<code>run</code>、<code>rerun</code>、<code>capture-failure</code>、<code>report</code>。真实 rerun 需工作区，默认安全模式，非交互审批一律拒绝，受成本 Governor 约束。<code>--trials</code> 计算 pass@k / pass^k；<code>--models</code> 在同一默认回退链内比较模型；LLM judge 由 case rubric 控制且 fail-closed；pass-rate / pass^k 门禁失败退出非零。真实 rerun / A-B 会花你的模型预算，自动化测试不会调用；无并行 trial、断点续跑、用例编辑器或 workflow 文件。</li>
+            <li><strong>Trace。</strong><code>hive trace list</code> 与 <code>hive trace export</code> 从 RunRecord 和成本账本导出 OTLP JSON（默认）或 JSONL。根 span 为 <code>hive.run</code>，子 span 含 <code>gen_ai.chat</code>、<code>hive.tool</code>、<code>hive.approval</code>、<code>hive.diagnostic</code>、<code>hive.cost</code> 等。字符串属性做启发式脱敏，长 detail 截断；不导出完整 prompt、完整工具参数或响应。仅离线导出：无 collector URL、认证、推送或 UI viewer；团队每个 Agent 运行需分别导出。</li>
+          </ul>
+          <h3>CLI 速查</h3>
+          <pre tabindex="0"><code>swift build
+.build/debug/hive version
+.build/debug/hive run --workspace . --message "总结仓库状态" --json   # 默认 sandbox；--mode chat 只读
+.build/debug/hive run --workspace . --mode chat --message "只读问答" --jsonl
+hive serve --workspace . --mode chat --port 8787
+HIVE_SERVE_TOKEN="$(openssl rand -hex 24)" hive serve --workspace . --mode sandbox --port 8787
+hive team run --workspace &lt;git-repo&gt; --task "Backend: implement the API" --concurrency 2 --budget 5 --json
+hive team list | hive team review &lt;team-id&gt; | hive team merge &lt;team-id&gt; &lt;task-id&gt; --strategy abort|prefer-branch|prefer-base
+hive trace list | hive trace export --run &lt;run-id&gt; --out trace.json [--format otlp|jsonl]
+hive cost report | hive cost gate --max-spent-usd 5 --max-single-run-usd 1 --max-unpriced 0
+hive capsule export --workspace . --thread &lt;thread-id&gt; --persona assistant --goal "完成 XX" --plan "步骤" --artifact &lt;path&gt;
+hive capsule import &lt;capsule.md&gt; --workspace .
+hive supplychain audit [--strict] | hive supplychain verify &lt;dir&gt; --kind skill|plugin
+hive supplychain stamp &lt;dir&gt; --kind skill|plugin [--sign] | hive supplychain quarantine &lt;dir&gt; --reason "..."</code></pre>
+          <ul>
+            <li><code>hive run</code> 默认 sandbox，非交互审批一律拒绝；<code>--mode chat</code> 只读；<code>--mode full</code> 因没有交互审批而明确拒绝；<code>--approval prompt</code> 仅 TTY 可用。<code>--json</code> 输出一条最终 outcome，<code>--jsonl</code> 输出事件流。</li>
+            <li><code>hive serve</code> 仅监听 <code>127.0.0.1</code>，提供 <code>/health</code>、<code>/v1/run</code>、<code>/v1/run/stream</code>，不是 OpenAI 兼容 API；sandbox 模式必须提供至少 16 字符的 Bearer token。隔离时同时使用 <code>--data-dir</code> 与 <code>--keychain-service</code>；仅改 <code>--data-dir</code> 不隔离 Keychain。</li>
+            <li>CLI 的 JSON、JSONL、trace 与工具参数可能含原始敏感内容；导出仅做启发式脱敏与截断。不要把真实 Key 或密码放进提示词、工具参数或测试用例。</li>
+            <li>完整参考：<a href="../../../docs/HEADLESS.md">HEADLESS.md</a>、<a href="../../../docs/EVAL_V2.md">EVAL_V2.md</a>、<a href="../../../docs/SUPPLY_CHAIN.md">SUPPLY_CHAIN.md</a>、<a href="../../../docs/ARTIFACTS_HANDOFF.md">ARTIFACTS_HANDOFF.md</a>、<a href="../../../docs/BROWSER.md">BROWSER.md</a>、<a href="../../../docs/DEVELOPER_OPTIONS.md">DEVELOPER_OPTIONS.md</a>。</li>
+          </ul>
+        </section>
+        <section id="help" class="doc-section" aria-labelledby="help-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">17</span>帮助</p><div class="section-title-row"><h2 id="help-title">帮助</h2><a class="anchor" href="#help" aria-label="帮助的固定链接">#</a></div></header>
+          <p class="lead">HIVE 有两层帮助：应用内可离线搜索的精简参考，以及这份完整 HTML 手册。两者描述同一个 Beta，深度不同。</p>
+          <figure>
+            <a href="../../assets/screenshots/13-help-en.png" aria-label="打开英文帮助设置截图查看大图"><img src="../../assets/screenshots/13-help-en.png" alt="英文帮助设置：搜索框、主题列表、打开完整帮助与故障排查入口" width="1500" height="1083" loading="lazy" decoding="async"></a>
+            <figcaption><span class="fig-label">图 12</span>英文 Beta 构建中的设置 → 帮助：18 个内置主题、搜索、「打开完整帮助」与话题深链。内置帮助是精简离线参考，本 HTML 手册是更长的现场手册。</figcaption>
+          </figure>
+          <h3>内置帮助（设置 → 帮助）</h3>
+          <p>18 个简明主题编译在 App 内，完全离线。左侧按分类索引，另有<strong>搜索设置或问题</strong>输入框；搜索对标题、摘要、分类、关键词列表与正文做不区分大小写的子串匹配。空搜索按分类列出全部，无结果有明确提示；选中主题后可跳转故障排查。主题包括快速开始、模型与连接、Agent、模式与审批、工具与后台任务、本地工具与在线增强、对话轮次轨、预览与 diff、外观、首次引导与本地账号、条款与隐私、Beta 边界、存储与密钥等。</p>
+          <p><strong>深链。</strong>应用内帮助入口，以及工具、在线增强、本地账号、语言、外观、模型、团队、成本、首次引导等设置项旁的 <code>?</code>，会跳到随 App 内置的 HTML 帮助对应 anchor。锚点在英文与中文页中稳定且一致，例如 <code>#online-tools</code>、<code>#local-account</code>、<code>#team</code>、<code>#limitations</code>；也可直接打开 <code>docs/help/zh/index.html#team</code>。</p>
+          <h3>这份 HTML 手册</h3>
+          <p>本页是包含 24 个章节的静态离线手册。桌面端左侧目录支持按章节名或分组筛选（按 <kbd>/</kbd> 聚焦）；它只过滤目录，不搜索正文。窄屏下目录折叠为页面顶部的<strong>目录</strong>面板，使用原生 HTML details，无需脚本也能展开。滚动时高亮当前章节（少量脚本）。页面不加载 CDN、网络字体、外部脚本、统计或发起网络请求；演示视频与截图都是本地文件，外部 GitHub 链接只有在你点击时才会访问。</p>
+          <h3>文档地图</h3>
+          <div class="table-wrap" role="region" aria-label="文档地图" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">文档</th><th scope="col">用途</th></tr></thead>
+              <tbody>
+                <tr><td><a href="../../../README.md">README（中文）</a> · <a href="../../../README.en.md">README (English)</a></td><td>项目概览、截图、快速开始与文档索引。</td></tr>
+                <tr><td><a href="../../../docs/USER_GUIDE.md">USER_GUIDE.md</a> · <a href="../../../docs/FEATURES.md">FEATURES.md</a></td><td>完整中文用户指南；功能矩阵与逐模块边界。</td></tr>
+                <tr><td><a href="../../../docs/TERMS.md">TERMS.md</a> · <a href="../../../docs/PRIVACY.md">PRIVACY.md</a></td><td>完整 Beta 条款、数据处理、本地账号与第三方服务说明。</td></tr>
+                <tr><td><a href="../../../docs/TOOLS_RESEARCH.md">TOOLS_RESEARCH.md</a> · <a href="../../../docs/DEVELOPER_OPTIONS.md">DEVELOPER_OPTIONS.md</a></td><td>本地工具与在线 provider 调研和限制；设置分组、QA 隔离变量。</td></tr>
+                <tr><td><a href="../../../docs/TEAM_WORKTREES.md">TEAM_WORKTREES.md</a> · <a href="../../../docs/TASK_PANEL_UX.md">TASK_PANEL_UX.md</a> · <a href="../../../docs/COST_GOVERNOR.md">COST_GOVERNOR.md</a> · <a href="../../../docs/OBSERVABILITY.md">OBSERVABILITY.md</a></td><td>团队内部、任务看板策略、成本与降级、trace 与成本 CI 门禁。</td></tr>
+                <tr><td><a href="../../../docs/BETA_QA_REPORT.md">BETA_QA_REPORT.md</a> · <a href="../../../docs/DESIGN_ICON.md">DESIGN_ICON.md</a> · <a href="../../../docs/RELEASE_NOTES_v0.1.0-beta.1.md">发布说明</a></td><td>QA 证据与修复、蜂巢之门图标系统、Beta 1 交付内容。</td></tr>
+                <tr><td><a href="../../../ROADMAP.md">ROADMAP.md</a> · <a href="../../../docs/HEADLESS.md">HEADLESS.md</a> · <a href="../../../docs/EVAL_V2.md">EVAL_V2.md</a> · <a href="../../../docs/BROWSER.md">BROWSER.md</a></td><td>后续方向，以及 CLI、Eval、受控浏览器的深入参考。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>若应用内文字、本手册与源码不一致，以运行中的应用与当前源码为准；请在 <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">Issues</a> 报告章节名与版本，附脱敏信息。内置帮助与仓库文档并行维护，不是互相生成。</p>
+        </section>
+        <section id="keychain" class="doc-section" aria-labelledby="keychain-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">18</span>凭据</p><div class="section-title-row"><h2 id="keychain-title">钥匙串</h2><a class="anchor" href="#keychain" aria-label="钥匙串的固定链接">#</a></div></header>
+          <p class="lead">API Key 与 Token 存在 macOS Keychain，不进入 <code>config.json</code>、本地账号快照、成本账本或运行导出。默认 Keychain service 为 <code>com.hiveharness.app</code>。</p>
+          <ul>
+            <li><strong>Provider API Key</strong>——在设置 → 模型的提供商 SecureField 输入，按 provider 存储。</li>
+            <li><strong>在线工具 Key</strong>——按 provider 分槽：<code>tools.jina.api_key</code> / <code>tools.tavily.api_key</code>。</li>
+            <li><strong>Gateway Bearer Token</strong>——本地网关必需；旧 <code>config.gateway.token</code> 仅为迁移来源，迁移成功后清空。</li>
+            <li><strong>插件市场 GitHub Token</strong>——可选，把 GitHub API 配额从 60 次/时提升到 5,000 次/时。</li>
+            <li><strong>供应链签名私钥</strong>——本地 Ed25519 私钥，条目 <code>supplychain.signing_key</code>，用于签名清单。</li>
+          </ul>
+          <h3>首次授权与「始终允许」</h3>
+          <p>首次保存或读取已存条目时，macOS 可能弹出 Keychain 授权窗口并显示 HIVE's Harness。确认请求者是你启动的那个 HIVE 构建后，选择<strong>始终允许</strong>（或本次<strong>允许</strong>）。若拒绝，Key 无法读取；HIVE 无法也不会绕过系统弹窗。QA 自动化从未替用户点击这些系统提示。</p>
+          <p>Keychain 信任绑定到代码签名身份。本地 ad-hoc 签名每次重建都会改变身份，可能导致反复弹窗。先运行一次 <code>./scripts/setup_signing.sh</code>，再用 <code>./scripts/make_app.sh</code> 构建，让重建使用本地 <code>HIVE's Harness Local Signing</code> 身份。Release 包与本地签名版本是不同身份，混用可能再次提示。本地自签名不是 Developer ID，也不代表公证。</p>
+          <p>设置默认落在<strong>外观</strong>而非模型，避免打开设置窗口瞬间读取全部 Provider Key。只有真正需要 Key 的界面（如模型请求或模型页）才读取；首次读取可能弹窗一次，同一身份下后续复用你的选择。</p>
+          <div class="callout danger"><p class="callout-label">危险 · 保护 Key 本身</p><p>Key 一旦被粘进提示词、模型名、工具参数、浏览器表单、<code>servers.json</code> header、截图、日志或 Issue，就已经暴露。HIVE 的脱敏是启发式的，不覆盖所有格式；不要把它当作秘密扫描器，也不要为来源不可验证的构建批准 Keychain 弹窗。</p></div>
+          <h3>查看、清除与备份</h3>
+          <ul>
+            <li>在模型字段清除 Provider Key、在在线工具点<strong>清除 Key</strong>、在网关页清除 Token。要全部移除：打开<strong>钥匙串访问</strong>，搜索 <code>com.hiveharness.app</code> 并删除相应条目；若安装过本地签名身份也一并删除。</li>
+            <li>Keychain 数据<strong>不在</strong>手动目录备份中，也不会从本地账号文件恢复。请用你控制的保险库另行备份密钥。换 Mac 或改变签名身份后，需要重新输入 Key。</li>
+            <li>QA 与测试用 <code>HIVE_KEYCHAIN_SERVICE</code> / <code>--keychain-service</code> 指向隔离 service，不触碰正式 Key；仅改 <code>--data-dir</code> 不隔离 Keychain。</li>
+          </ul>
+          <p>完整隐私边界见<a href="#privacy">隐私</a>；清理应用数据见<a href="#backup">备份与恢复</a>。</p>
+        </section>
+        <section id="privacy" class="doc-section" aria-labelledby="privacy-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">19</span>隐私</p><div class="section-title-row"><h2 id="privacy-title">隐私</h2><a class="anchor" href="#privacy" aria-label="隐私的固定链接">#</a></div></header>
+          <p class="lead">HIVE 本地优先：没有 HIVE 云账号、注册服务器，也没有分析、追踪或崩溃遥测 SDK。只有当你配置或触发某个接收数据的服务时，数据才会离开这台 Mac。</p>
+          <h3>本机保存什么</h3>
+          <div class="table-wrap" role="region" aria-label="本地数据位置" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">数据</th><th scope="col">默认位置</th></tr></thead>
+              <tbody>
+                <tr><td>会话、记忆、任务计划、运行记录、上下文检查点与用量</td><td><code>~/Library/Application Support/HiveHarness/agent.db</code>（SQLite）</td></tr>
+                <tr><td>提供商、模型、Agent、成本策略与 UI 配置</td><td><code>~/Library/Application Support/HiveHarness/config.json</code>；不含 API Key</td></tr>
+                <tr><td>成本账本；产物台账与 blob；检查点 blob；团队状态</td><td>同一 Application Support 目录下的 <code>costs/ledger.jsonl</code>、<code>artifacts/</code>、<code>checkpoints/</code>、<code>teams/</code></td></tr>
+                <tr><td>工作区文件、上传、人格、技能、插件、MCP 与浏览器配置</td><td><code>~/Documents/HiveHarness/</code>，含 <code>.hive/</code>、<code>uploads/</code>、<code>personas/</code>、<code>skills/</code>、<code>mcp/servers.json</code></td></tr>
+                <tr><td>可选本地账号</td><td><code>~/Documents/HiveHarness/.hive/local-account/account.json</code>；仅显示名与非敏感设置</td></tr>
+                <tr><td>团队 worktree 与分支</td><td>工作区 <code>.hive/worktrees/</code> 与仓库本地 Git 分支</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>数据何时离开本机</h3>
+          <ul>
+            <li><strong>云端模型：</strong>向已配置 provider 发送消息时，提示词、对话上下文、相关工具结果、附件与动态上下文（记忆、项目规则、技能索引、任务计划、仓库地图、摘要）会直接发给该 provider，其隐私政策适用。<strong>本地 Ollama</strong> 不离开本机，除非你把它指向远端。</li>
+            <li><strong>在线工具：</strong>Jina Reader 收到目标 URL；Tavily 收到查询词/URL 与你的 Key；所选 provider 还会看到 IP 等请求元数据。<strong>内置联网工具与浏览器：</strong><code>http_get</code>、<code>web_search</code> 与受控浏览器向搜索引擎或你批准的目标站点发请求/交互。</li>
+            <li><strong>MCP 与网关：</strong>启用的 MCP 服务器收到你发送的工具参数（本地 stdio 或你配置的 HTTP 服务）；网关仅监听 loopback 并需 Token，与 <code>hive serve</code> 独立。<strong>Git/PR：</strong>push 与 PR 会把代码发送到远端。<strong>导出与反馈：</strong>Capsule、trace、运行导出、复制的 JSON、截图、Issue 或反馈，只在你选择分享时离开。</li>
+          </ul>
+          <div class="callout privacy"><p class="callout-label">隐私 · 无遥测，但也不是魔法</p><p>HIVE 本身不收集或上传个人数据。本帮助页没有外部脚本、字体、CDN 资产、统计或 cookie；在你点击链接或播放本地文件前，不会发起网络请求。HIVE 不会自行加密本地数据库与工作区文件：请依赖 FileVault 与 macOS 账户，或你控制的加密存储。trace、Capsule 与复制 JSON 的脱敏是启发式的；工具参数与原始日志可能包含敏感文本。</p></div>
+          <h3>本地账号与 QA fixture</h3>
+          <p>本地账号不是云账号：无密码、邮箱或手机号，不上传服务器；只在本机保存显示名与非敏感快照。删除它不会移除 API Key、对话或工作区文件。完整数据处理声明见 <a href="../../../docs/PRIVACY.md">PRIVACY.md</a>。</p>
+          <p><strong>QA 素材说明。</strong>截图与视频来自隔离 QA 环境：独立 QA bundle、空 Keychain service、临时数据目录、本机 Ollama 模型；不含真实 API Key、真实用户会话、私有工作区或操作系统用户名。成本截图刻意包含<strong>三条 QA 演示 fixture</strong>（<code>deepseek-chat</code>、<code>gpt-4o-mini</code>、<code>unknown-model</code>），用于展示按模型汇总与未定价提示，不是真实账单。QA 真实本地运行使用 <code>ollama-flint</code>，价格 $0。侧栏显示本地显示名（<code>Beta Tester</code>）或 <code>HIVE User</code>，不显示 macOS 用户名。详见 <a href="../../../docs/BETA_QA_REPORT.md">BETA_QA_REPORT.md</a>。</p>
+          <div class="callout danger"><p class="callout-label">危险 · 分享之前</p><p>运行日志、原始工具 trace、复制的运行 JSON、检查点、浏览器截图、Capsule 导出与 <code>config.json</code> 可能包含业务内容、私有 URL、域名或凭据。发 Issue 或分享产物前请检查并脱敏。HIVE 不提供内容级 DLP，也不能替代你的数据处理制度。</p></div>
+        </section>
+        <section id="terms" class="doc-section" aria-labelledby="terms-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">20</span>条款</p><div class="section-title-row"><h2 id="terms-title">使用条款</h2><a class="anchor" href="#terms" aria-label="使用条款的固定链接">#</a></div></header>
+          <p class="lead">HIVE's Harness 是按「现状」（AS IS）与「现有」（AS AVAILABLE）提供的 Beta 软件。下载、安装或使用即表示你接受 Beta 使用条款与隐私说明；不同意请停止使用并删除本软件。</p>
+          <div class="callout warn"><p class="callout-label">警告 · Beta，不是生产版</p><p>功能、配置格式、界面与兼容性可能变化；可能存在缺陷、数据丢失、意外费用或第三方接口变更。请先备份，在独立工作区或测试项目试用；不要把它作为关键生产或不可恢复操作的唯一依赖。</p></div>
+          <ul>
+            <li><strong>接受与完整条款。</strong>首次引导必须显式勾选<a href="../../../docs/TERMS.md">《使用条款》</a>与<a href="../../../docs/PRIVACY.md">《隐私说明》</a>。完整 Beta 告知见 <code>docs/TERMS.md</code>；软件以 <strong>GNU GPL v3.0</strong> 发布（<a href="../../../LICENSE">LICENSE</a>）。本告知不替代 GPL-3.0；冲突时以适用法律与 GPL-3.0 为准。</li>
+            <li><strong>你的责任。</strong>你对自己配置的模型、API Key、工作区、命令、审批授权、浏览与外部服务负责，并遵守适用法律与组织政策。模型输出可能不准确、过时或有偏见；涉及关键代码、法律、医疗或财务信息，请独立核验。</li>
+            <li><strong>第三方服务与费用。</strong>HIVE 不提供云账号，也不代理模型或在线工具服务。你与各 provider 直接签约，其条款与隐私政策适用，费用由你承担。HIVE 成本面板只是本地价格表与账本估算，可能与账单不一致。</li>
+            <li><strong>安全与审批。</strong>不要试图绕过审批、沙箱、allowlist 或其他边界。高风险能力默认关闭或需显式配置与审批；完全控制需要系统身份验证。没有绝对安全的系统。只安装/启用可信的模型、插件、Skills、MCP 服务器与目标站点，并遵循最小权限。</li>
+            <li><strong>本地账号与数据。</strong>本地账号可选、仅本机，不是云身份。备份由你负责；Beta 不提供云备份或一键恢复保证。应用数据目录、工作区与 Keychain 是不同存储，具有不同保留与删除路径。</li>
+            <li><strong>责任限制、变更与联系。</strong>在适用法律允许的最大范围内，维护者与贡献者不对间接、附带、特殊、后果性或惩罚性损害负责，包括数据丢失、利润损失、费用或业务中断。条款可能随版本更新，继续使用视为接受更新后的告知。一般问题与缺陷发到 <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">GitHub Issues</a>（先脱敏）；请勿公开披露可利用的安全细节，先私下联系维护者。</li>
+          </ul>
+          <p>HIVE 是独立开源项目，与 Apple 或任何模型、工具、搜索服务商无隶属或背书关系；macOS 是 Apple Inc. 的商标。</p>
+        </section>
+        <section id="backup" class="doc-section" aria-labelledby="backup-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">21</span>数据照护</p><div class="section-title-row"><h2 id="backup-title">备份与恢复</h2><a class="anchor" href="#backup" aria-label="备份与恢复的固定链接">#</a></div></header>
+          <p class="lead">Beta 0.1.0 没有内置备份按钮、自动云备份或一键恢复保证。完整本机备份就是两个目录，另加一份独立的密钥保存方案。</p>
+          <h3>备份</h3>
+          <p>用 <kbd>⌘Q</kbd> 退出 HIVE，并退出菜单栏图标，让 SQLite WAL 与成本账本静止；然后复制两个目录。下面命令只创建备份副本，不修改原始数据：</p>
+          <pre tabindex="0"><code>mkdir -p "$HOME/Desktop/hive-backup"
+ditto "$HOME/Library/Application Support/HiveHarness" "$HOME/Desktop/hive-backup/ApplicationSupport-HiveHarness"
+ditto "$HOME/Documents/HiveHarness" "$HOME/Desktop/hive-backup/Documents-HiveHarness"</code></pre>
+          <ul>
+            <li>第一个目录包含数据库、配置、运行/检查点/产物/团队数据、Eval、Capsule 与成本账本；第二个包含工作区文件、上传、人格、技能、插件、MCP 配置与可选本地账号快照。</li>
+            <li><strong>Keychain 不在任何目录中。</strong>Provider Key、在线工具 Key、Gateway Token、GitHub Token 与供应链签名密钥需另行保存，或在换 Mac / 换签名身份后重新填写。</li>
+            <li>运行中复制数据库可能得到不一致的 WAL 快照；务必先退出。升级、换签名或批量清理前请重新备份。</li>
+            <li>本地账号快照不是聊天、记忆、产物或工作区文件的备份。保留 <code>~/Documents/HiveHarness/</code> 可在重装后恢复本地账号，见<a href="#local-account">本地账号</a>。</li>
+          </ul>
+          <h3>恢复</h3>
+          <ol>
+            <li>退出 HIVE；先把当前两个目录改名留底，不要直接删除。</li>
+            <li>把备份复制回原路径；目录名必须保持 <code>HiveHarness</code>。</li>
+            <li>重新打开 App。同一台 Mac、同一签名身份下 Keychain 通常仍可读，系统询问则允许；换机器或换身份后，到模型、网关、插件市场、供应链页重新填密钥。</li>
+            <li>只恢复部分内容时，可分别恢复 <code>config.json</code>、<code>agent.db</code> 或工作区。不要用新版本配置覆盖旧版；旧备份可能引用已不存在的模型或技能。恢复后检查模型回退链、成本预算与团队面板。</li>
+          </ol>
+          <h3>升级与卸载</h3>
+          <ul>
+            <li><strong>升级：</strong>没有 App 内自动更新通道。先备份，下载新 Release（或 <code>git pull</code> 后 <code>./scripts/make_app.sh</code>）并替换 App。数据在 App 包外，不会被移除。新签名身份可能触发一次 macOS 授权提示，数据本身不变。</li>
+            <li><strong>卸载：</strong>退出 App 与菜单栏图标；删除 <code>/Applications/HiveHarness.app</code>（或 <code>build/HiveHarness.app</code>）；确认不再需要数据后，再删除 <code>~/Library/Application Support/HiveHarness/</code> 与 <code>~/Documents/HiveHarness/</code>。这是 HIVE 创建应用数据的全部位置；不会安装后台 helper 或 daemon。</li>
+            <li><strong>密钥：</strong>打开「钥匙串访问」，搜索 <code>com.hiveharness.app</code> 删除条目（或在设置中逐个清除）；如创建过本地签名身份 <code>HIVE's Harness Local Signing</code>，一并删除。若用 <code>scripts/install_git_hooks.sh</code> 安装过密钥扫描钩子，从相应仓库移除。</li>
+          </ul>
+          <div class="callout danger"><p class="callout-label">危险 · 删除不可恢复</p><p>删除 <code>~/Documents/HiveHarness/</code> 会删除工作区文件、上传、技能、插件与本地账号；删除 <code>agent.db</code> 会移除对话、记忆与运行记录。不保证能从废纸篓恢复；Keychain 条目在删除 App 后仍存在，直到手动移除。清理前请备份。</p></div>
+        </section>
+        <section id="troubleshooting" class="doc-section" aria-labelledby="troubleshooting-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">22</span>支持</p><div class="section-title-row"><h2 id="troubleshooting-title">故障排查</h2><a class="anchor" href="#troubleshooting" aria-label="故障排查的固定链接">#</a></div></header>
+          <p class="lead">先对照精确症状，再检查边界：模式、Key、项目配置或重启状态。多数「异常」是明确的 Beta 限制或缺少前置条件，而不是安装坏了。</p>
+          <div class="table-wrap" role="region" aria-label="故障排查指南" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">症状</th><th scope="col">可能原因</th><th scope="col">处理</th></tr></thead>
+              <tbody>
+                <tr><td>每次重建后 Keychain 又弹窗</td><td>ad-hoc 重建改变了签名身份；TCC/Keychain 授权绑定身份。</td><td>运行 <code>./scripts/setup_signing.sh</code> 再 <code>./scripts/make_app.sh</code>；确认 App 后点「始终允许」。不要混用 Release 与本地签名版本，除非接受重新授权。</td></tr>
+                <tr><td>回复很空，或提示未配置主模型 API Key</td><td>没有可用模型候选，退化为 <code>local-fallback</code>，它不是真实模型。</td><td>设置 → 模型：启用 provider 与模型，填 Key，加入 Agent 回退链并保存；或扫描接入 Ollama。在输入区模型面板选可用模型。</td></tr>
+                <tr><td>401/403/404、解析失败或 <code>LLMError error 0</code></td><td>Base URL、协议、模型 ID 或 Key 位置不对；provider/模型被禁用。</td><td>Base URL 是 API 根地址，不是 <code>/chat/completions</code>；协议匹配端点；用真实模型 ID；Key 只填 API Key 字段。DeepSeek Anthropic 用 <code>https://api.deepseek.com/anthropic</code>。不要把 Key 填进模型名。</td></tr>
+                <tr><td>团队按钮灰，或提示工作区不是 Git 仓库</td><td>App 工作区 <code>~/Documents/HiveHarness</code> 不是 Git 仓库；或会话忙、已有团队运行、没有未完成任务。</td><td>在工作区初始化并提交 Git（<code>git init</code>、<code>git add -A</code>、<code>git commit</code>），或用 CLI <code>hive team run --workspace &lt;git-repo&gt;</code>；结束会话、停掉其他团队并添加未完成任务。合并前切回 base 且已跟踪改动干净。</td></tr>
+                <tr><td>任务进度不显示、已取消任务消失、看板像是不存在</td><td>设计如此：头部按钮始终存在，但只为可见的待办/进行中任务（或运行中的完成项）显示计数；已取消隐藏且不计入分母。</td><td>打开头部<strong>任务</strong>，添加或恢复任务，检查<strong>已归档 N</strong>。全部完成且空闲时只显示「任务」。看板是 popover，不是常驻面板。</td></tr>
+                <tr><td>在线工具不出现或无法调用</td><td>在线增强默认关；当前不是完全控制；所选 provider/Key 缺失。对话与安全模式永不暴露这些工具。</td><td>开启设置 → 工具 → 在线增强，选 Jina 或 Tavily，按需保存 Key，切到完全控制并批准调用。查看运行日志中的拒绝或配置错误。</td></tr>
+                <tr><td>Jina 超时 / Tavily 失败</td><td>QA 中 live Jina 在 QA 网络约 35 秒后超时；Tavily 需有效 Key，QA 未用真实 Key。在线调用不会自动切换另一家。</td><td>稍后重试，或换限制更少的 URL；检查网络与 Key。不要期待自动 provider 回退（未实现）。可改用本地工具或获批的内置联网工具。见<a href="#online-tools">在线增强</a>。</td></tr>
+                <tr><td>成本显示 $0 / 未定价，或预算没拦住</td><td>成本保护未启用；模型不在价格表；失败运行不计费；团队成本单独核算。</td><td>开启成本记账；在 <code>config.json</code> 的 <code>cost.prices</code> 补价并重启；用 <code>--max-unpriced</code>；核对数据目录与账本。见<a href="#cost">成本</a>。</td></tr>
+                <tr><td>看不到开发者选项</td><td>该分组默认折叠。</td><td>在设置中点击<strong>开发者选项 7</strong>展开；展开不会开启任何功能。整个设置窗口均已双语。</td></tr>
+                <tr><td>重启后团队不见了或无法控制</td><td>团队不自动恢复；暂停/恢复/取消只对当前进程启动的活动团队有效。</td><td>在设置 → 团队查看历史状态与审查结果，必要时重新创建；状态、worktree 与分支会保留，直到手动清理。见<a href="#team">团队</a>。</td></tr>
+                <tr><td>自动化从不触发</td><td>App 已关闭；全局或工作区开关未开；首轮只建基线；关闭期间错过的 cron 不补跑；同一时刻只跑一个。</td><td>保持 App 运行；打开两个开关；用「立即运行」；检查上次结果与审计文件。没有后台 daemon，错过的运行不会补。</td></tr>
+                <tr><td>附件读不到 / 图片无法理解</td><td>附件按路径复制；图片不会自动成为视觉输入。</td><td>明确让 Agent 读取附件：文本用 <code>read_file</code>，PDF 用 <code>read_pdf</code>，Office 用 <code>office_*</code>（完全控制 + 已装 Office）。注意 12 个文件 / 30 MB 上限。</td></tr>
+                <tr><td>切到英文后某个标签或内置内容仍是中文</td><td>界面已完整本地化；残留中文通常来自用户/模型内容、内置人格指令正文或第三方市场数据。早期截图 01–03 拍摄于英文化之前。</td><td>确认是否为当前界面标签；是则在 Issues 报告页面。语言开关在 设置 → 外观 → 语言，只影响本机，切换即时生效。</td></tr>
+                <tr><td>运行停不下来 / 像卡住了</td><td>Beta 没有「停止生成」按钮。</td><td>拒绝待处理审批或等待本轮结束；确实卡死时退出重开，遗留运行标记 <code>interrupted</code>，已保存内容保留。CLI 运行用 Ctrl+C。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>报告缺陷时请附 Beta 版本、macOS 版本与芯片、精确复现步骤、期望与实际、错误文本或 run ID；先给 Key、私有路径与敏感日志脱敏。含可利用细节的安全问题请先私下联系维护者，不要公开发 Issue。</p>
+        </section>
+        <section id="faq" class="doc-section" aria-labelledby="faq-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">23</span>常见问题</p><div class="section-title-row"><h2 id="faq-title">常见问题</h2><a class="anchor" href="#faq" aria-label="常见问题的固定链接">#</a></div></header>
+          <p class="lead">这些问题通常决定 HIVE 是否适合你的工作流。</p>
+          <div class="faq-list">
+            <details class="faq-item" open><summary>HIVE's Harness 是云服务吗？需要账号吗？</summary><div class="faq-answer"><p>不是。HIVE 是没有 HIVE 云账号或托管模型的本地 macOS 应用。你自带云 provider Key 或使用本机 Ollama。可选本地账号只存在这台 Mac 上，不是登录。</p></div></details>
+            <details class="faq-item"><summary>本地账号必须创建吗？保存什么？</summary><div class="faq-answer"><p>不必，可在引导中跳过或从不创建。它记住显示名和非敏感设置快照，保存于 <code>~/Documents/HiveHarness/.hive/local-account/account.json</code>；无密码、邮箱或手机号，不上传，也不含 API Key、聊天、记忆或工作区文件。用途是重装恢复，不是备份。</p></div></details>
+            <details class="faq-item"><summary>数据什么时候离开这台 Mac？</summary><div class="faq-answer"><p>在你配置或触发接收数据的服务时：云模型请求把提示词与上下文发给 provider；在线工具把 URL/查询发给 Jina 或 Tavily；内置联网工具与浏览器访问批准的站点；启用的 MCP 服务器收到工具参数；push/PR 把代码发到远端；导出只在你分享时离开。本地 Ollama 只在本机，除非指向远端。HIVE 自身没有遥测。</p></div></details>
+            <details class="faq-item"><summary>HIVE 会发送分析、崩溃报告或使用遥测吗？</summary><div class="faq-answer"><p>不含分析、追踪或崩溃遥测 SDK，也没有注册服务器。本 HTML 帮助页也没有外部脚本、字体、统计或 cookie；在点击外部链接前只加载本地文件。</p></div></details>
+            <details class="faq-item"><summary>团队会自动合并、测试和清理吗？</summary><div class="faq-answer"><p>不会。每个 Agent 只在自己的 worktree 内自动提交；合并是显式的，且只针对已完成任务。合并不跑测试/CI、不 push、不建 PR；worktree 与分支不自动清理；App 重启后运行中的团队不恢复。确认合并后手工执行 <code>git worktree remove</code> 与 <code>git branch -d</code>。</p></div></details>
+            <details class="faq-item"><summary>成本数字与 provider 账单一致吗？</summary><div class="faq-answer"><p>不一定。HIVE 依据本地价格表与记录的 token 估算；价格是示例且可能过期，未定价模型按 $0，失败或取消运行不计费，团队花费单独统计。COST-2 只是单次降级切换，不是多级路由。请把它当护栏，并与 provider 发票核对。</p></div></details>
+            <details class="faq-item"><summary>HIVE 能控制桌面 App（Mac Computer Use）吗？</summary><div class="faq-answer"><p>不能。Beta 0.1.0 未实现 Mac Computer Use，不会为控制 App 请求屏幕录制或辅助功能权限。QA 报告中的「CUA」是对 App 做测试的外部 Computer Use 工具，不是已交付能力。受控浏览器是 Chrome headless，属于另一项功能。</p></div></details>
+            <details class="faq-item"><summary>能在 Intel Mac 或 macOS 13 上用吗？</summary><div class="faq-answer"><p>预构建 Beta 需要 macOS 14+ 与 Apple Silicon（arm64），不提供 Intel 预构建。源码构建需要兼容的 Xcode / Swift 6.2 工具链；Intel 不是 Beta 验证目标。不提供 Linux 或容器执行后端。</p></div></details>
+            <details class="faq-item"><summary>为什么有些截图或内容仍是中文？</summary><div class="faq-answer"><p>English 是默认语言，整个 App 界面均已本地化。截图 01–03 与视频拍摄于英文界面落地前，因此这些图片可能显示中文标签；04–15 展示英文界面。用户内容、模型输出、内置人格指令正文与第三方市场数据不会自动翻译。</p></div></details>
+            <details class="faq-item"><summary>有自动更新或 Apple 公证吗？</summary><div class="faq-answer"><p>没有。Beta 未做 Developer ID 签名与 Apple 公证，也没有自动更新通道。请下载新 Release（或从源码重建）、核对 SHA-256 后替换 App。先备份；新签名身份可能触发一次 macOS 授权提示。</p></div></details>
+          </div>
+        </section>
+        <section id="limitations" class="doc-section" aria-labelledby="limitations-title">
+          <header class="section-head"><p class="section-kicker"><span class="num">24</span>Beta 边界</p><div class="section-title-row"><h2 id="limitations-title">已知限制</h2><a class="anchor" href="#limitations" aria-label="已知限制的固定链接">#</a></div></header>
+          <p class="lead">Beta 0.1.0 功能丰富，但不是生产就绪版。以下内容是产品说明的一部分：不要把标为未实现或未验证的能力当作已有功能。</p>
+          <div class="table-wrap" role="region" aria-label="按领域列出的已知限制" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">领域</th><th scope="col">本 Beta 的已知边界</th></tr></thead>
+              <tbody>
+                <tr><td><strong>发布与平台</strong></td><td>预构建仅支持 macOS 14+ 与 Apple Silicon（arm64），无 Intel 预构建；无 Developer ID 签名、无 Apple 公证、无自动更新。本地自签名只用于稳定 TCC/Keychain 授权。没有 Linux / 容器后端；没有第三方安全审计或渗透测试。CI 目前只运行密钥扫描，不运行构建/测试，结果以本机为准。</td></tr>
+                <tr><td><strong>Mac CUA 与浏览器</strong></td><td><strong>Mac Computer Use 未实现</strong>：不能控制桌面 App，也不会请求屏幕录制或辅助功能权限。受控浏览器仅 Chrome headless，无持久 cookie/登录、下载、iframe/contenteditable/上传支持，也没有视觉理解；Chrome 不在 Seatbelt 内。QA 的「CUA」是测试手段，不是产品能力。</td></tr>
+                <tr><td><strong>验证与 QA 缺口</strong></td><td>QA 未真实跑通付费云端端到端：真实模型链路使用本机 Ollama；付费 Eval / A-B 需自备模型、Key 与预算；真实付费模型的错误、限流与恢复未在 QA 验证。Jina live 在 QA 网络约 35 秒后超时；Tavily 无真实 Key、仅 mock 覆盖；不要认为在线链路已真实成功。Keychain 系统弹窗只能由用户本人处理。QA 只系统覆盖深色跟随系统与默认窗口；浅色、缩放、VoiceOver 未系统测试；SwiftUI 无自动化 UI 测试。不提供生产 SLA 或长期格式兼容承诺。</td></tr>
+                <tr><td><strong>团队与恢复</strong></td><td>需要 Git 工作区、未完成计划任务、空闲会话且无其他团队；最多 4 个任务、并发 2–4。App 重启后运行中团队不自动恢复；worktree/分支不自动清理；合并后不跑测试/CI、不自动 push 或建 PR；无自动三方合并。软预算只在新任务前检查，团队成本不并入 App 报表；每个 Agent 独立数据库。</td></tr>
+                <tr><td><strong>自动化与高级工具</strong></td><td>Hooks 同步执行，无变量插值/管道，输出不注入模型。自动化仅 App 运行时每 15 秒轮询，同时最多一个，错过 cron 不补跑；只读，无 daemon。产物台账不自动覆盖纯 shell 写入与 >50 MB 文件，默认保留 30 天，无加密。供应链是本地 TOFU，无 PKI、吊销、在线验证，安装不自动盖章。MCP 无 OAuth/按工具白名单，headers 明文。未做 SearXNG、在线单项开关、自动在线回退；<code>online_endpoint</code> 被忽略。</td></tr>
+                <tr><td><strong>成本与可观测</strong></td><td>成本是本地价格表估算；失败/取消运行不计费；未定价按 $0；无账单 API、账本轮转、并发硬预算或 OTel metrics/logs。COST-2 只切一次，无多级 fallback、自动切回或按任务路由；降级运行可能超预算。trace 仅离线导出（OTLP JSON/JSONL），启发式脱敏，无 collector 推送或 UI viewer。其它：无停止生成按钮；图片附件不是视觉输入；诊断仅 Swift；无云同步、多用户、iOS/Web 客户端或内置编辑器。</td></tr>
+                <tr><td><strong>英文覆盖范围</strong></td><td>整个 App 界面为双语（默认 English）：首次引导、对话、任务看板、工具、本地账号、帮助入口、菜单、错误及全部设置页（含主题、安全控制、模型选择器）。例外：内置人格的模型指令正文、第三方市场数据、用户/模型生成内容。截图 01–03、视频、部分源码文档与报告拍摄/撰写于英文化前或属于源码说明；HTML 帮助本身完整双语。</td></tr>
+                <tr><td><strong>安全模型边界</strong></td><td>除 FileVault 外无本地数据库加密；trace / Capsule 脱敏为启发式；无内容级 DLP；Chrome、MCP 服务器与完全控制 shell 没有 OS 级隔离；无逐动作 2FA；审批等待超时按拒绝。工作区策略、规则、插件是不可信项目输入，可影响模型但不能覆盖系统边界。没有绝对安全。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>QA 已建立什么。</strong>隔离 QA bundle 中以 Computer Use 和本机 Ollama 实测，发现并修复了 12 类问题，包括存在团队时打开设置 → 团队导致的 P0 崩溃、重启后的工具历史渲染、任务看板布局与入口图标、默认设置页读取 Keychain 造成阻塞、开发者选项折叠与侧栏对齐。最终本地基线为 <strong>408 tests in 83 suites passed</strong>，live 测试默认跳过。它证明的是这些路径与修复，不是对所有未覆盖的付费/硬件路径的全面背书。</p>
+          <div class="callout warn"><p class="callout-label">警告 · 依赖 HIVE 之前</p><p>使用独立工作区，从对话或安全模式开始，设置你理解的预算与降级模型，逐次审查审批，保持备份，并完整阅读 <a href="../../../docs/FEATURES.md">FEATURES.md</a> 与 <a href="../../../docs/BETA_QA_REPORT.md">BETA_QA_REPORT.md</a>。若某个工作流出错会危险或昂贵，请先用本地或低成本模型测试，并独立核验结果。</p></div>
+          <p>反馈与缺陷报告：<a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">GitHub Issues</a>——只附脱敏日志。完整限制见 <a href="../../../docs/FEATURES.md">FEATURES.md</a>；QA 证据见 <a href="../../../docs/BETA_QA_REPORT.md">BETA_QA_REPORT.md</a>；中文操作手册见 <a href="../../../docs/USER_GUIDE.md">USER_GUIDE.md</a>。</p>
+        </section>
+      </article>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand"><img src="../../assets/icon-256.png" alt="" width="30" height="30"><div><strong>HIVE's Harness</strong><small>Beta 0.1.0 · 帮助中心</small></div></div>
+        <p class="footer-tagline">本地优先、可审计的 macOS Agent；Swift 原生，以 GPL-3.0 发布。</p>
+        <p class="footer-fine">本静态手册可经 <code>file://</code> 与 GitHub Pages 直接打开。不加载 CDN、外部字体、统计或外部脚本；在你点击链接或播放本地文件前，不会发起网络请求。</p>
+      </div>
+      <div class="footer-side">
+        <nav class="footer-nav" aria-label="页脚">
+          <a href="../../../README.md">返回 README</a>
+          <a href="../../../README.en.md" lang="en" hreflang="en">README (English)</a>
+          <a href="https://github.com/JohnWick6999/HIVEs-Harness">GitHub</a>
+          <a href="https://github.com/JohnWick6999/HIVEs-Harness/issues">反馈 Issues</a>
+          <a href="#top">回到顶部 ↑</a>
+        </nav>
+        <div class="footer-lang"><span>语言</span>
+          <nav class="lang-switch" aria-label="页脚语言">
+            <a href="../en/index.html" lang="en" hreflang="en">EN</a>
+            <a href="index.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">中文</a>
+          </nav>
+        </div>
+        <div class="footer-meta"><span>Beta 0.1.0</span><span>GPL-3.0</span><span>macOS 14+</span><span>更新于 2026-12-26</span></div>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>HIVE's Harness — 帮助中心 · 中文</span><span>GPL-3.0 · © 2026 HIVE's Harness contributors</span></div>
+  </footer>
+</body>
+</html>

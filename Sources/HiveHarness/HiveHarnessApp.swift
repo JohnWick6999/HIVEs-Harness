@@ -10,6 +10,14 @@ struct HiveHarnessApp: App {
             ChatView()
                 .environment(appState)
                 .frame(minWidth: 720, minHeight: 600)
+                .sheet(isPresented: Binding(
+                    get: { appState.showOnboarding },
+                    set: { appState.showOnboarding = $0 }
+                )) {
+                    OnboardingView()
+                        .environment(appState)
+                        .environment(\.locale, Locale(identifier: appState.appLanguage == "zh" ? "zh_CN" : "en_US"))
+                }
         }
         .defaultSize(width: 1040, height: 720)
         .windowResizability(.contentMinSize)
@@ -25,6 +33,8 @@ struct HiveHarnessApp: App {
         Settings {
             SettingsView()
                 .environment(appState)
+                .environment(\.locale, Locale(identifier: appState.appLanguage == "zh" ? "zh_CN" : "en_US"))
+                .id(appState.appLanguage)
         }
     }
 }
@@ -33,35 +43,36 @@ struct HiveHarnessApp: App {
 struct MenuBarView: View {
     @Environment(AppState.self) private var state
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(L10n.storageKey) private var appLanguage = L10n.defaultLanguage
     @State private var quickText = ""
 
     var body: some View {
         // 快速提问输入框(回车即发送)
-        TextField("快速提问…", text: $quickText)
+        TextField(L10n.t("快速提问…", "Quick prompt…"), text: $quickText)
             .textFieldStyle(.roundedBorder)
             .onSubmit {
                 sendQuick()
             }
-        Button("发送") {
+        Button(L10n.t("发送", "Send")) {
             sendQuick()
         }
         .disabled(quickText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
         Divider()
 
-        Button("打开主窗口") {
+        Button(L10n.t("打开主窗口", "Open main window")) {
             openWindow(id: "main")
         }
-        Button("刷新当前人格历史") {
+        Button(L10n.t("刷新当前人格历史", "Reload history for this persona")) {
             state.loadHistory()
         }
-        Button("清空当前对话") {
+        Button(L10n.t("清空当前对话", "Clear current conversation")) {
             state.clearMessages()
         }
 
         Divider()
 
-        Button("退出 HIVE's Harness") {
+        Button(L10n.t("退出 HIVE's Harness", "Quit HIVE's Harness")) {
             NSApplication.shared.terminate(nil)
         }
         .keyboardShortcut("q")

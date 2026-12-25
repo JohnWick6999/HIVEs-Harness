@@ -81,7 +81,7 @@ struct ConversationRail: View {
             .shadow(color: active ? HiveTheme.amber.opacity(0.38) : .clear, radius: 4)
             .animation(.spring(response: 0.40, dampingFraction: 0.56), value: activeTurnID)
             .animation(.spring(response: 0.24, dampingFraction: 0.78), value: hovered)
-            .help(active ? "当前第 \(turn.index) 轮" : "跳到第 \(turn.index) 轮")
+            .help(active ? L10n.t("当前第 \(turn.index) 轮", "Current turn \(turn.index)") : L10n.t("跳到第 \(turn.index) 轮", "Jump to turn \(turn.index)"))
     }
 
     private func turn(at y: CGFloat) -> ConversationTurn? {
@@ -97,7 +97,7 @@ struct ConversationRail: View {
 
     private func preview(_ turn: ConversationTurn) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("第 \(turn.index) 轮")
+            Text(L10n.t("第 \(turn.index) 轮", "Turn \(turn.index)"))
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(HiveTheme.amberDeep)
             Text(turn.userText)

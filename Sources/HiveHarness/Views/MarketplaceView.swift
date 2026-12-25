@@ -25,7 +25,7 @@ struct MarketplaceView: View {
             header
             Divider()
             if !errors.isEmpty {
-                Text(errors.joined(separator: "\n"))
+                Text(L10n.coreMessage(errors.joined(separator: "\n")))
                     .font(.caption2)
                     .foregroundStyle(.orange)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -63,29 +63,29 @@ struct MarketplaceView: View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "storefront")
-                Text("插件市场").font(.title3.weight(.semibold))
+                Text(L10n.t("插件市场", "Plugin marketplace")).font(.title3.weight(.semibold))
             }
             Spacer()
-            TextField("搜索技能 / 插件 / 作者", text: $query)
+            TextField(L10n.t("搜索技能 / 插件 / 作者", "Search skills / plugins / authors"), text: $query)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 240)
-            Picker("来源", selection: $source) {
-                Text("全部").tag(MarketplaceSource?.none)
+            Picker(L10n.t("来源", "Source"), selection: $source) {
+                Text(L10n.t("全部", "All")).tag(MarketplaceSource?.none)
                 ForEach(MarketplaceSource.allCases.filter { ![.web, .gitLab, .gitee, .npm].contains($0) }) { item in
-                    Text(item.title).tag(Optional(item))
+                    Text(item.uiTitle).tag(Optional(item))
                 }
             }
             .pickerStyle(.segmented)
             .frame(width: 260)
-            Button("插件工坊") { showStudio = true }
-            Button("导入链接") { showImport = true }
+            Button(L10n.t("插件工坊", "Plugin Studio")) { showStudio = true }
+            Button(L10n.t("导入链接", "Import link")) { showImport = true }
             Button {
                 showToken = true
             } label: {
                 Image(systemName: "key")
             }
-            .help("设置 GitHub Token(提高 API 配额)")
-            Button("关闭") { dismiss() }
+            .help(L10n.t("设置 GitHub Token(提高 API 配额)", "Set a GitHub token (raises API quota)"))
+            Button(L10n.t("关闭", "Close")) { dismiss() }
         }
         .padding(12)
     }
@@ -96,16 +96,16 @@ struct MarketplaceView: View {
         ScrollView {
             VStack(spacing: 0) {
                 if loading && items.isEmpty {
-                    ProgressView("正在加载市场…")
+                    ProgressView(L10n.t("正在加载市场…", "Loading marketplace…"))
                         .padding(60)
                 } else if items.isEmpty {
                     VStack(spacing: 8) {
                         Image(systemName: "shippingbox")
                             .font(.system(size: 34))
                             .foregroundStyle(.secondary)
-                        Text("没有找到匹配的插件")
+                        Text(L10n.t("没有找到匹配的插件", "No matching plugins found"))
                             .font(.headline)
-                        Text("试试导入 GitHub / 魔搭链接,或换个关键词。")
+                        Text(L10n.t("试试导入 GitHub / 魔搭链接,或换个关键词。", "Try importing a GitHub / ModelScope link, or use a different keyword."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -113,10 +113,10 @@ struct MarketplaceView: View {
                 } else {
                     waterfall
                     if loadingMore {
-                        ProgressView("加载更多…")
+                        ProgressView(L10n.t("加载更多…", "Loading more…"))
                             .padding(20)
                     } else if hasMore {
-                        Button("加载更多") {
+                        Button(L10n.t("加载更多", "Load more")) {
                             Task { await load(reset: false) }
                         }
                         .padding(16)
@@ -151,22 +151,22 @@ struct MarketplaceView: View {
                 HStack(alignment: .top, spacing: 8) {
                     icon(item)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.name)
+                        Text(L10n.builtinDisplayText(item.name))
                             .font(.callout.weight(.semibold))
                             .lineLimit(1)
-                        Text(item.author.isEmpty ? item.source.title : item.author)
+                        Text(item.author.isEmpty ? item.source.uiTitle : item.author)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                     Spacer()
-                    Text(item.kind.title)
+                    Text(item.kind.uiTitle)
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(.quaternary, in: Capsule())
                 }
-                Text(item.summary.isEmpty ? "暂无描述" : item.summary)
+                Text(item.summary.isEmpty ? L10n.t("暂无描述", "No description") : L10n.builtinDisplayText(item.summary))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(5)
@@ -185,7 +185,7 @@ struct MarketplaceView: View {
                         Label("\(downloads)", systemImage: "arrow.down.circle")
                     }
                     Spacer()
-                    Text(item.source.title)
+                    Text(item.source.uiTitle)
                         .foregroundStyle(.tertiary)
                 }
                 .font(.caption2)
@@ -289,26 +289,26 @@ private struct ImportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("导入插件来源").font(.headline)
-            Text("支持 GitHub 仓库、ModelScope 技能页,例如:\nhttps://github.com/owner/repo\nhttps://modelscope.cn/skills/@anthropics/skill-creator")
+            Text(L10n.t("导入插件来源", "Import plugin source")).font(.headline)
+            Text(L10n.t("支持 GitHub 仓库、ModelScope 技能页,例如:\nhttps://github.com/owner/repo\nhttps://modelscope.cn/skills/@anthropics/skill-creator", "Supports GitHub repositories and ModelScope skill pages, for example:\\nhttps://github.com/owner/repo\\nhttps://modelscope.cn/skills/@anthropics/skill-creator"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             TextField("https://…", text: $text)
                 .textFieldStyle(.roundedBorder)
             if let error {
-                Text(error).font(.caption).foregroundStyle(.red)
+                Text(L10n.coreMessage(error)).font(.caption).foregroundStyle(.red)
             }
             HStack {
                 Spacer()
-                Button("取消") { dismiss() }
-                Button("解析") {
+                Button(L10n.t("取消", "Cancel")) { dismiss() }
+                Button(L10n.t("解析", "Parse")) {
                     Task {
                         loading = true
                         do {
                             try await onResolve(text)
                             dismiss()
                         } catch {
-                            self.error = error.localizedDescription
+                            self.error = L10n.coreMessage(error.localizedDescription)
                         }
                         loading = false
                     }
@@ -337,15 +337,15 @@ private struct TokenSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("GitHub Token").font(.headline)
-            Text("可选。只保存在钥匙串,用于提高 GitHub API 配额(未认证仅 60 次/时)。")
+            Text(L10n.t("可选。只保存在钥匙串,用于提高 GitHub API 配额(未认证仅 60 次/时)。", "Optional. Stored only in the keychain to raise the GitHub API quota (60 requests/hour unauthenticated)."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             SecureField("ghp_…", text: $token)
                 .textFieldStyle(.roundedBorder)
             HStack {
                 Spacer()
-                Button("取消") { dismiss() }
-                Button("保存") {
+                Button(L10n.t("取消", "Cancel")) { dismiss() }
+                Button(L10n.t("保存", "Save")) {
                     onSave(token)
                     dismiss()
                 }
@@ -377,15 +377,15 @@ private struct MarketplaceDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.name).font(.title3.weight(.semibold))
-                    Text("\(item.author) · \(item.source.title) · \(item.kind.title)")
+                    Text(L10n.builtinDisplayText(item.name)).font(.title3.weight(.semibold))
+                    Text("\(item.author) · \(item.source.uiTitle) · \(item.kind.uiTitle)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("关闭") { dismiss() }
+                Button(L10n.t("关闭", "Close")) { dismiss() }
             }
-            Text(item.summary.isEmpty ? "暂无描述" : item.summary)
+            Text(item.summary.isEmpty ? L10n.t("暂无描述", "No description") : L10n.builtinDisplayText(item.summary))
                 .font(.callout)
 
             HStack(spacing: 14) {
@@ -393,7 +393,7 @@ private struct MarketplaceDetailView: View {
                 if let downloads = item.downloads { Label("\(downloads) downloads", systemImage: "arrow.down.circle") }
                 if let license = item.license { Label(license, systemImage: "doc.text") }
                 if let url = item.homepage.flatMap(URL.init(string:)) {
-                    Link("打开来源", destination: url)
+                    Link(L10n.t("打开来源", "Open source"), destination: url)
                 }
             }
             .font(.caption)
@@ -402,12 +402,12 @@ private struct MarketplaceDetailView: View {
             Divider()
 
             if loading {
-                ProgressView("正在检查安装内容…")
+                ProgressView(L10n.t("正在检查安装内容…", "Checking installation contents…"))
                     .padding(.vertical, 20)
             } else if let plan {
                 planView(plan)
             } else if let error {
-                Text(error)
+                Text(L10n.coreMessage(error))
                     .font(.caption)
                     .foregroundStyle(.red)
             }
@@ -415,10 +415,10 @@ private struct MarketplaceDetailView: View {
             if item.kind == .plugin {
                 Divider()
                 HStack {
-                    Text("插件市场目录")
+                    Text(L10n.t("插件市场目录", "Plugin marketplace catalog"))
                         .font(.caption.weight(.semibold))
                     Spacer()
-                    Button(expanding ? "展开中…" : "展开子插件") {
+                    Button(expanding ? L10n.t("展开中…", "Expanding…") : L10n.t("展开子插件", "Expand sub-plugins")) {
                         Task { await expand() }
                     }
                     .disabled(expanding)
@@ -433,8 +433,8 @@ private struct MarketplaceDetailView: View {
                                     HStack(spacing: 6) {
                                         Image(systemName: "puzzlepiece.extension")
                                             .foregroundStyle(.secondary)
-                                        Text(child.name).font(.caption.weight(.medium))
-                                        Text(child.summary)
+                                        Text(L10n.builtinDisplayText(child.name)).font(.caption.weight(.medium))
+                                        Text(L10n.builtinDisplayText(child.summary))
                                             .font(.caption2)
                                             .foregroundStyle(.secondary)
                                             .lineLimit(1)
@@ -473,12 +473,12 @@ private struct MarketplaceDetailView: View {
     @ViewBuilder
     private func planView(_ plan: MarketplaceInstallPlan) -> some View {
         if plan.isBuiltin {
-            Text("内置技能已随 App 预装,可直接在对话中通过 list_skills / run_skill 使用。")
+            Text(L10n.t("内置技能已随 App 预装,可直接在对话中通过 list_skills / run_skill 使用。", "Built-in skills are bundled with the app and can be used directly in chat via list_skills / run_skill."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
         } else {
             if !plan.files.isEmpty {
-                Text("将安装 \(plan.files.count) 个技能\(plan.ref.isEmpty ? "" : "(ref: \(plan.ref))")")
+                Text(L10n.t("将安装 \(plan.files.count) 个技能\(plan.ref.isEmpty ? "" : "(ref: \(plan.ref))")", "Will install \(plan.files.count) skills\(plan.ref.isEmpty ? "" : " (ref: \(plan.ref))")"))
                     .font(.headline)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 4) {
@@ -497,7 +497,7 @@ private struct MarketplaceDetailView: View {
             }
 
             if !plan.mcpServers.isEmpty {
-                Text("将写入 \(plan.mcpServers.count) 个 MCP 服务器(默认停用)")
+                Text(L10n.t("将写入 \(plan.mcpServers.count) 个 MCP 服务器(默认停用)", "Will write \(plan.mcpServers.count) MCP servers (disabled by default)"))
                     .font(.headline)
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(plan.mcpServers) { server in
@@ -525,16 +525,16 @@ private struct MarketplaceDetailView: View {
                 }
             }
             if !plan.overwriting.isEmpty {
-                Text("将覆盖已有技能: \(plan.overwriting.joined(separator: "、"))")
+                Text(L10n.t("将覆盖已有技能: \(plan.overwriting.joined(separator: "、"))", "Will overwrite existing skills: \(plan.overwriting.joined(separator: ", "))"))
                     .font(.caption2)
                     .foregroundStyle(.orange)
             }
             HStack {
-                Text("安装器只写入 SKILL.md,不会执行仓库中的脚本。")
+                Text(L10n.t("安装器只写入 SKILL.md,不会执行仓库中的脚本。", "The installer only writes SKILL.md and never runs scripts from the repository."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button(installing ? "安装中…" : "确认安装") {
+                Button(installing ? L10n.t("安装中…", "Installing…") : L10n.t("确认安装", "Confirm install")) {
                     install(plan)
                 }
                 .keyboardShortcut(.defaultAction)
@@ -548,7 +548,7 @@ private struct MarketplaceDetailView: View {
         do {
             expanded = try await state.expandMarketplaceItem(item)
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
         expanding = false
     }
@@ -558,7 +558,7 @@ private struct MarketplaceDetailView: View {
         do {
             plan = try await state.planMarketplaceInstall(item)
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
         loading = false
     }
@@ -569,15 +569,15 @@ private struct MarketplaceDetailView: View {
             let skills = try state.installMarketplacePlan(plan)
             var parts: [String] = []
             if !skills.isEmpty {
-                parts.append("技能 " + skills.map(\.name).joined(separator: "、"))
+                parts.append(L10n.t("技能 ", "Skills ") + skills.map(\.name).joined(separator: "、"))
             }
             if !plan.mcpServers.isEmpty {
-                parts.append("MCP \(plan.mcpServers.count) 个(默认停用)")
+                parts.append(L10n.t("MCP \(plan.mcpServers.count) 个(默认停用)", "MCP \(plan.mcpServers.count) (disabled by default)"))
             }
-            message = "已安装: " + parts.joined(separator: " · ")
+            message = L10n.t("已安装: ", "Installed: ") + parts.joined(separator: " · ")
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
         installing = false
     }

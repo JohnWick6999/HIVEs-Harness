@@ -5,7 +5,7 @@ import Foundation
 /// 纯离线、确定性 trace/span id;输出前对 detail/attributes 做明显凭据脱敏与截断。
 public enum RunTraceExporter {
     public static let serviceName = "hiveharness"
-    public static let serviceVersion = "0.1.0"
+    public static let serviceVersion = HiveHarnessCore.version
     public static let scopeName = "hiveharness.trace"
 
     // MARK: - IDs

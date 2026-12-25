@@ -36,16 +36,16 @@ struct ModelsSettingsView: View {
             Divider()
             HStack {
                 if let errorMessage {
-                    Text(errorMessage)
+                    Text(L10n.coreMessage(errorMessage))
                         .font(.caption2)
                         .foregroundStyle(.red)
                 } else {
-                    Text("API Key 只保存在钥匙串,不写入配置文件。模型组按顺序回退。")
+                    Text(L10n.t("API Key 只保存在钥匙串,不写入配置文件。模型组按顺序回退。", "API keys are stored only in the keychain, never in the config file. Model groups fall back in order."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("保存") { save() }
+                Button(L10n.t("保存", "Save")) { save() }
                     .keyboardShortcut(.defaultAction)
             }
             .padding(12)
@@ -69,56 +69,59 @@ struct ModelsSettingsView: View {
     private var localSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("本地模型（Ollama）").font(.headline)
+                HStack(spacing: 6) {
+                    Text(L10n.t("本地模型（Ollama）", "Local models (Ollama)")).font(.headline)
+                    HelpHintButton(anchor: "models")
+                }
                 Spacer()
-                Button(localScanning ? "扫描中…" : "扫描本机") {
+                Button(localScanning ? L10n.t("扫描中…", "Scanning…") : L10n.t("扫描本机", "Scan this Mac")) {
                     Task { await scanLocalModels() }
                 }
                 .disabled(localScanning)
             }
-            Text("自动发现本机 Ollama 模型,零 API Key;接入会创建/复用 Ollama 提供商并加入 Agent 回退链。")
+            Text(L10n.t("自动发现本机 Ollama 模型,零 API Key;接入会创建/复用 Ollama 提供商并加入 Agent 回退链。", "Automatically discover local Ollama models with no API key. Importing creates or reuses an Ollama provider and adds the model to the Agent fallback chain."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 6) {
-                Text("Ollama 地址")
+                Text(L10n.t("Ollama 地址", "Ollama address"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 TextField("http://127.0.0.1:11434", text: $localBaseURL)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 250)
-                Text("默认 11434").font(.caption2).foregroundStyle(.tertiary)
+                Text(L10n.t("默认 11434", "Default 11434")).font(.caption2).foregroundStyle(.tertiary)
             }
             if let localMessage {
                 Text(localMessage).font(.caption2).foregroundStyle(.secondary)
             }
             if let localError {
-                Text(localError)
+                Text(L10n.coreMessage(localError))
                     .font(.caption2)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if localModels.isEmpty && !localScanning && localError == nil && !didAutoScan {
-                Text("点击「扫描本机」发现 Ollama 模型。")
+                Text(L10n.t("点击「扫描本机」发现 Ollama 模型。", "Click “Scan this Mac” to discover Ollama models."))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
             ForEach(localModels) { model in
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.suggestedDisplayName)
+                        Text(L10n.displayModelName(model.suggestedDisplayName))
                             .font(.callout.weight(.medium))
-                        Text("\(model.name) · \(model.parameterSize) · \(model.quantization) · 上下文 \(ModelContextResolver.formatted(model.contextWindow)) · \(model.capabilityText)")
+                        Text(L10n.t("\(model.name) · \(model.parameterSize) · \(model.quantization) · 上下文 \(ModelContextResolver.formatted(model.contextWindow)) · \(localizedCapabilityText(model.capabilityText))", "\(model.name) · \(model.parameterSize) · \(model.quantization) · context \(ModelContextResolver.formatted(model.contextWindow)) · \(localizedCapabilityText(model.capabilityText))"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 4)
                     if isLocalModelActive(model) {
-                        Label("当前首选", systemImage: "checkmark.circle.fill")
+                        Label(L10n.t("当前首选", "Current preferred"), systemImage: "checkmark.circle.fill")
                             .font(.caption)
                             .foregroundStyle(.green)
                     } else {
-                        Button("接入并设为首选") { importLocalModel(model) }
+                        Button(L10n.t("接入并设为首选", "Import and set as preferred")) { importLocalModel(model) }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.small)
                     }
@@ -139,11 +142,11 @@ struct ModelsSettingsView: View {
             let models = try await OllamaModelDiscovery(baseURL: localBaseURL).discover()
             localModels = models
             localMessage = models.isEmpty
-                ? "Ollama 已连接,但本机还没有模型。"
-                : "发现 \(models.count) 个本机模型;选择「接入并设为首选」即可使用。"
+                ? L10n.t("Ollama 已连接,但本机还没有模型。", "Ollama is connected, but there are no local models yet.")
+                : L10n.t("发现 \(models.count) 个本机模型;选择「接入并设为首选」即可使用。", "Found \(models.count) local models; choose “Import and set as preferred” to use one.")
         } catch {
             localModels = []
-            localError = error.localizedDescription
+            localError = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -168,7 +171,7 @@ struct ModelsSettingsView: View {
             providerID = id
             state.config.providers[id] = ProviderConfig(
                 id: id,
-                name: "Ollama 本地",
+                name: L10n.t("Ollama 本地", "Local Ollama"),
                 type: "ollama",
                 baseURL: base,
                 enabled: true,
@@ -215,12 +218,12 @@ struct ModelsSettingsView: View {
 
         let groupID = state.config.defaultModelGroup
         var group = state.config.modelGroups[groupID]
-            ?? ModelGroup(id: groupID, name: "默认模型组", purpose: "agent", models: [])
+            ?? ModelGroup(id: groupID, name: L10n.t("默认模型组", "Default model group"), purpose: "agent", models: [])
         group.models.removeAll { $0 == modelID }
         group.models.insert(modelID, at: 0)
         state.config.modelGroups[groupID] = group
         state.saveConfig()
-        localMessage = "已接入 \(model.suggestedDisplayName) 并设为首选(已保存)。可在 Agent 回退链或聊天模型面板切换。"
+        localMessage = L10n.t("已接入 \(model.suggestedDisplayName) 并设为首选(已保存)。可在 Agent 回退链或聊天模型面板切换。", "Imported \(model.suggestedDisplayName) and set it as preferred (saved). You can switch it in the Agent fallback chain or the chat model panel.")
     }
 
     private func loadKeys() {
@@ -235,7 +238,7 @@ struct ModelsSettingsView: View {
             APIKeyDetector.looksLikeAPIKey($0.value.model)
         }
         guard misplaced.isEmpty else {
-            errorMessage = "模型名不能填 API Key:请把 Key 填到上方 API Key 字段,模型名填 deepseek-chat 等真实模型 id。"
+            errorMessage = L10n.t("模型名不能填 API Key:请把 Key 填到上方 API Key 字段,模型名填 deepseek-chat 等真实模型 id。", "The model name cannot be an API key. Put the key in the API Key field above and use a real model ID such as deepseek-chat as the model name.")
             return
         }
         errorMessage = nil
@@ -250,21 +253,21 @@ struct ModelsSettingsView: View {
     private var groupSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Agent 回退链").font(.headline)
+                Text(L10n.t("Agent 回退链", "Agent fallback chain")).font(.headline)
                 Spacer()
-                Menu("加入模型") {
+                Menu(L10n.t("加入模型", "Add model")) {
                     ForEach(availableModelIDs, id: \.self) { id in
-                        Button(state.config.models[id]?.name ?? id) { addToGroup(id) }
+                        Button(L10n.displayModelName(state.config.models[id]?.name ?? id)) { addToGroup(id) }
                     }
                 }
                 .disabled(availableModelIDs.isEmpty)
             }
-            Text("按顺序尝试;首个模型请求失败时自动切换下一个。")
+            Text(L10n.t("按顺序尝试;首个模型请求失败时自动切换下一个。", "Tried in order; if the first model request fails, the next is used automatically."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             if groupModels.isEmpty {
-                Text("尚未加入模型,Agent 将使用本地回退回复。")
+                Text(L10n.t("尚未加入模型,Agent 将使用本地回退回复。", "No models added yet; the Agent will use local fallback replies."))
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -274,7 +277,7 @@ struct ModelsSettingsView: View {
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(state.config.models[modelID]?.name ?? modelID)
+                        Text(L10n.displayModelName(state.config.models[modelID]?.name ?? modelID))
                             .font(.callout)
                         Text("\(state.config.models[modelID]?.provider ?? "?") / \(state.config.models[modelID]?.model ?? "?")")
                             .font(.caption2)
@@ -300,32 +303,33 @@ struct ModelsSettingsView: View {
     private var providersSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("提供商").font(.headline)
+                Text(L10n.t("提供商", "Providers")).font(.headline)
                 Spacer()
-                Button("添加") { addProvider() }
+                Button(L10n.t("添加", "Add")) { addProvider() }
             }
-            Text("“OpenAI 兼容”指端点/鉴权类型；实际响应格式由下方“API 协议”决定。")
+            Text(L10n.t("“OpenAI 兼容”指端点/鉴权类型；实际响应格式由下方“API 协议”决定。", "“OpenAI compatible” refers to the endpoint/auth type; the actual response format is determined by “API protocol” below."))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             ForEach(providerIDs, id: \.self) { id in
                 let binding = providerBinding(id)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        TextField("名称", text: binding.name)
+                        // 旧 config 里默认 provider 名是中文；英文界面按显示层映射，避免出现中文（不写回配置除非用户编辑）。
+                        TextField(L10n.t("名称", "Name"), text: providerDisplayNameBinding(id))
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 110)
-                        Text("端点类型")
+                        Text(L10n.t("端点类型", "Endpoint type"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                         Picker("", selection: binding.type) {
-                            Text("OpenAI 兼容").tag("openai_compatible")
+                            Text(L10n.t("OpenAI 兼容", "OpenAI compatible")).tag("openai_compatible")
                             Text("Ollama").tag("ollama")
                         }
                         .labelsHidden()
                         .frame(width: 130)
                         TextField("Base URL", text: binding.baseURL)
                             .textFieldStyle(.roundedBorder)
-                        Toggle("启用", isOn: binding.enabled)
+                        Toggle(L10n.t("启用", "Enabled"), isOn: binding.enabled)
                             .labelsHidden()
                         Button(role: .destructive) { removeProvider(id) } label: {
                             Image(systemName: "trash")
@@ -335,11 +339,11 @@ struct ModelsSettingsView: View {
                         Text("API Key")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        SecureField("未配置", text: keyBinding(id))
+                        SecureField(L10n.t("未配置", "Not configured"), text: keyBinding(id))
                             .textFieldStyle(.roundedBorder)
                     }
                     HStack(spacing: 6) {
-                        Text("API 协议")
+                        Text(L10n.t("API 协议", "API protocol"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Picker("", selection: binding.apiFormat) {
@@ -350,7 +354,7 @@ struct ModelsSettingsView: View {
                         .labelsHidden()
                         .frame(width: 190)
                         .disabled(binding.wrappedValue.type == "ollama")
-                        .help("Chat Completions 是默认；Responses / Anthropic Messages 需要端点支持对应协议")
+                        .help(L10n.t("Chat Completions 是默认；Responses / Anthropic Messages 需要端点支持对应协议", "Chat Completions is the default; Responses / Anthropic Messages require an endpoint that supports the corresponding protocol"))
                         Text(formatHint(binding.wrappedValue))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
@@ -368,18 +372,18 @@ struct ModelsSettingsView: View {
     private var modelsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("模型").font(.headline)
+                Text(L10n.t("模型", "Models")).font(.headline)
                 Spacer()
-                Button("添加") { addModel() }
+                Button(L10n.t("添加", "Add")) { addModel() }
             }
             ForEach(modelIDs, id: \.self) { id in
                 let binding = modelBinding(id)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        TextField("展示名", text: binding.name)
+                        TextField(L10n.t("展示名", "Display name"), text: modelDisplayNameBinding(id))
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 120)
-                        TextField("模型名", text: modelNameBinding(id))
+                        TextField(L10n.t("模型名", "Model name"), text: modelNameBinding(id))
                             .textFieldStyle(.roundedBorder)
                         Picker("", selection: binding.provider) {
                             ForEach(providerIDs, id: \.self) { providerID in
@@ -388,41 +392,41 @@ struct ModelsSettingsView: View {
                         }
                         .labelsHidden()
                         .frame(width: 110)
-                        Toggle("启用", isOn: binding.enabled)
+                        Toggle(L10n.t("启用", "Enabled"), isOn: binding.enabled)
                         Button(role: .destructive) { removeModel(id) } label: {
                             Image(systemName: "trash")
                         }
                     }
                     if APIKeyDetector.looksLikeAPIKey(binding.wrappedValue.model) {
-                        Text("这看起来像 API Key,请填到上方 API Key 字段。")
+                        Text(L10n.t("这看起来像 API Key,请填到上方 API Key 字段。", "This looks like an API key; put it in the API Key field above."))
                             .font(.caption2)
                             .foregroundStyle(.red)
                     }
                     HStack(spacing: 10) {
-                        Toggle("自动上下文", isOn: autoContextBinding(id))
+                        Toggle(L10n.t("自动上下文", "Auto context"), isOn: autoContextBinding(id))
                             .font(.caption)
                         if let detected = ModelContextResolver.contextWindow(for: binding.wrappedValue.model) {
-                            Text("检测到 \(ModelContextResolver.formatted(detected))")
+                            Text(L10n.t("检测到 \(ModelContextResolver.formatted(detected))", "Detected \(ModelContextResolver.formatted(detected))"))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     HStack {
                         Stepper(
-                            "窗口 \(ModelContextResolver.formatted(binding.wrappedValue.contextWindow))",
+                            L10n.t("窗口 \(ModelContextResolver.formatted(binding.wrappedValue.contextWindow))", "Window \(ModelContextResolver.formatted(binding.wrappedValue.contextWindow))"),
                             value: contextWindowBinding(id),
                             in: 1_024...200_000_000,
                             step: 1_048_576
                         )
                         Stepper(
-                            "输出 \(binding.wrappedValue.maxOutputTokens)",
+                            L10n.t("输出 \(binding.wrappedValue.maxOutputTokens)", "Output \(binding.wrappedValue.maxOutputTokens)"),
                             value: binding.maxOutputTokens,
                             in: 128...131_072,
                             step: 512
                         )
-                        Toggle("工具", isOn: capabilityBinding(binding, "tools"))
-                        Toggle("视觉", isOn: capabilityBinding(binding, "vision"))
-                        Toggle("仅辅助", isOn: binding.auxiliaryOnly)
+                        Toggle(L10n.t("工具", "Tools"), isOn: capabilityBinding(binding, "tools"))
+                        Toggle(L10n.t("视觉", "Vision"), isOn: capabilityBinding(binding, "vision"))
+                        Toggle(L10n.t("仅辅助", "Auxiliary only"), isOn: binding.auxiliaryOnly)
                     }
                     .font(.caption)
                 }
@@ -481,8 +485,41 @@ struct ModelsSettingsView: View {
     }
 
     private func formatHint(_ provider: ProviderConfig) -> String {
-        if provider.type == "ollama" { return "Ollama 仅支持 Chat Completions" }
-        return provider.apiFormat.detail
+        if provider.type == "ollama" { return L10n.t("Ollama 仅支持 Chat Completions", "Ollama supports Chat Completions only") }
+        return provider.apiFormat.uiDetail
+    }
+
+
+    /// Core 的 Ollama 能力摘要为中文固定文案；英文界面在这里映射展示（不改 Core 模型/测试）。
+    private func localizedCapabilityText(_ raw: String) -> String {
+        guard L10n.isEnglish else { return raw }
+        return raw
+            .replacingOccurrences(of: "工具", with: "Tools")
+            .replacingOccurrences(of: "视觉", with: "Vision")
+            .replacingOccurrences(of: "思考", with: "Thinking")
+            .replacingOccurrences(of: "对话", with: "Chat")
+    }
+
+    private func providerDisplayNameBinding(_ id: String) -> Binding<String> {
+        Binding(
+            get: { L10n.displayProviderName(state.config.providers[id]?.name ?? id) },
+            set: { newValue in
+                guard var provider = state.config.providers[id] else { return }
+                provider.name = newValue
+                state.config.providers[id] = provider
+            }
+        )
+    }
+
+    private func modelDisplayNameBinding(_ id: String) -> Binding<String> {
+        Binding(
+            get: { L10n.displayModelName(state.config.models[id]?.name ?? "") },
+            set: { newValue in
+                guard var model = state.config.models[id] else { return }
+                model.name = newValue
+                state.config.models[id] = model
+            }
+        )
     }
 
     private func providerBinding(_ id: String) -> Binding<ProviderConfig> {
@@ -530,7 +567,7 @@ struct ModelsSettingsView: View {
         var index = 1
         while state.config.providers["provider-\(index)"] != nil { index += 1 }
         let id = "provider-\(index)"
-        state.config.providers[id] = ProviderConfig(id: id, name: "提供商 \(index)")
+        state.config.providers[id] = ProviderConfig(id: id, name: L10n.t("提供商 \(index)", "Provider \(index)"))
         draftKeys[id] = ""
     }
 
@@ -551,7 +588,7 @@ struct ModelsSettingsView: View {
             id: id,
             provider: providerIDs.first ?? "default",
             model: "gpt-4o-mini",
-            name: "模型 \(index)"
+            name: L10n.t("模型 \(index)", "Model \(index)")
         )
         addToGroup(id)
     }

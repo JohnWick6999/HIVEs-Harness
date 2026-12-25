@@ -47,3 +47,12 @@ config/secrets.*
 *.pem
 *.p12
 security-backups/
+
+# Release artifacts (uploaded to GitHub Releases, not committed)
+dist/
+
+# Generated storyboard frames (make_beta_media.py; poster+mp4 are committed)
+docs/assets/media/slide-*.png
+
+# Local account profile lives in the user workspace; never commit it
+.hive/local-account/

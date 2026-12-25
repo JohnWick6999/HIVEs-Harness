@@ -400,9 +400,7 @@ public struct HandoffCapsuleService: Sendable {
     }
 
     public static var defaultDataDirectory: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("HiveHarness", isDirectory: true)
+        HiveRuntimeEnvironment.resolveDataDirectory()
     }
 
     private var capsulesDirectory: URL { dataDirectory.appendingPathComponent("capsules", isDirectory: true) }

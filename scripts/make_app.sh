@@ -20,6 +20,13 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp "$PRODUCT_DIR/HiveHarness" "$APP/Contents/MacOS/HiveHarness"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Resources"
+# App icon (generated from design/icon/app-icon.svg; see docs/DESIGN_ICON.md)
+if [ -f "design/icon/AppIcon.icns" ]; then
+  cp "design/icon/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+else
+  echo "⚠️ 缺少 design/icon/AppIcon.icns，App 将没有自定义图标。"
+fi
 
 # 资源 bundle:HiveHarnessCore 的人格等资源必须随 app 打包,
 # 否则 Bundle.module 会在启动时 fatal error
@@ -30,6 +37,15 @@ fi
 if [ -d "$RESOURCE_BUNDLE" ]; then
   mkdir -p "$APP/Contents/Resources"
   cp -R "$RESOURCE_BUNDLE" "$APP/Contents/Resources/"
+fi
+
+# 完整 HTML 帮助文档（中/英，离线随 app 打包；帮助按钮/入口用 file://...#anchor 跳转）
+if [ -d "docs/help" ]; then
+  # Safari 的 file:// 页面不能读取父/兄弟目录资源；打包时按语言复制 assets 并重写链接，
+  # 保证双击/应用内打开内置帮助都带完整样式、图片、视频（GitHub Pages 源码树保持不变）。
+  python3 scripts/bundle_help.py "$APP/Contents/Resources/Help"
+else
+  echo "⚠️ 缺少 docs/help（HTML 帮助文档）；App 内帮助将回退到 GitHub Pages。"
 fi
 
 # 稳定签名:同一证书能让 TCC/钥匙串授权跨构建保留。

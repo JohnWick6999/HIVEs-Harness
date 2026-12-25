@@ -14,7 +14,7 @@ struct WorkbenchView: View {
     @State private var preview = ""
     @State private var error: String?
 
-    @State private var changes = "点击“刷新”查看工作区 Git 变更。"
+    @State private var changes = L10n.t("点击“刷新”查看工作区 Git 变更。", "Click “Refresh” to view workspace Git changes.")
     @State private var changesLoading = false
 
     @State private var shellCommand = ""
@@ -58,17 +58,17 @@ struct WorkbenchView: View {
             if value == 1 { loadChanges() }
         }
         .confirmationDialog(
-            "执行 Shell 命令?",
+            L10n.t("执行 Shell 命令?", "Run shell command?"),
             isPresented: $confirmShell,
             presenting: pendingShell
         ) { command in
-            Button("执行", role: .destructive) { runShell(command) }
-            Button("取消", role: .cancel) {}
+            Button(L10n.t("执行", "Run"), role: .destructive) { runShell(command) }
+            Button(L10n.t("取消", "Cancel"), role: .cancel) {}
         } message: { command in
             Text(command)
         }
         .confirmationDialog(
-            pendingGitConfirmation?.title ?? "确认 Git 操作?",
+            pendingGitConfirmation?.title ?? L10n.t("确认 Git 操作?", "Confirm Git operation?"),
             isPresented: Binding(
                 get: { pendingGitConfirmation != nil },
                 set: { if !$0 { pendingGitConfirmation = nil } }
@@ -76,7 +76,7 @@ struct WorkbenchView: View {
             presenting: pendingGitConfirmation
         ) { confirmation in
             Button(confirmation.confirmLabel, role: .destructive) { confirmGit(confirmation) }
-            Button("取消", role: .cancel) {}
+            Button(L10n.t("取消", "Cancel"), role: .cancel) {}
         } message: { confirmation in
             Text(confirmation.message)
         }
@@ -86,25 +86,25 @@ struct WorkbenchView: View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "wrench.and.screwdriver")
-                Text("工作台").font(.title3.weight(.semibold))
+                Text(L10n.t("工作台", "Workbench")).font(.title3.weight(.semibold))
             }
             Picker("", selection: $tab) {
-                Text("文件").tag(0)
-                Text("变更").tag(1)
+                Text(L10n.t("文件", "Files")).tag(0)
+                Text(L10n.t("变更", "Changes")).tag(1)
                 Text("Shell").tag(2)
             }
             .pickerStyle(.segmented)
             .frame(width: 260)
             Spacer()
             if tab == 0 {
-                Text(currentPath == "." ? "工作区根目录" : currentPath)
+                Text(currentPath == "." ? L10n.t("工作区根目录", "Workspace root") : currentPath)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             if tab == 1 {
-                Button("刷新") { loadChanges() }
+                Button(L10n.t("刷新", "Refresh")) { loadChanges() }
             }
-            Button("关闭") { dismiss() }
+            Button(L10n.t("关闭", "Close")) { dismiss() }
         }
         .padding(12)
     }
@@ -114,28 +114,28 @@ struct WorkbenchView: View {
     private var filesTab: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Button("上一级") {
+                Button(L10n.t("上一级", "Up one level")) {
                     currentPath = parentPath
                     loadFiles()
                 }
                 .disabled(currentPath == ".")
-                Button("工作区根目录") {
+                Button(L10n.t("工作区根目录", "Workspace root")) {
                     currentPath = "."
                     loadFiles()
                 }
                 Spacer()
-                Button("在 Finder 中显示") {
+                Button(L10n.t("在 Finder 中显示", "Reveal in Finder")) {
                     openInFinder()
                 }
                 .disabled(selectedFile == nil)
-                Button("刷新") { loadFiles() }
+                Button(L10n.t("刷新", "Refresh")) { loadFiles() }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             Divider()
 
             if let error {
-                Text(error)
+                Text(L10n.coreMessage(error))
                     .font(.caption)
                     .foregroundStyle(.red)
                     .padding(8)
@@ -212,7 +212,7 @@ struct WorkbenchView: View {
             selectedFile = nil
             preview = ""
         } catch {
-            self.error = error.localizedDescription
+            self.error = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -220,7 +220,7 @@ struct WorkbenchView: View {
         do {
             preview = try state.workspaceService.read(path: entry.path)
         } catch {
-            preview = error.localizedDescription
+            preview = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -240,14 +240,14 @@ struct WorkbenchView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("初始化 Git") {
+                Button(L10n.t("初始化 Git", "Initialize Git")) {
                     let service = state.workspaceService
                     Task {
                         _ = await Task.detached { try? service.runShell("git init -q") }.value
                         loadChanges()
                     }
                 }
-                Button("刷新") { loadChanges() }
+                Button(L10n.t("刷新", "Refresh")) { loadChanges() }
             }
             .padding(10)
             Divider()
@@ -274,10 +274,10 @@ struct WorkbenchView: View {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.triangle.branch")
                     .foregroundStyle(.secondary)
-                Text("Git 操作")
+                Text(L10n.t("Git 操作", "Git actions"))
                     .font(.caption.weight(.semibold))
                 Spacer()
-                Text("push / PR 会先确认; PR 使用本机 gh 登录")
+                Text(L10n.t("push / PR 会先确认; PR 使用本机 gh 登录", "push / PR asks for confirmation first; PR uses the local gh login"))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 if gitBusy {
@@ -285,24 +285,24 @@ struct WorkbenchView: View {
                 }
             }
             HStack(spacing: 6) {
-                TextField("分支名(如 feature/foo)", text: $gitBranchName)
+                TextField(L10n.t("分支名(如 feature/foo)", "Branch name (e.g. feature/foo)"), text: $gitBranchName)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 220)
-                Button("创建/切换分支") { performGitBranch() }
+                Button(L10n.t("创建/切换分支", "Create / switch branch")) { performGitBranch() }
                     .disabled(gitBusy || gitBranchName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             HStack(spacing: 6) {
-                TextField("提交信息", text: $gitCommitMessage)
+                TextField(L10n.t("提交信息", "Commit message"), text: $gitCommitMessage)
                     .textFieldStyle(.roundedBorder)
-                Button("暂存全部并提交") { performGitCommit() }
+                Button(L10n.t("暂存全部并提交", "Stage all and commit")) { performGitCommit() }
                     .disabled(gitBusy || gitCommitMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             HStack(spacing: 6) {
-                Button("推送当前分支") {
+                Button(L10n.t("推送当前分支", "Push current branch")) {
                     pendingGitConfirmation = GitConfirmation(
-                        title: "推送当前分支?",
-                        confirmLabel: "推送",
-                        message: "将执行 git push -u origin <当前分支>(非强制)。推送前请确认 diff 与测试结果。",
+                        title: L10n.t("推送当前分支?", "Push current branch?"),
+                        confirmLabel: L10n.t("推送", "Push"),
+                        message: L10n.t("将执行 git push -u origin <当前分支>(非强制)。推送前请确认 diff 与测试结果。", "This will run git push -u origin <current branch> (non-force). Review the diff and test results before pushing."),
                         action: .push
                     )
                 }
@@ -310,17 +310,17 @@ struct WorkbenchView: View {
                 Spacer()
             }
             HStack(spacing: 6) {
-                TextField("PR 标题", text: $gitPRTitle)
+                TextField(L10n.t("PR 标题", "PR title"), text: $gitPRTitle)
                     .textFieldStyle(.roundedBorder)
-                TextField("PR 描述(可选)", text: $gitPRBody)
+                TextField(L10n.t("PR 描述(可选)", "PR description (optional)"), text: $gitPRBody)
                     .textFieldStyle(.roundedBorder)
-                Button("创建 PR") {
+                Button(L10n.t("创建 PR", "Create PR")) {
                     let title = gitPRTitle.trimmingCharacters(in: .whitespacesAndNewlines)
                     let body = gitPRBody
                     pendingGitConfirmation = GitConfirmation(
-                        title: "创建 Pull Request?",
-                        confirmLabel: "创建 PR",
-                        message: "将通过本机 gh 创建 PR:\n\(title)\n(不会自动 push;请确认分支已推送且有权限)",
+                        title: L10n.t("创建 Pull Request?", "Create pull request?"),
+                        confirmLabel: L10n.t("创建 PR", "Create PR"),
+                        message: L10n.t("将通过本机 gh 创建 PR:\n\(title)\n(不会自动 push;请确认分支已推送且有权限)", "A PR will be created with the local gh:\\n\(title)\\n(no automatic push; make sure the branch is pushed and you have permission)"),
                         action: .pr
                     )
                     _ = body
@@ -357,7 +357,7 @@ struct WorkbenchView: View {
         runGitOperation { service in
             let staged = try service.stage()
             let commit = try service.commit(message: message)
-            return "\(staged)\n已提交 \(commit.shortHash) · \(commit.branch ?? "(detached)")\n\(commit.message)"
+            return L10n.t("\(staged)\n已提交 \(commit.shortHash) · \(commit.branch ?? "(detached)")\n\(commit.message)", "\(staged)\nCommitted \(commit.shortHash) · \(commit.branch ?? "(detached)")\n\(commit.message)")
         }
     }
 
@@ -367,7 +367,7 @@ struct WorkbenchView: View {
         case .push:
             runGitOperation { service in
                 let result = try service.push()
-                return "已推送 \(result.branch) → \(result.remote)\n\(result.output)"
+                return L10n.t("已推送 \(result.branch) → \(result.remote)\n\(result.output)", "Pushed \(result.branch) → \(result.remote)\\n\(result.output)")
             }
         case .pr:
             let title = gitPRTitle.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -376,7 +376,7 @@ struct WorkbenchView: View {
                 let head = try service.currentBranch() ?? ""
                 let base = try service.defaultBaseBranch()
                 let result = try service.createPullRequest(PullRequestDraft(title: title, body: body, base: base, head: head))
-                return result.url.map { "已创建 PR: \($0)" } ?? result.output
+                return result.url.map { L10n.t("已创建 PR: \($0)", "Created PR: \($0)") } ?? result.output
             }
         }
     }
@@ -390,7 +390,7 @@ struct WorkbenchView: View {
                 let text = try await Task.detached { try operation(service) }.value
                 gitOutput = text
             } catch {
-                gitOutput = "Git 操作失败: \(error.localizedDescription)"
+                gitOutput = L10n.t("Git 操作失败: \(error.localizedDescription)", "Git operation failed: \(error.localizedDescription)")
             }
             gitBusy = false
             loadChanges()
@@ -408,7 +408,7 @@ struct WorkbenchView: View {
                     .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                     .joined(separator: "\n\n")
             }.value
-            changes = text.isEmpty ? "（没有变更,或工作区不是 Git 仓库）" : text
+            changes = text.isEmpty ? L10n.t("（没有变更,或工作区不是 Git 仓库）", "(No changes, or the workspace is not a Git repository)") : text
             changesLoading = false
         }
     }
@@ -420,17 +420,17 @@ struct WorkbenchView: View {
             HStack {
                 Image(systemName: "terminal")
                     .foregroundStyle(.secondary)
-                TextField("输入命令(在完全控制模式下会先确认)", text: $shellCommand)
+                TextField(L10n.t("输入命令(在完全控制模式下会先确认)", "Enter a command (confirmed first in Full control mode)"), text: $shellCommand)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { requestShell() }
-                Button(shellRunning ? "运行中…" : "运行") { requestShell() }
+                Button(shellRunning ? L10n.t("运行中…", "Running…") : L10n.t("运行", "Run")) { requestShell() }
                     .disabled(shellRunning || shellCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                Button("清空") { shellOutput = "" }
+                Button(L10n.t("清空", "Clear")) { shellOutput = "" }
             }
             .padding(10)
 
             if state.config.agent.workMode != .full {
-                Text("Shell 仅在完全控制模式下可用。请在顶栏切换到完全控制模式(需要系统身份验证)。")
+                Text(L10n.t("Shell 仅在完全控制模式下可用。请在顶栏切换到完全控制模式(需要系统身份验证)。", "Shell is only available in Full control mode. Switch to Full control in the top bar (requires system authentication)."))
                     .font(.caption)
                     .foregroundStyle(.orange)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -440,7 +440,7 @@ struct WorkbenchView: View {
 
             Divider()
             ScrollView {
-                Text(shellOutput.isEmpty ? "输出会显示在这里。" : shellOutput)
+                Text(shellOutput.isEmpty ? L10n.t("输出会显示在这里。", "Output will appear here.") : shellOutput)
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(shellOutput.isEmpty ? .secondary : .primary)
                     .textSelection(.enabled)
@@ -454,7 +454,7 @@ struct WorkbenchView: View {
         let command = shellCommand.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !command.isEmpty else { return }
         guard state.config.agent.workMode == .full else {
-            shellOutput = "需要先切换到完全控制模式。"
+            shellOutput = L10n.t("需要先切换到完全控制模式。", "Switch to Full control mode first.")
             return
         }
         pendingShell = command
@@ -469,13 +469,13 @@ struct WorkbenchView: View {
             let result = await Task.detached { try? service.runShell(command) }.value
             if let result {
                 var text = "$ \(command)\nexit \(result.exitCode)"
-                if result.timedOut { text += " (超时)" }
+                if result.timedOut { text += L10n.t(" (超时)", " (timed out)") }
                 text += "\n"
                 if !result.stdout.isEmpty { text += result.stdout }
                 if !result.stderr.isEmpty { text += "\n[stderr]\n" + result.stderr }
                 shellOutput = text
             } else {
-                shellOutput += "\n执行失败"
+                shellOutput += L10n.t("\n执行失败", "\\nExecution failed")
             }
             shellRunning = false
         }

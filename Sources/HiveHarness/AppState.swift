@@ -95,6 +95,17 @@ final class AppState {
     var supplyChainReport: SupplyChainAuditReport?
     var supplyChainQuarantine: [SupplyChainQuarantineRecord] = []
     var supplyChainMessage: String?
+    /// 应用语言：默认 English；可在首次引导/设置→外观切换。
+    var appLanguage: String = L10n.normalized(UserDefaults.standard.string(forKey: L10n.storageKey) ?? L10n.defaultLanguage)
+    /// 首次启动引导 + 本机可选账号（非云账号；只存非敏感设置快照）
+    var showOnboarding: Bool = false
+    var localAccount: LocalAccount?
+    var localAccountProfile: LocalAccountProfile?
+    var localAccountNotice: String?
+    var localAccountAutoSave: Bool = true
+    static let onboardingCompletedKey = "hive.onboarding.v1.completed"
+    static let localAccountAutoSaveKey = "hive.localAccount.autoSave"
+    @ObservationIgnored private var localAccountStore: LocalAccountStore
     /// N12b: worktree 并行团队
     var teamSessions: [TeamSession] = []
     var teamMessage: String?
@@ -109,7 +120,7 @@ final class AppState {
         // 数据目录:~/Library/Application Support/HiveHarness/
         let fm = FileManager.default
         let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let base = appSupport.appendingPathComponent("HiveHarness", isDirectory: true)
+        let base = HiveRuntimeEnvironment.dataDirectoryOverride ?? appSupport.appendingPathComponent("HiveHarness", isDirectory: true)
         let legacyBase = appSupport.appendingPathComponent("ShizukuClaw", isDirectory: true)
         if !fm.fileExists(atPath: base.path), fm.fileExists(atPath: legacyBase.path) {
             try? fm.copyItem(at: legacyBase, to: base)
@@ -117,11 +128,11 @@ final class AppState {
         try? fm.createDirectory(at: base, withIntermediateDirectories: true)
 
         configStore = ConfigStore(fileURL: base.appendingPathComponent("config.json"))
-        let newKeychain = KeychainStore(service: "com.hiveharness.app")
+        let newKeychain = KeychainStore(service: HiveRuntimeEnvironment.keychainService)
         keychain = newKeychain
         // 工作区放在用户可见的 Documents/HiveHarness/(Application Support 深处用户找不到)
         let documents = fm.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let ws = documents.appendingPathComponent("HiveHarness", isDirectory: true)
+        let ws = HiveRuntimeEnvironment.workspaceOverride ?? documents.appendingPathComponent("HiveHarness", isDirectory: true)
         let legacyWorkspaceRoot = documents.appendingPathComponent("ShizukuClaw", isDirectory: true)
         if !fm.fileExists(atPath: ws.path), fm.fileExists(atPath: legacyWorkspaceRoot.path) {
             try? fm.copyItem(at: legacyWorkspaceRoot, to: ws)
@@ -129,6 +140,11 @@ final class AppState {
         workspace = ws
         workspaceService = WorkspaceService(root: ws)
         try? fm.createDirectory(at: ws, withIntermediateDirectories: true)
+        let accountStore = LocalAccountStore(workspace: ws)
+        localAccountStore = accountStore
+        let existingProfile = accountStore.loadProfile()
+        localAccountProfile = existingProfile
+        localAccount = existingProfile?.account
 
         // 插件工坊:~/Documents/HiveHarness/plugin-studio/<id>/
         let studioRoot = ws.appendingPathComponent("plugin-studio", isDirectory: true)
@@ -172,6 +188,8 @@ final class AppState {
             try? FileManager.default.removeItem(at: legacyWorkspace)
         }
 
+        // 必须在 configStore.load() 之前判断：load() 在缺失时会补写默认 config.json。
+        let configExistedAtLaunch = fm.fileExists(atPath: base.appendingPathComponent("config.json").path)
         let loadedConfig = configStore.load()
         var normalized = loadedConfig.normalized()
         let migratedKeys = Self.migrateMisplacedAPIKeys(&normalized)
@@ -199,6 +217,10 @@ final class AppState {
         refreshContextLimit()
         reloadAutomations()
         refreshCostReport()
+        localAccountAutoSave = (UserDefaults.standard.object(forKey: Self.localAccountAutoSaveKey) as? Bool) ?? true
+        let onboardingDone = UserDefaults.standard.bool(forKey: Self.onboardingCompletedKey)
+        // 新安装/新默认配置显示首次引导；若保留了本地账号 profile 但配置已丢(疑似重装)，也重新显示以提供恢复入口。
+        showOnboarding = !onboardingDone || (!configExistedAtLaunch && existingProfile != nil)
         automationLoopTask = Task { [weak self] in
             await self?.automationLoop()
         }
@@ -248,7 +270,9 @@ final class AppState {
     func loadHistory() {
         taskPlanConflictMessage = nil
         pendingTaskConflict = nil
-        messages = (try? store.loadMessages(threadID: threadID, persona: selectedPersona)) ?? []
+        let storedHistory = (try? store.loadMessages(threadID: threadID, persona: selectedPersona)) ?? []
+        // 重启后折叠 Agent 内部工具循环消息,避免把空 assistant 占位/原始 tool 结果渲染成一串「正在思考…」。
+        messages = ChatReloadPresentation.visibleMessages(storedHistory)
         taskPlan = (try? store.loadTaskPlan(threadID: threadID, persona: selectedPersona)) ?? .empty
         contextState = (try? store.loadContextState(threadID: threadID, persona: selectedPersona)) ?? .empty
         usageStats = loadUsageStats()
@@ -294,7 +318,7 @@ final class AppState {
                 let record = SessionRecord(
                     id: legacyID,
                     persona: selectedPersona,
-                    title: "历史会话",
+                    title: L10n.t("历史会话", "Previous chats"),
                     preview: legacyMessages.last?.content.plainText ?? ""
                 )
                 try? store.upsertSession(record)
@@ -306,7 +330,7 @@ final class AppState {
             let draft = SessionRecord(
                 id: "s_" + UUID().uuidString.lowercased(),
                 persona: selectedPersona,
-                title: "新会话"
+                title: L10n.t("新会话", "New chat")
             )
             draftSession = draft
             list = [draft]
@@ -331,7 +355,7 @@ final class AppState {
         let record = SessionRecord(
             id: "s_" + UUID().uuidString.lowercased(),
             persona: selectedPersona,
-            title: "新会话"
+            title: L10n.t("新会话", "New chat")
         )
         draftSession = record
         let stored = (try? store.listSessions(persona: selectedPersona)) ?? []
@@ -472,7 +496,7 @@ final class AppState {
             persona: selectedPersona
         )) ?? []
         guard !sourceMessages.isEmpty else {
-            errorMessage = "当前会话为空,无法分叉"
+            errorMessage = L10n.t("当前会话为空,无法分叉", "The current conversation is empty, so it cannot be forked.")
             return
         }
         let target = "s_" + UUID().uuidString.lowercased()
@@ -490,7 +514,7 @@ final class AppState {
         let record = SessionRecord(
             id: target,
             persona: selectedPersona,
-            title: (source?.title ?? "会话") + " · 分叉",
+            title: (source?.title ?? L10n.t("会话", "Chat")) + L10n.t(" · 分叉", " · Fork"),
             preview: source?.preview ?? ""
         )
         try? store.upsertSession(record)
@@ -504,7 +528,7 @@ final class AppState {
     func undoLastTurn() {
         let all = (try? store.loadMessages(threadID: threadID, persona: selectedPersona)) ?? []
         guard let index = all.lastIndex(where: { $0.role == .user }) else {
-            errorMessage = "没有可撤销的用户消息"
+            errorMessage = L10n.t("没有可撤销的用户消息", "No user message to undo.")
             return
         }
         let kept = Array(all.prefix(index))
@@ -551,10 +575,10 @@ final class AppState {
         let now = Date()
         let trimmedUser = userText.trimmingCharacters(in: .whitespacesAndNewlines)
         let title: String
-        if let existing, existing.title != "新会话", !existing.title.isEmpty {
+        if let existing, existing.title != L10n.t("新会话", "New chat"), existing.title != "New chat", !existing.title.isEmpty {
             title = existing.title
         } else {
-            title = trimmedUser.isEmpty ? "新会话" : String(trimmedUser.prefix(24))
+            title = trimmedUser.isEmpty ? L10n.t("新会话", "New chat") : String(trimmedUser.prefix(24))
         }
         let preview = String(reply.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
         let record = SessionRecord(
@@ -611,7 +635,7 @@ final class AppState {
         } catch TaskPlanError.revisionConflict(let current) {
             if thread == currentThreadID, persona == selectedPersona {
                 taskPlan = (try? store.loadTaskPlan(threadID: thread, persona: persona)) ?? taskPlan
-                let message = "任务面板刚被更新到 revision \(current),你的修改尚未应用。"
+                let message = L10n.t("任务面板刚被更新到 revision \(current),你的修改尚未应用。", "The task panel was just updated to revision \(current); your changes were not applied.")
                 taskPlanConflictMessage = message
                 pendingTaskConflict = PendingTaskConflict(
                     threadID: thread,
@@ -621,7 +645,7 @@ final class AppState {
                 errorMessage = message
             }
         } catch {
-            errorMessage = "任务面板更新失败:\(error.localizedDescription)"
+            errorMessage = L10n.t("任务面板更新失败:\(error.localizedDescription)", "Could not update the task panel: \(L10n.coreMessage(error.localizedDescription))")
         }
     }
 
@@ -654,12 +678,12 @@ final class AppState {
             errorMessage = nil
         } catch TaskPlanError.revisionConflict(let current) {
             taskPlan = (try? store.loadTaskPlan(threadID: pending.threadID, persona: pending.persona)) ?? taskPlan
-            let message = "任务面板再次被更新到 revision \(current),你的修改仍未应用。"
+            let message = L10n.t("任务面板再次被更新到 revision \(current),你的修改仍未应用。", "The task panel was updated again to revision \(current); your changes are still not applied.")
             taskPlanConflictMessage = message
             pendingTaskConflict = pending
             errorMessage = message
         } catch {
-            errorMessage = "任务面板更新失败:\(error.localizedDescription)"
+            errorMessage = L10n.t("任务面板更新失败:\(error.localizedDescription)", "Could not update the task panel: \(L10n.coreMessage(error.localizedDescription))")
         }
     }
 
@@ -668,7 +692,7 @@ final class AppState {
         taskPlan = (try? store.loadTaskPlan(threadID: currentThreadID, persona: selectedPersona)) ?? .empty
         taskPlanConflictMessage = nil
         pendingTaskConflict = nil
-        if errorMessage?.contains("任务面板") == true { errorMessage = nil }
+        if errorMessage?.contains("任务面板") == true || errorMessage?.contains("Task panel") == true { errorMessage = nil }
     }
 
     /// 添加任务。round:1=本轮,2=下一轮,3=再下一轮。
@@ -766,8 +790,8 @@ final class AppState {
     func setWorkMode(_ mode: WorkMode) async {
         guard mode != config.agent.workMode else { return }
         if mode == .full {
-            guard await authenticate(reason: "切换到完全控制模式,允许 Agent 写入工作区外文件并执行本机命令") else {
-                errorMessage = "身份验证未通过,工作模式保持不变"
+            guard await authenticate(reason: L10n.t("切换到完全控制模式,允许 Agent 写入工作区外文件并执行本机命令", "Switch to Full control mode, allowing the Agent to write files outside the workspace and run local commands")) else {
+                errorMessage = L10n.t("身份验证未通过,工作模式保持不变", "Authentication failed; the work mode is unchanged")
                 return
             }
         }
@@ -779,11 +803,11 @@ final class AppState {
 
     private func authenticate(reason: String) async -> Bool {
         let context = LAContext()
-        context.localizedCancelTitle = "取消"
+        context.localizedCancelTitle = L10n.t("取消", "Cancel")
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
             // 没有可用的生物认证/密码时,不允许进入完全控制
-            errorMessage = "此设备不支持系统身份验证,无法进入完全控制模式"
+            errorMessage = L10n.t("此设备不支持系统身份验证,无法进入完全控制模式", "This device does not support system authentication, so Full control mode is unavailable.")
             return false
         }
         do {
@@ -923,7 +947,7 @@ final class AppState {
                 loop: loop
             )
         } catch {
-            errorMessage = "调用失败: \(error.localizedDescription)"
+            errorMessage = L10n.t("调用失败: \(error.localizedDescription)", "Request failed: \(L10n.coreMessage(error.localizedDescription))")
         }
     }
 
@@ -1067,7 +1091,7 @@ final class AppState {
             }
         } catch {
             stopTyping()
-            updateAssistantMessage(id: placeholderID, text: "⚠️ 调用失败: \(error.localizedDescription)")
+            updateAssistantMessage(id: placeholderID, text: L10n.t("⚠️ 调用失败: \(error.localizedDescription)", "⚠️ Request failed: \(L10n.coreMessage(error.localizedDescription))"))
         }
     }
 
@@ -1116,7 +1140,7 @@ final class AppState {
             if migrateGatewayTokenIfNeeded() {
                 config.gateway.token = ""
             } else {
-                gatewayError = "网关 Token 写入 Keychain 失败;为免丢失暂时保留旧配置字段,请检查钥匙串权限。"
+                gatewayError = L10n.t("网关 Token 写入 Keychain 失败;为免丢失暂时保留旧配置字段,请检查钥匙串权限。", "Failed to store the gateway token in Keychain; keeping the old config field for now to avoid losing it. Check keychain permissions.")
             }
         }
         let normalized = config.normalized()
@@ -1127,6 +1151,150 @@ final class AppState {
         }
         refreshContextLimit()
         refreshCostReport()
+        syncLocalAccountProfile()
+    }
+
+    // MARK: - 首次引导 / 本地账号
+
+    /// 当前非敏感 UI 偏好快照（本地账号 profile 用）。
+    func currentUIPreferences() -> [String: AnyCodable] {
+        let ud = UserDefaults.standard
+        var prefs: [String: AnyCodable] = [
+            HiveTheme.appearanceKey: AnyCodable(ud.string(forKey: HiveTheme.appearanceKey) ?? "system"),
+            HiveTheme.glassIntensityKey: AnyCodable(ud.object(forKey: HiveTheme.glassIntensityKey) as? Double ?? HiveTheme.defaultGlassIntensity),
+            HiveTheme.sidebarWidthKey: AnyCodable(ud.object(forKey: HiveTheme.sidebarWidthKey) as? Double ?? HiveTheme.defaultSidebarWidth),
+            HiveTheme.showUsageBarKey: AnyCodable((ud.object(forKey: HiveTheme.showUsageBarKey) as? Bool) ?? true),
+            "sidebarExpanded": AnyCodable((ud.object(forKey: "sidebarExpanded") as? Bool) ?? true),
+            "selectedPersona": AnyCodable(selectedPersona),
+            L10n.storageKey: AnyCodable(appLanguage),
+        ]
+        return prefs
+    }
+
+    private func applyUIPreferences(_ prefs: [String: AnyCodable]) {
+        let ud = UserDefaults.standard
+        if let v = prefs[HiveTheme.appearanceKey]?.value as? String { ud.set(v, forKey: HiveTheme.appearanceKey) }
+        if let v = prefs[HiveTheme.glassIntensityKey]?.value as? Double { ud.set(v, forKey: HiveTheme.glassIntensityKey) }
+        if let v = prefs[HiveTheme.glassIntensityKey]?.value as? Int { ud.set(Double(v), forKey: HiveTheme.glassIntensityKey) }
+        if let v = prefs[HiveTheme.sidebarWidthKey]?.value as? Double { ud.set(v, forKey: HiveTheme.sidebarWidthKey) }
+        if let v = prefs[HiveTheme.sidebarWidthKey]?.value as? Int { ud.set(Double(v), forKey: HiveTheme.sidebarWidthKey) }
+        if let v = prefs[HiveTheme.showUsageBarKey]?.value as? Bool { ud.set(v, forKey: HiveTheme.showUsageBarKey) }
+        if let v = prefs["sidebarExpanded"]?.value as? Bool { ud.set(v, forKey: "sidebarExpanded") }
+        if let v = prefs[L10n.storageKey]?.value as? String {
+            appLanguage = L10n.normalized(v)
+            ud.set(appLanguage, forKey: L10n.storageKey)
+        }
+    }
+
+    var localAccountStoragePath: String { localAccountStore.profileURL.path }
+
+    func setAppLanguage(_ code: String) {
+        appLanguage = L10n.normalized(code)
+        UserDefaults.standard.set(appLanguage, forKey: L10n.storageKey)
+        localAccountNotice = nil
+        syncLocalAccountProfile()
+    }
+
+    /// 注册本地账号：显示名 + 当前非敏感设置快照；文件写入工作区 `.hive/local-account/account.json`。
+    @discardableResult
+    func registerLocalAccount(displayName: String) -> Bool {
+        do {
+            let profile = try localAccountStore.register(displayName: displayName, config: config, uiPreferences: currentUIPreferences())
+            localAccountProfile = profile
+            localAccount = profile.account
+            localAccountNotice = L10n.t("已创建本地账号「\(profile.account.displayName)」并保存设置快照（不含 API Key）。", "Created local account “\(profile.account.displayName)” and saved a settings snapshot (no API keys).")
+            return true
+        } catch {
+            localAccountNotice = L10n.t("创建本地账号失败: \(error.localizedDescription)", "Could not create local account: \(L10n.coreMessage(error.localizedDescription))")
+            return false
+        }
+    }
+
+    /// 保存当前设置到本地账号（只有已创建账号且自动保存开启时）。
+    func syncLocalAccountProfile() {
+        guard localAccountAutoSave, localAccountProfile != nil else { return }
+        do {
+            if let profile = try localAccountStore.save(config: config, uiPreferences: currentUIPreferences()) {
+                localAccountProfile = profile
+                localAccount = profile.account
+            }
+        } catch {
+            localAccountNotice = L10n.t("保存设置到本地账号失败: \(error.localizedDescription)", "Could not save settings to the local account: \(L10n.coreMessage(error.localizedDescription))")
+        }
+    }
+
+    func saveCurrentSettingsToLocalAccount() {
+        syncLocalAccountProfile()
+        if localAccountProfile != nil { localAccountNotice = L10n.t("已将当前非敏感设置保存到本地账号。", "Saved current non-sensitive settings to the local account.") }
+    }
+
+    /// 从本机本地账号恢复设置快照（不恢复 API Key/Gateway Token；它们仍在 Keychain）。
+    @discardableResult
+    func restoreLocalAccountSettings() -> Bool {
+        guard let stored = localAccountStore.loadProfile() ?? localAccountProfile else {
+            localAccountNotice = L10n.t("没有找到可恢复的本地账号。", "No local account snapshot found to restore.")
+            return false
+        }
+        config = stored.config.normalized()
+        try? configStore.save(config)
+        applyUIPreferences(stored.uiPreferences)
+        if let persona = stored.uiPreferences["selectedPersona"]?.value as? String, personas.load(id: persona) != nil {
+            selectedPersona = persona
+        } else {
+            selectedPersona = config.agent.defaultPersona
+        }
+        localAccountProfile = stored
+        localAccount = stored.account
+        refreshContextLimit()
+        refreshCostReport()
+        loadSessions()
+        _ = try? localAccountStore.save(config: config, uiPreferences: currentUIPreferences())
+        localAccountNotice = L10n.t("已从本地账号恢复设置（API Key 不在此文件中，仍在系统 Keychain）。", "Restored settings from the local account (API keys are not in this file; they stay in Keychain).")
+        return true
+    }
+
+    @discardableResult
+    func renameLocalAccount(_ name: String) -> Bool {
+        do {
+            guard let profile = try localAccountStore.rename(name) else {
+                localAccountNotice = L10n.t("尚未创建本地账号。", "No local account has been created yet.")
+                return false
+            }
+            localAccountProfile = profile
+            localAccount = profile.account
+            localAccountNotice = L10n.t("显示名已更新为「\(profile.account.displayName)」。", "Display name updated to “\(profile.account.displayName)”.")
+            return true
+        } catch {
+            localAccountNotice = L10n.t("重命名失败: \(error.localizedDescription)", "Rename failed: \(L10n.coreMessage(error.localizedDescription))")
+            return false
+        }
+    }
+
+    @discardableResult
+    func deleteLocalAccount() -> Bool {
+        do {
+            try localAccountStore.delete()
+            localAccount = nil
+            localAccountProfile = nil
+            localAccountNotice = L10n.t("已删除本地账号文件（不影响 API Key 与工作区文件）。", "Deleted the local account file (API keys and workspace files are untouched).")
+            return true
+        } catch {
+            localAccountNotice = L10n.t("删除本地账号失败: \(error.localizedDescription)", "Could not delete local account: \(L10n.coreMessage(error.localizedDescription))")
+            return false
+        }
+    }
+
+    func setLocalAccountAutoSave(_ value: Bool) {
+        localAccountAutoSave = value
+        UserDefaults.standard.set(value, forKey: Self.localAccountAutoSaveKey)
+        if value { syncLocalAccountProfile() }
+    }
+
+    /// 完成首次引导：必须已勾选同意条款/隐私说明。
+    func completeOnboarding() {
+        UserDefaults.standard.set(true, forKey: Self.onboardingCompletedKey)
+        showOnboarding = false
+        if localAccountProfile != nil { syncLocalAccountProfile() }
     }
 
     // MARK: - 模型配置
@@ -1179,8 +1347,8 @@ final class AppState {
               let modelID = group.models.first,
               let model = normalized.models[modelID]
         else { return config.llm.model }
-        let provider = normalized.providers[model.provider]?.name ?? model.provider
-        return "\(provider) / \(model.name)"
+        let provider = L10n.displayProviderName(normalized.providers[model.provider]?.name ?? model.provider)
+        return "\(provider) / \(L10n.displayModelName(model.name))"
     }
 
     func providerKey(_ providerID: String) -> String {
@@ -1189,6 +1357,24 @@ final class AppState {
 
     func setProviderKey(_ key: String, providerID: String) {
         try? keychain.setString(key, forKey: ModelRegistry.apiKeyKey(providerID: providerID))
+    }
+
+    /// 在线工具 API Key：按 provider 分槽存 Keychain（tools.jina.api_key / tools.tavily.api_key）；
+    /// 不写入 config/本地账号/日志，且切换 provider 时不会把旧 provider 的 Key 发给新 provider。
+    func onlineToolsKey(provider: String? = nil) -> String {
+        let p = provider ?? config.tools.normalizedProvider
+        return (try? keychain.string(forKey: ToolSettings.onlineKeychainKey(provider: p))) ?? ""
+    }
+
+    func setOnlineToolsKey(_ raw: String, provider: String? = nil) {
+        let p = provider ?? config.tools.normalizedProvider
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let slot = ToolSettings.onlineKeychainKey(provider: p)
+        if key.isEmpty {
+            try? keychain.delete(forKey: slot)
+        } else {
+            try? keychain.setString(key, forKey: slot)
+        }
     }
 
     // MARK: - MCP
@@ -1318,7 +1504,7 @@ final class AppState {
             )
             if let proposal {
                 self.skillProposals = self.skillEvolver.proposals()
-                self.errorMessage = "已生成技能提案: \(proposal.name)(在设置 → 技能中批准)"
+                self.errorMessage = L10n.t("已生成技能提案: \(proposal.name)(在设置 → 技能中批准)", "Generated a skill proposal: \(proposal.name) (approve it in Settings → Skills)")
             }
         }
     }
@@ -1343,13 +1529,13 @@ final class AppState {
         [
             RunSubagentTool { [weak self] request in
                 guard let self else {
-                    return SubagentResult(title: request.title, reply: "主进程已退出", success: false)
+                    return SubagentResult(title: request.title, reply: L10n.t("主进程已退出", "The main process exited"), success: false)
                 }
                 return await self.performSubagent(request)
             },
             RunSubagentClusterTool { [weak self] request in
                 guard let self else {
-                    return SubagentResult(title: request.title, reply: "主进程已退出", success: false)
+                    return SubagentResult(title: request.title, reply: L10n.t("主进程已退出", "The main process exited"), success: false)
                 }
                 return await self.performSubagent(request)
             },
@@ -1380,7 +1566,7 @@ final class AppState {
             skillCatalog: "",
             artifactLedgerDirectory: ArtifactLedger.defaultDirectory
         )
-        let rolePrefix = request.role.isEmpty ? "" : "角色: \(request.role)\n\n"
+        let rolePrefix = request.role.isEmpty ? "" : L10n.t("角色: \(request.role)\n\n", "Role: \(request.role)\\n\\n")
         do {
             let result = try await loop.invoke(
                 message: rolePrefix + request.prompt,
@@ -1396,7 +1582,7 @@ final class AppState {
         } catch {
             return SubagentResult(
                 title: request.title,
-                reply: "子代理失败: \(error.localizedDescription)",
+                reply: L10n.t("子代理失败: \(error.localizedDescription)", "Subagent failed: \(L10n.coreMessage(error.localizedDescription))"),
                 success: false,
                 durationMs: Int(Date().timeIntervalSince(started) * 1000)
             )
@@ -1587,7 +1773,7 @@ final class AppState {
             guard url.isFileURL else { continue }
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             guard size <= 30 * 1024 * 1024 else {
-                errorMessage = "附件超过 30MB,已跳过: \(url.lastPathComponent)"
+                errorMessage = L10n.t("附件超过 30MB,已跳过: \(url.lastPathComponent)", "Attachment exceeds 30 MB and was skipped: \(url.lastPathComponent)")
                 continue
             }
             let safeName = url.lastPathComponent.replacingOccurrences(of: "/", with: "-")
@@ -1598,7 +1784,7 @@ final class AppState {
                 try fm.copyItem(at: url, to: target)
                 result.append(FileAttachment(path: target.path, name: url.lastPathComponent))
             } catch {
-                errorMessage = "复制附件失败: \(url.lastPathComponent)"
+                errorMessage = L10n.t("复制附件失败: \(url.lastPathComponent)", "Failed to copy attachment: \(url.lastPathComponent)")
             }
         }
         return result
@@ -1610,8 +1796,8 @@ final class AppState {
     ) -> String {
         guard !attachments.isEmpty else { return text }
         let list = attachments.map { "- \($0.name): \($0.path)" }.joined(separator: "\n")
-        let body = text.isEmpty ? "(用户只上传了附件)" : text
-        return "\(body)\n\n[用户上传附件]\n\(list)\n请用 read_file 读取需要的内容;图片不要用 read_file 读取。"
+        let body = text.isEmpty ? L10n.t("(用户只上传了附件)", "(The user only uploaded attachments)") : text
+        return "\(body)\n\n[用户上传附件]\n\(list)\n" + L10n.t("请用 read_file 读取需要的内容;图片不要用 read_file 读取。", "Use read_file to read the content you need; do not use read_file on images.")
     }
 
     // MARK: - AI 用量
@@ -1652,7 +1838,7 @@ final class AppState {
 
     func pruneArtifacts() {
         let result = ArtifactLedger(directory: ArtifactLedger.defaultDirectory).prune(now: Date())
-        artifactLedgerMessage = "已清理过期产物记录 \(result.removedRecords) 条 / blob \(result.removedBlobs) 个"
+        artifactLedgerMessage = L10n.t("已清理过期产物记录 \(result.removedRecords) 条 / blob \(result.removedBlobs) 个", "Purged expired artifact records: \(result.removedRecords) / blobs: \(result.removedBlobs)")
         refreshArtifacts()
     }
 
@@ -1668,27 +1854,27 @@ final class AppState {
         do {
             let record = try service.quarantine(
                 directory: URL(fileURLWithPath: item.directory),
-                reason: "用户手动隔离(供应链审计)",
+                reason: L10n.t("用户手动隔离(供应链审计)", "Manually quarantined by the user (supply-chain audit)"),
                 kind: item.kind
             )
-            supplyChainMessage = "已隔离 \(item.name) → \(record.quarantinedPath)"
+            supplyChainMessage = L10n.t("已隔离 \(item.name) → \(record.quarantinedPath)", "Quarantined \(item.name) → \(record.quarantinedPath)")
             skillStore.reload()
             skills = skillStore.all()
             refreshSupplyChain()
         } catch {
-            supplyChainMessage = "隔离失败: \(error.localizedDescription)"
+            supplyChainMessage = L10n.t("隔离失败: \(error.localizedDescription)", "Quarantine failed: \(L10n.coreMessage(error.localizedDescription))")
         }
     }
 
     func restoreSupplyChainQuarantine(_ record: SupplyChainQuarantineRecord) {
         do {
             let url = try SupplyChainService().restoreQuarantine(recordID: record.id)
-            supplyChainMessage = "已恢复隔离项 → \(url.path)"
+            supplyChainMessage = L10n.t("已恢复隔离项 → \(url.path)", "Restored quarantined item → \(url.path)")
             skillStore.reload()
             skills = skillStore.all()
             refreshSupplyChain()
         } catch {
-            supplyChainMessage = "恢复失败: \(error.localizedDescription)"
+            supplyChainMessage = L10n.t("恢复失败: \(error.localizedDescription)", "Restore failed: \(L10n.coreMessage(error.localizedDescription))")
         }
     }
 
@@ -1791,7 +1977,7 @@ final class AppState {
             try? configStore.save(config.normalized())
             gatewayError = nil
         } catch {
-            gatewayError = "网关 Token 写入 Keychain 失败: \(error.localizedDescription)"
+            gatewayError = L10n.t("网关 Token 写入 Keychain 失败: \(error.localizedDescription)", "Failed to store the gateway token in Keychain: \(L10n.coreMessage(error.localizedDescription))")
         }
     }
 
@@ -1802,7 +1988,7 @@ final class AppState {
         let modelIDs = normalized.models.keys.sorted()
         let token = gatewayToken.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !token.isEmpty else {
-            gatewayError = "本地网关必须设置 Bearer Token 才能启动;请在设置中填写。"
+            gatewayError = L10n.t("本地网关必须设置 Bearer Token 才能启动;请在设置中填写。", "The local gateway requires a bearer token before it can start; set one in Settings.")
             gatewayRunning = false
             gatewayPort = nil
             return
@@ -1812,7 +1998,7 @@ final class AppState {
             token: token,
             chat: { [weak self] request in
                 guard let self else {
-                    return GatewayChatResult(reply: "App 已退出", model: "unavailable")
+                    return GatewayChatResult(reply: L10n.t("App 已退出", "The app has exited"), model: "unavailable")
                 }
                 return await self.handleGatewayChat(request)
             },
@@ -1845,7 +2031,7 @@ final class AppState {
             config.gateway.enabled = true
             saveConfig()
         } catch {
-            gatewayError = error.localizedDescription
+            gatewayError = L10n.coreMessage(error.localizedDescription)
             gatewayRunning = false
             gatewayPort = nil
         }
@@ -1947,7 +2133,7 @@ final class AppState {
             )
         } catch {
             return GatewayChatResult(
-                reply: "网关调用失败: \(error.localizedDescription)",
+                reply: L10n.t("网关调用失败: \(error.localizedDescription)", "Gateway request failed: \(L10n.coreMessage(error.localizedDescription))"),
                 model: "error"
             )
         }
@@ -1980,7 +2166,7 @@ final class AppState {
                 selectedPersona = personas.defaultPersona()?.id ?? "assistant"
             }
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -1992,7 +2178,7 @@ final class AppState {
                 loadHistory()
             }
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -2003,7 +2189,7 @@ final class AppState {
                 loadHistory()
             }
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -2017,7 +2203,7 @@ final class AppState {
             automationError = nil
         } catch {
             automationConfiguration = .disabled
-            automationError = error.localizedDescription
+            automationError = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -2041,7 +2227,7 @@ final class AppState {
             automationRuntime = scheduler.state
             automationError = nil
         } catch {
-            automationError = error.localizedDescription
+            automationError = L10n.coreMessage(error.localizedDescription)
         }
     }
 
@@ -2128,8 +2314,15 @@ final class AppState {
         return created
     }
 
-    var isTeamWorkspaceGitRepo: Bool {
-        (try? GitWorkflowService(root: workspace).status().isRepository) ?? false
+    /// 缓存的 Git 仓库检测结果;绝不在 SwiftUI body 中同步跑 git 子进程(会触发 AttributeGraph 重入崩溃)。
+    var isTeamWorkspaceGitRepo: Bool = false
+
+    func refreshTeamWorkspaceGitState() async {
+        let ws = workspace
+        let ok = await Task.detached(priority: .utility) {
+            (try? GitWorkflowService(root: ws).status().isRepository) ?? false
+        }.value
+        isTeamWorkspaceGitRepo = ok
     }
 
     var teamPlanCandidates: [TaskItem] {
@@ -2144,24 +2337,25 @@ final class AppState {
     /// 用当前会话预测任务面板(未完成项,最多 4 个)创建团队;每个任务独立 worktree。
     func startTeamFromPlan(goal: String, maxConcurrency: Int, budgetUSD: Double?) async {
         guard isBusy == false else {
-            teamMessage = "当前会话正在运行,请等待本轮结束再创建团队。"
+            teamMessage = L10n.t("当前会话正在运行,请等待本轮结束再创建团队。", "The current conversation is running; wait for this turn to finish before creating a team.")
             return
         }
+        await refreshTeamWorkspaceGitState()
         guard isTeamWorkspaceGitRepo else {
-            teamMessage = "当前工作区不是 Git 仓库,无法创建 worktree 团队;请先 git init/使用 Git 工作区。"
+            teamMessage = L10n.t("当前工作区不是 Git 仓库,无法创建 worktree 团队;请先 git init/使用 Git 工作区。", "The current workspace is not a Git repository, so a worktree team cannot be created; run git init first or use a Git workspace.")
             return
         }
         let items = Array(teamPlanCandidates.prefix(4))
         guard !items.isEmpty else {
-            teamMessage = "当前预测任务面板没有未完成任务;请先在任务面板添加任务。"
+            teamMessage = L10n.t("当前预测任务面板没有未完成任务;请先在任务面板添加任务。", "The forecast task panel has no unfinished tasks; add tasks to the panel first.")
             return
         }
         let goalText = goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? teamDefaultGoal : goal.trimmingCharacters(in: .whitespacesAndNewlines)
-        let effectiveGoal = goalText.isEmpty ? "完成当前任务计划" : goalText
+        let effectiveGoal = goalText.isEmpty ? L10n.t("完成当前任务计划", "Complete the current task plan") : goalText
         let inputs = items.map { item in
             TeamTaskInput(
                 title: item.content,
-                prompt: "团队目标: \(effectiveGoal)\n\n子任务: \(item.content)\n请只完成这个子任务,并在结束时简要总结改动与验证结果。"
+                prompt: L10n.t("团队目标: \(effectiveGoal)\n\n子任务: \(item.content)\n请只完成这个子任务,并在结束时简要总结改动与验证结果。", "Team goal: \(effectiveGoal)\\n\\nSubtask: \(item.content)\\nComplete only this subtask and finish with a brief summary of changes and validation results.")
             )
         }
         let coordinator = TeamCoordinator()
@@ -2173,10 +2367,10 @@ final class AppState {
             teamCoordinators[session.id] = coordinator
             upsertTeam(session)
             syncTeamToTaskPlan(session)
-            teamMessage = "已创建团队 \(session.id)(\(items.count) 个 worktree agent)"
+            teamMessage = L10n.t("已创建团队 \(session.id)(\(items.count) 个 worktree agent)", "Created team \(session.id) (\(items.count) worktree agents)")
             startTeamRun(teamID: session.id)
         } catch {
-            teamMessage = "创建团队失败: \(error.localizedDescription)"
+            teamMessage = L10n.t("创建团队失败: \(error.localizedDescription)", "Failed to create a team: \(L10n.coreMessage(error.localizedDescription))")
         }
     }
 
@@ -2202,7 +2396,7 @@ final class AppState {
             self.syncTeamToTaskPlan(final)
             self.teamRunningIDs.remove(teamID)
             self.teamJobs[teamID] = nil
-            self.teamMessage = "团队 \(teamID) 结束: \(final.status.rawValue) · \(final.completedCount)/\(final.tasks.count) 完成"
+            self.teamMessage = L10n.t("团队 \(teamID) 结束: \(final.status.rawValue) · \(final.completedCount)/\(final.tasks.count) 完成", "Team \(teamID) ended: \(final.status.rawValue) · \(final.completedCount)/\(final.tasks.count) done")
             await self.refreshTeams()
         }
     }
@@ -2211,21 +2405,21 @@ final class AppState {
         let coordinator = teamCoordinator(for: id)
         await coordinator.pause(teamID: id)
         if let snap = await coordinator.session(teamID: id) { upsertTeam(snap) }
-        teamMessage = "团队 \(id) 已暂停(运行中的任务会完成;不启动新任务)"
+        teamMessage = L10n.t("团队 \(id) 已暂停(运行中的任务会完成;不启动新任务)", "Team \(id) paused (running tasks finish; no new tasks start)")
     }
 
     func resumeTeam(_ id: String) async {
         let coordinator = teamCoordinator(for: id)
         await coordinator.resume(teamID: id)
         if let snap = await coordinator.session(teamID: id) { upsertTeam(snap) }
-        teamMessage = "团队 \(id) 已恢复"
+        teamMessage = L10n.t("团队 \(id) 已恢复", "Team \(id) resumed")
     }
 
     func cancelTeam(_ id: String) async {
         let coordinator = teamCoordinator(for: id)
         await coordinator.cancel(teamID: id)
         if let snap = await coordinator.session(teamID: id) { upsertTeam(snap) }
-        teamMessage = "已取消团队 \(id) 的排队任务"
+        teamMessage = L10n.t("已取消团队 \(id) 的排队任务", "Cancelled queued tasks for team \(id)")
     }
 
     func teamReviews(for session: TeamSession) -> [TeamMergeReview] {
@@ -2236,13 +2430,13 @@ final class AppState {
         var found = teamSessions.first(where: { $0.id == teamID })
         if found == nil { found = await TeamCoordinator().session(teamID: teamID) }
         guard let session = found else {
-            teamMessage = "找不到团队会话 \(teamID)"
+            teamMessage = L10n.t("找不到团队会话 \(teamID)", "Team session \(teamID) not found")
             return
         }
         let result = TeamMergeService(workspace: URL(fileURLWithPath: session.workspace))
             .merge(team: session, taskID: taskID, strategy: strategy)
-        var message = "合并 \(result.status): \(result.message)"
-        if !result.conflictFiles.isEmpty { message += " · 冲突: \(result.conflictFiles.joined(separator: ", "))" }
+        var message = L10n.t("合并 \(result.status): \(result.message)", "Merge \(result.status): \(result.message)")
+        if !result.conflictFiles.isEmpty { message += L10n.t(" · 冲突: \(result.conflictFiles.joined(separator: ", "))", " · Conflicts: \(result.conflictFiles.joined(separator: ", "))") }
         teamMessage = message
         await refreshTeams()
     }

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HIVE's Harness — App Icon (Beta 1)
+  “蜂巢之门 / The Hive Gate”
+
+  Canvas ........ 1024 × 1024 (transparent outside the tile, including the soft shadow)
+  Tile .......... 824 × 824, centred at (512, 512), 100 px transparent margin
+  Squircle ...... continuous corners, r = 185.4, path taken from SwiftUI
+                  RoundedRectangle(cornerRadius: 185.4, style: .continuous).path
+  Mark .......... pointy-top hexagon, circumradius 290, solid fill with a carved H doorway
+  H cutout ...... stem 88, gap 92, crossbar 86, chamfer 29, height 320 (see #hive-cut)
+
+  Layers, bottom → top:
+    1. soft drop shadow of the tile
+    2. graphite tile (gradient + warm bloom + top sheen)
+    3. amber glow, mark shadow, amber honeycomb cell, H doorway shading
+    4. continuous 3 px edge light around the tile
+
+  All coordinates are in the 1024 px canvas. No text, no external assets, no embedded raster.
+  Palette comes from Sources/HiveHarness/Views/HiveTheme.swift:
+    honey #FFCC5C · amber #F29E26 · amberDeep #C76B14
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" role="img" aria-labelledby="icon-title icon-desc">
+  <title id="icon-title">HIVE's Harness — App Icon</title>
+  <desc id="icon-desc">A deep graphite squircle holds a warm amber honeycomb cell. A bold, chamfered H is carved out of the cell as the hive doorway.</desc>
+
+  <defs>
+    <!-- 824 × 824 continuous-corner squircle, centred on the 1024 canvas -->
+    <clipPath id="tile-clip">
+      <path d="M 924 512 L 924 640.59 C 924 722.19 924 763 910.11 806.92 C 892.66 854.88 854.88 892.66 806.92 910.11 C 763 924 722.19 924 640.59 924 L 383.41 924 C 301.81 924 261 924 217.08 910.11 C 169.12 892.66 131.34 854.88 113.89 806.92 C 100 763 100 722.19 100 640.59 L 100 383.41 C 100 301.81 100 261 113.89 217.08 C 131.34 169.12 169.12 131.34 217.08 113.89 C 261 100 301.81 100 383.41 100 L 640.59 100 C 722.19 100 763 100 806.92 113.89 C 854.88 131.34 892.66 169.12 910.11 217.08 C 924 261 924 301.81 924 383.41 Z"/>
+    </clipPath>
+
+    <!-- Amber honeycomb cell (pointy-top, R = 290) minus the carved H doorway -->
+    <mask id="hive-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <path d="M 512 222 L 763.15 367 L 763.15 657 L 512 802 L 260.85 657 L 260.85 367 Z" fill="#FFFFFF"/>
+      <path d="M 407 352 L 437 352 L 466 381 L 466 498 L 495 469 L 529 469 L 558 498 L 558 381 L 587 352 L 617 352 L 646 381 L 646 643 L 617 672 L 587 672 L 558 643 L 558 526 L 529 555 L 495 555 L 466 526 L 466 643 L 437 672 L 407 672 L 378 643 L 378 381 Z" fill="#000000"/>
+    </mask>
+
+    <!-- The H doorway alone: used to paint the deep, recessed “inside” of the cell -->
+    <mask id="hive-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#000000"/>
+      <path d="M 407 352 L 437 352 L 466 381 L 466 498 L 495 469 L 529 469 L 558 498 L 558 381 L 587 352 L 617 352 L 646 381 L 646 643 L 617 672 L 587 672 L 558 643 L 558 526 L 529 555 L 495 555 L 466 526 L 466 643 L 437 672 L 407 672 L 378 643 L 378 381 Z" fill="#FFFFFF"/>
+    </mask>
+
+    <!-- Graphite tile -->
+    <linearGradient id="tile-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34363C"/>
+      <stop offset="0.48" stop-color="#222429"/>
+      <stop offset="1" stop-color="#111214"/>
+    </linearGradient>
+    <radialGradient id="tile-warmth" cx="0.5" cy="0.47" r="0.56">
+      <stop offset="0" stop-color="#F29E26" stop-opacity="0.17"/>
+      <stop offset="0.55" stop-color="#F29E26" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#F29E26" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tile-sheen" cx="0.5" cy="0" r="0.85">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.025"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tile-edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="0.16" stop-color="#FFFFFF" stop-opacity="0.11"/>
+      <stop offset="0.62" stop-color="#FFFFFF" stop-opacity="0.035"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+
+    <!-- Amber face: honey light from the top-left, deeper amber at the foot -->
+    <linearGradient id="mark-fill" x1="0.12" y1="0" x2="0.86" y2="1">
+      <stop offset="0" stop-color="#FFDE86"/>
+      <stop offset="0.42" stop-color="#F8AE39"/>
+      <stop offset="0.78" stop-color="#F29E26"/>
+      <stop offset="1" stop-color="#D37915"/>
+    </linearGradient>
+    <linearGradient id="mark-shine" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="mark-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF6DA" stop-opacity="0.70"/>
+      <stop offset="0.30" stop-color="#FFF6DA" stop-opacity="0.20"/>
+      <stop offset="0.62" stop-color="#FFF6DA" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#FFE5AD" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <!-- The recess behind the H doorway: deep charcoal with a faint bounce-light lip -->
+    <linearGradient id="hole-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#08090B"/>
+      <stop offset="0.45" stop-color="#111216"/>
+      <stop offset="1" stop-color="#1C1D22"/>
+    </linearGradient>
+    <linearGradient id="hole-edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.60"/>
+      <stop offset="0.45" stop-color="#000000" stop-opacity="0.12"/>
+      <stop offset="0.78" stop-color="#FFE8B4" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#FFE8B4" stop-opacity="0.38"/>
+    </linearGradient>
+
+    <!-- Soft elevation only; all light is kept low-key so the amber stays the hero -->
+    <filter id="tile-shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="15" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+    <filter id="mark-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="40"/>
+    </filter>
+    <filter id="mark-shadow" x="-40%" y="-40%" width="180%" height="190%">
+      <feDropShadow dx="0" dy="16" stdDeviation="15" flood-color="#000000" flood-opacity="0.46"/>
+    </filter>
+  </defs>
+
+  <!-- 1 · Soft shadow beneath the graphite squircle -->
+  <g filter="url(#tile-shadow)">
+    <path d="M 924 512 L 924 640.59 C 924 722.19 924 763 910.11 806.92 C 892.66 854.88 854.88 892.66 806.92 910.11 C 763 924 722.19 924 640.59 924 L 383.41 924 C 301.81 924 261 924 217.08 910.11 C 169.12 892.66 131.34 854.88 113.89 806.92 C 100 763 100 722.19 100 640.59 L 100 383.41 C 100 301.81 100 261 113.89 217.08 C 131.34 169.12 169.12 131.34 217.08 113.89 C 261 100 301.81 100 383.41 100 L 640.59 100 C 722.19 100 763 100 806.92 113.89 C 854.88 131.34 892.66 169.12 910.11 217.08 C 924 261 924 301.81 924 383.41 Z" fill="#15161A"/>
+  </g>
+
+  <!-- 2 · Everything below is clipped to the 824 × 824 squircle -->
+  <g clip-path="url(#tile-clip)">
+    <!-- Graphite plinth: vertical falloff + low warm bloom + top sheen -->
+    <rect x="100" y="100" width="824" height="824" fill="url(#tile-fill)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#tile-warmth)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#tile-sheen)"/>
+
+    <!-- 3 · The Hive Gate: amber honeycomb cell, carved H doorway -->
+    <g filter="url(#mark-glow)" opacity="0.22">
+      <path d="M 512 222 L 763.15 367 L 763.15 657 L 512 802 L 260.85 657 L 260.85 367 Z" fill="#F29E26"/>
+    </g>
+
+    <!-- 3a · Amber cell face: gradient, top-left shine and a 2.5 px inner rim -->
+    <g filter="url(#mark-shadow)">
+      <g mask="url(#hive-cut)">
+        <path d="M 512 222 L 763.15 367 L 763.15 657 L 512 802 L 260.85 657 L 260.85 367 Z" fill="url(#mark-fill)"/>
+        <path d="M 512 222 L 763.15 367 L 763.15 657 L 512 802 L 260.85 657 L 260.85 367 Z" fill="url(#mark-shine)"/>
+        <path d="M 512 222 L 763.15 367 L 763.15 657 L 512 802 L 260.85 657 L 260.85 367 Z" stroke="url(#mark-rim)" stroke-width="5"/>
+      </g>
+    </g>
+
+    <!-- 3b · Recessed H doorway: deep charcoal core + inner bevel light -->
+    <g mask="url(#hive-hole)">
+      <rect x="330" y="300" width="364" height="424" fill="url(#hole-fill)"/>
+      <path d="M 407 352 L 437 352 L 466 381 L 466 498 L 495 469 L 529 469 L 558 498 L 558 381 L 587 352 L 617 352 L 646 381 L 646 643 L 617 672 L 587 672 L 558 643 L 558 526 L 529 555 L 495 555 L 466 526 L 466 643 L 437 672 L 407 672 L 378 643 L 378 381 Z" stroke="url(#hole-edge)" stroke-width="5"/>
+    </g>
+
+    <!-- 4 · Hairline edge light on the tile -->
+    <path d="M 924 512 L 924 640.59 C 924 722.19 924 763 910.11 806.92 C 892.66 854.88 854.88 892.66 806.92 910.11 C 763 924 722.19 924 640.59 924 L 383.41 924 C 301.81 924 261 924 217.08 910.11 C 169.12 892.66 131.34 854.88 113.89 806.92 C 100 763 100 722.19 100 640.59 L 100 383.41 C 100 301.81 100 261 113.89 217.08 C 131.34 169.12 169.12 131.34 217.08 113.89 C 261 100 301.81 100 383.41 100 L 640.59 100 C 722.19 100 763 100 806.92 113.89 C 854.88 131.34 892.66 169.12 910.11 217.08 C 924 261 924 301.81 924 383.41 Z" stroke="url(#tile-edge)" stroke-width="3"/>
+  </g>
+</svg>

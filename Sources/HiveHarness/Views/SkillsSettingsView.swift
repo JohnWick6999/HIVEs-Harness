@@ -13,12 +13,12 @@ struct SkillsSettingsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text("技能").font(.headline)
+                Text(L10n.t("技能", "Skills")).font(.headline)
                 Text("\(state.skills.count)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle(
-                    "自动提炼",
+                    L10n.t("自动提炼", "Auto-distill"),
                     isOn: Binding(
                         get: { state.config.agent.autoEvolveSkills },
                         set: {
@@ -29,12 +29,12 @@ struct SkillsSettingsView: View {
                 )
                 .toggleStyle(.switch)
                 .font(.caption)
-                .help("成功且有多次工具调用的任务会在后台反思生成技能提案,批准后才启用")
+                .help(L10n.t("成功且有多次工具调用的任务会在后台反思生成技能提案,批准后才启用", "Successful tasks with multiple tool calls generate skill proposals in the background; proposals only take effect after approval"))
                 Spacer()
-                Button("打开目录") {
+                Button(L10n.t("打开目录", "Open folder")) {
                     NSWorkspace.shared.open(state.skillsDirectory)
                 }
-                Button(checkingUpdates ? "检查中…" : "检查更新") {
+                Button(checkingUpdates ? L10n.t("检查中…", "Checking…") : L10n.t("检查更新", "Check for updates")) {
                     Task {
                         checkingUpdates = true
                         updateStatuses = await state.checkAllSkillUpdates()
@@ -42,11 +42,11 @@ struct SkillsSettingsView: View {
                     }
                 }
                 .disabled(checkingUpdates)
-                Menu("维护") {
-                    Button("归档 30 天未用技能") {
+                Menu(L10n.t("维护", "Maintenance")) {
+                    Button(L10n.t("归档 30 天未用技能", "Archive skills unused for 30 days")) {
                         state.archiveStaleSkills()
                     }
-                    Button("重新载入") {
+                    Button(L10n.t("重新载入", "Reload")) {
                         state.reloadSkills()
                     }
                 }
@@ -58,7 +58,7 @@ struct SkillsSettingsView: View {
                     if !state.skillProposals.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 6) {
-                                Text("待审技能提案")
+                                Text(L10n.t("待审技能提案", "Skill proposals awaiting review"))
                                     .font(.caption.weight(.semibold))
                                 Text("\(state.skillProposals.count)")
                                     .font(.caption2)
@@ -72,7 +72,7 @@ struct SkillsSettingsView: View {
                         Divider()
                     }
                     if state.skills.isEmpty {
-                        Text("暂无技能。可把含 SKILL.md 的目录放入技能目录。")
+                        Text(L10n.t("暂无技能。可把含 SKILL.md 的目录放入技能目录。", "No skills yet. Place a directory containing SKILL.md in the skills folder."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .padding(.top, 8)
@@ -105,7 +105,7 @@ struct SkillsSettingsView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                 HStack(spacing: 6) {
-                    Text((proposal.action ?? "create") == "patch" ? "更新现有技能" : "新建技能")
+                    Text((proposal.action ?? "create") == "patch" ? L10n.t("更新现有技能", "Update existing skill") : L10n.t("新建技能", "New skill"))
                         .font(.caption2)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
@@ -115,7 +115,7 @@ struct SkillsSettingsView: View {
                     }
                 }
                 if !proposal.reason.isEmpty {
-                    Text("理由: \(proposal.reason)")
+                    Text(L10n.t("理由: \(proposal.reason)", "Reason: \(proposal.reason)"))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                         .lineLimit(2)
@@ -128,9 +128,9 @@ struct SkillsSettingsView: View {
                 }
             }
             Spacer()
-            Button("查看") { selectedProposal = proposal }
-            Button("批准") { state.approveSkillProposal(proposal) }
-            Button("拒绝") { state.rejectSkillProposal(proposal) }
+            Button(L10n.t("查看", "View")) { selectedProposal = proposal }
+            Button(L10n.t("批准", "Approve")) { state.approveSkillProposal(proposal) }
+            Button(L10n.t("拒绝", "Reject")) { state.rejectSkillProposal(proposal) }
         }
         .padding(8)
         .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
@@ -143,38 +143,38 @@ struct SkillsSettingsView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text(skill.name)
+                        Text(L10n.builtinDisplayText(skill.name))
                             .font(.callout.weight(.medium))
                         if skill.isBuiltin {
-                            Text("内置")
+                            Text(L10n.t("内置", "Built-in"))
                                 .font(.caption2)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
                                 .background(.blue.opacity(0.12), in: Capsule())
                         }
                         if skill.marketplace != nil {
-                            Text("市场")
+                            Text(L10n.t("市场", "Marketplace"))
                                 .font(.caption2)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
                                 .background(.green.opacity(0.12), in: Capsule())
                         }
                         if updateStatuses[skill.id]?.isUpdateAvailable == true {
-                            Text("可更新")
+                            Text(L10n.t("可更新", "Update available"))
                                 .font(.caption2)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
                                 .background(.orange.opacity(0.15), in: Capsule())
                         }
                         if skill.hasHandler {
-                            Text("含 handler")
+                            Text(L10n.t("含 handler", "Has handler"))
                                 .font(.caption2)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
                                 .background(.orange.opacity(0.12), in: Capsule())
                         }
                     }
-                    Text(skill.description)
+                    Text(L10n.builtinDisplayText(skill.description))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -185,10 +185,10 @@ struct SkillsSettingsView: View {
                     }
                     HStack(spacing: 6) {
                         if skill.useCount > 0 {
-                            Text("使用 \(skill.useCount) 次")
+                            Text(L10n.t("使用 \(skill.useCount) 次", "Used \(skill.useCount)×"))
                         }
                         if skill.isStale {
-                            Text("14 天未用").foregroundStyle(.orange)
+                            Text(L10n.t("14 天未用", "Unused for 14 days")).foregroundStyle(.orange)
                         }
                     }
                     .font(.caption2)
@@ -216,7 +216,7 @@ struct SkillsSettingsView: View {
                 } label: {
                     Image(systemName: "trash")
                 }
-                .help("删除用户技能")
+                .help(L10n.t("删除用户技能", "Delete user skill"))
             }
         }
         .padding(10)
@@ -236,18 +236,18 @@ private struct SkillProposalDetailView: View {
                     Text(proposal.name)
                         .font(.title3.weight(.semibold))
                     Text((proposal.action ?? "create") == "patch"
-                         ? "更新现有技能 \(proposal.targetID ?? "")"
-                         : "新建技能")
+                         ? L10n.t("更新现有技能 \(proposal.targetID ?? "")", "Update existing skill \(proposal.targetID ?? "")")
+                         : L10n.t("新建技能", "New skill"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("关闭") { dismiss() }
+                Button(L10n.t("关闭", "Close")) { dismiss() }
             }
             Text(proposal.description)
                 .font(.callout)
             if !proposal.reason.isEmpty {
-                Text("理由: \(proposal.reason)")
+                Text(L10n.t("理由: \(proposal.reason)", "Reason: \(proposal.reason)"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -261,9 +261,9 @@ private struct SkillProposalDetailView: View {
             if (proposal.action ?? "create") == "patch",
                let target = proposal.targetID,
                let old = state.skills.first(where: { $0.id == target }) {
-                DisclosureGroup("将覆盖的现有技能: \(old.name)") {
+                DisclosureGroup(L10n.t("将覆盖的现有技能: \(old.name)", "Existing skill to be overwritten: \(old.name)")) {
                     ScrollView {
-                        Text(old.body)
+                        Text(L10n.builtinDisplayText(old.body))
                             .font(.system(.caption, design: .monospaced))
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,7 +273,7 @@ private struct SkillProposalDetailView: View {
                 .font(.caption)
             }
             Divider()
-            Text("提案正文").font(.caption.weight(.semibold))
+            Text(L10n.t("提案正文", "Proposal body")).font(.caption.weight(.semibold))
             ScrollView {
                 Text(proposal.body)
                     .font(.system(.body, design: .monospaced))
@@ -282,11 +282,11 @@ private struct SkillProposalDetailView: View {
             }
             HStack {
                 Spacer()
-                Button("拒绝") {
+                Button(L10n.t("拒绝", "Reject")) {
                     state.rejectSkillProposal(proposal)
                     dismiss()
                 }
-                Button("批准并启用") {
+                Button(L10n.t("批准并启用", "Approve and enable")) {
                     state.approveSkillProposal(proposal)
                     dismiss()
                 }
@@ -311,7 +311,7 @@ private struct SkillDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(skill.name)
+                    Text(L10n.builtinDisplayText(skill.name))
                         .font(.title3)
                         .fontWeight(.semibold)
                     Text("\(skill.id) · v\(skill.version)\(skill.author.isEmpty ? "" : " · \(skill.author)")")
@@ -319,14 +319,14 @@ private struct SkillDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("关闭") { dismiss() }
+                Button(L10n.t("关闭", "Close")) { dismiss() }
             }
-            Text(skill.description)
+            Text(L10n.builtinDisplayText(skill.description))
                 .font(.callout)
             if let market = skill.marketplace {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Label("市场安装", systemImage: "shippingbox")
+                        Label(L10n.t("市场安装", "Marketplace install"), systemImage: "shippingbox")
                         Text(market.source)
                         Text("ref \(market.ref)")
                         Text("sha256 \(market.sha256.prefix(12))…")
@@ -334,7 +334,7 @@ private struct SkillDetailView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     if let url = URL(string: market.installURL) {
-                        Link("打开来源", destination: url)
+                        Link(L10n.t("打开来源", "Open source"), destination: url)
                             .font(.caption2)
                     }
                 }
@@ -344,7 +344,7 @@ private struct SkillDetailView: View {
             }
             Divider()
             ScrollView {
-                Text(skill.body)
+                Text(L10n.builtinDisplayText(skill.body))
                     .font(.system(.body, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -352,54 +352,54 @@ private struct SkillDetailView: View {
             if skill.marketplace != nil {
                 Divider()
                 HStack(spacing: 8) {
-                    Text("市场更新")
+                    Text(L10n.t("市场更新", "Marketplace update"))
                         .font(.caption.weight(.semibold))
                     Spacer()
-                    Button(checkingUpdate ? "检查中…" : "检查更新") {
+                    Button(checkingUpdate ? L10n.t("检查中…", "Checking…") : L10n.t("检查更新", "Check for updates")) {
                         Task { await checkUpdate() }
                     }
                     .disabled(checkingUpdate)
                     if case .available = updateStatus {
-                        Button("更新到最新") {
+                        Button(L10n.t("更新到最新", "Update to latest")) {
                             Task { await updateSkill() }
                         }
                     }
                 }
                 switch updateStatus {
                 case .upToDate:
-                    Text("已是最新版本。").font(.caption2).foregroundStyle(.green)
+                    Text(L10n.t("已是最新版本。", "Already up to date.")).font(.caption2).foregroundStyle(.green)
                 case let .available(current, latest):
-                    Text("有新版本：\(current.prefix(8))… → \(latest.prefix(8))…")
+                    Text(L10n.t("有新版本：\(current.prefix(8))… → \(latest.prefix(8))…", "New version available: \(current.prefix(8))… → \(latest.prefix(8))…"))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 case .unknown:
-                    Text("无法检查更新(缺少来源或远端条目)。")
+                    Text(L10n.t("无法检查更新(缺少来源或远端条目)。", "Unable to check for updates (missing source or remote entry)."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 case nil:
                     EmptyView()
                 }
                 if let updateError {
-                    Text(updateError).font(.caption2).foregroundStyle(.red)
+                    Text(L10n.coreMessage(updateError)).font(.caption2).foregroundStyle(.red)
                 }
             }
 
             if !skill.isBuiltin {
                 Divider()
                 HStack {
-                    Text("版本历史")
+                    Text(L10n.t("版本历史", "Version history"))
                         .font(.caption.weight(.semibold))
                     Text("\(versions.count)")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("备份当前") {
+                    Button(L10n.t("备份当前", "Back up current")) {
                         state.backupSkill(skill.id)
                         versions = state.skillVersions(skill.id)
                     }
                 }
                 if versions.isEmpty {
-                    Text("暂无历史版本;覆盖安装前会自动备份。")
+                    Text(L10n.t("暂无历史版本;覆盖安装前会自动备份。", "No previous versions yet; overwriting an install creates a backup automatically."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 } else {
@@ -409,11 +409,11 @@ private struct SkillDetailView: View {
                                 HStack(spacing: 8) {
                                     Text(version.version)
                                         .font(.caption2.monospaced())
-                                    Text(version.createdAt.formatted(date: .numeric, time: .shortened))
+                                    Text(version.createdAt.hiveFormatted(date: .numeric, time: .shortened))
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                     Spacer()
-                                    Button("回滚") {
+                                    Button(L10n.t("回滚", "Roll back")) {
                                         state.rollbackSkill(skill.id, version: version.version)
                                         dismiss()
                                     }
@@ -439,7 +439,7 @@ private struct SkillDetailView: View {
             updateStatus = try await state.checkSkillUpdate(skill)
         } catch {
             updateStatus = .unknown
-            updateError = error.localizedDescription
+            updateError = L10n.coreMessage(error.localizedDescription)
         }
         checkingUpdate = false
     }
@@ -451,7 +451,7 @@ private struct SkillDetailView: View {
             _ = try await state.updateSkill(skill)
             dismiss()
         } catch {
-            updateError = error.localizedDescription
+            updateError = L10n.coreMessage(error.localizedDescription)
         }
         checkingUpdate = false
     }

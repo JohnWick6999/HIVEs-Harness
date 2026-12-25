@@ -39,13 +39,13 @@ struct RunHistoryView: View {
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: "clock.arrow.circlepath")
-                    Text("运行日志").font(.title3.weight(.semibold))
+                    Text(L10n.t("运行日志", "Run history")).font(.title3.weight(.semibold))
                 }
                 Text("\(state.runs.count)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("刷新") {
+                Button(L10n.t("刷新", "Refresh")) {
                     state.loadRuns()
                     if let first = state.runs.first {
                         selectedID = first.id
@@ -53,7 +53,7 @@ struct RunHistoryView: View {
                         loadCheckpoint(for: first)
                     }
                 }
-                Button("关闭") { dismiss() }
+                Button(L10n.t("关闭", "Close")) { dismiss() }
             }
             .padding(12)
             Divider()
@@ -63,9 +63,9 @@ struct RunHistoryView: View {
                     Image(systemName: "clock")
                         .font(.system(size: 34))
                         .foregroundStyle(.secondary)
-                    Text("暂无运行记录")
+                    Text(L10n.t("暂无运行记录", "No runs recorded yet"))
                         .font(.headline)
-                    Text("每次对话都会在本地记录模型、工具、审批与上下文事件。")
+                    Text(L10n.t("每次对话都会在本地记录模型、工具、审批与上下文事件。", "Every conversation records model, tool, approval, and context events locally."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -85,10 +85,10 @@ struct RunHistoryView: View {
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                 }
-                                Text(run.replyPreview.isEmpty ? "（无回复）" : run.replyPreview)
+                                Text(run.replyPreview.isEmpty ? L10n.t("（无回复）", "(No reply)") : run.replyPreview)
                                     .font(.caption)
                                     .lineLimit(2)
-                                Text("\(run.events.count) 事件 · \(run.model)")
+                                Text(L10n.t("\(run.events.count) 事件 · \(run.model)", "\(run.events.count) events · \(run.model)"))
                                     .font(.caption2)
                                     .foregroundStyle(.tertiary)
                             }
@@ -101,7 +101,7 @@ struct RunHistoryView: View {
                     if let run = selected {
                         timeline(run)
                     } else {
-                        Text("选择一条运行记录")
+                        Text(L10n.t("选择一条运行记录", "Select a run"))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -134,18 +134,18 @@ struct RunHistoryView: View {
             stop()
         }
         .confirmationDialog(
-            pendingRestore?.title ?? "恢复检查点?",
+            pendingRestore?.title ?? L10n.t("恢复检查点?", "Restore checkpoint?"),
             isPresented: Binding(
                 get: { pendingRestore != nil },
                 set: { if !$0 { pendingRestore = nil } }
             ),
             presenting: pendingRestore
         ) { request in
-            Button("恢复") { performRestore(request, force: false) }
-            Button("强制恢复(覆盖之后修改)", role: .destructive) { performRestore(request, force: true) }
-            Button("取消", role: .cancel) {}
+            Button(L10n.t("恢复", "Restore")) { performRestore(request, force: false) }
+            Button(L10n.t("强制恢复(覆盖之后修改)", "Force restore (overwrite later changes)"), role: .destructive) { performRestore(request, force: true) }
+            Button(L10n.t("取消", "Cancel"), role: .cancel) {}
         } message: { request in
-            Text("将把工作区文件回退到本轮执行前。默认会校验文件当前内容;若本轮之后已被修改,恢复会被拒绝。强制恢复会覆盖这些后续修改。")
+            Text(L10n.t("将把工作区文件回退到本轮执行前。默认会校验文件当前内容;若本轮之后已被修改,恢复会被拒绝。强制恢复会覆盖这些后续修改。", "This rolls workspace files back to before this turn. By default the current file contents are verified; if they were modified after this turn, the restore is rejected. Forced restore overwrites those later changes."))
         }
     }
 
@@ -160,11 +160,11 @@ struct RunHistoryView: View {
             let report = request.isTurn
                 ? try store.restoreTurn(runID: request.runID, force: force)
                 : try store.restoreFile(runID: request.runID, relativePath: request.path ?? "", force: force)
-            checkpointMessage = "已恢复 \(report.restored.count) 个文件,删除 \(report.deleted.count) 个本轮新增文件" + (force ? "（强制）" : "")
+            checkpointMessage = L10n.t("已恢复 \(report.restored.count) 个文件,删除 \(report.deleted.count) 个本轮新增文件", "Restored \(report.restored.count) files, deleted \(report.deleted.count) files added this turn") + (force ? L10n.t("（强制）", "(forced)") : "")
             checkpointError = nil
             checkpoint = try? store.loadCheckpoint(runID: request.runID)
         } catch {
-            checkpointError = error.localizedDescription
+            checkpointError = L10n.coreMessage(error.localizedDescription)
             checkpointMessage = nil
         }
         pendingRestore = nil
@@ -240,40 +240,40 @@ struct RunHistoryView: View {
                     Text(run.id)
                         .font(.caption.monospaced())
                         .lineLimit(1)
-                    Text("\(run.persona) · \(run.model) · \(run.startedAt.formatted(date: .abbreviated, time: .standard))")
+                    Text("\(run.persona) · \(run.model) · \(run.startedAt.hiveFormatted(date: .abbreviated, time: .standard))")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("复制 JSON") { copyJSON(run) }
+                Button(L10n.t("复制 JSON", "Copy JSON")) { copyJSON(run) }
             }
             .padding(10)
 
             HStack(spacing: 8) {
                 Button { resetReplay() } label: { Image(systemName: "backward.end") }
-                    .help("回到开头")
+                    .help(L10n.t("回到开头", "Go to start"))
                 Button { stepBack() } label: { Image(systemName: "backward.frame") }
-                    .help("上一步")
+                    .help(L10n.t("上一步", "Previous"))
                 Button { togglePlay() } label: {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                 }
-                .help(isPlaying ? "暂停" : "播放")
+                .help(isPlaying ? L10n.t("暂停", "Pause") : L10n.t("播放", "Play"))
                 Button { stepForward() } label: { Image(systemName: "forward.frame") }
-                    .help("下一步")
+                    .help(L10n.t("下一步", "Next"))
                 Button { jumpToEnd() } label: { Image(systemName: "forward.end") }
-                    .help("跳到结尾")
+                    .help(L10n.t("跳到结尾", "Go to end"))
                 Text("\(active.cursor)/\(active.total)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
-                Text("事件回放(不执行副作用)")
+                Text(L10n.t("事件回放(不执行副作用)", "Event replay (no side effects)"))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 Spacer()
                 if !qa.isEmpty || checkpoint != nil {
-                    Picker("视图", selection: $timelineTab) {
-                        Text("事件").tag(TimelineTab.events)
-                        if !qa.isEmpty { Text("问答 \(qa.count)").tag(TimelineTab.qa) }
-                        if let checkpoint { Text("文件 \(checkpoint.entries.count)").tag(TimelineTab.files) }
+                    Picker(L10n.t("视图", "View"), selection: $timelineTab) {
+                        Text(L10n.t("事件", "Events")).tag(TimelineTab.events)
+                        if !qa.isEmpty { Text(L10n.t("问答 \(qa.count)", "Q&A \(qa.count)")).tag(TimelineTab.qa) }
+                        if let checkpoint { Text(L10n.t("文件 \(checkpoint.entries.count)", "Files \(checkpoint.entries.count)")).tag(TimelineTab.files) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -309,27 +309,27 @@ struct RunHistoryView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("文件检查点")
+                        Text(L10n.t("文件检查点", "File checkpoint"))
                             .font(.caption.weight(.semibold))
-                        Text("本轮共 \(checkpoint.entries.count) 个文件变更 · 快照 \(checkpoint.manifestFileCount) 个文件 · \(checkpoint.completedAt.formatted(date: .omitted, time: .standard))")
+                        Text(L10n.t("本轮共 \(checkpoint.entries.count) 个文件变更 · 快照 \(checkpoint.manifestFileCount) 个文件 · \(checkpoint.completedAt.hiveFormatted(date: .omitted, time: .standard))", "This turn changed \(checkpoint.entries.count) files · snapshot covers \(checkpoint.manifestFileCount) files · \(checkpoint.completedAt.hiveFormatted(date: .omitted, time: .standard))"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
                     if !checkpoint.entries.isEmpty {
-                        Button("恢复整轮") {
+                        Button(L10n.t("恢复整轮", "Restore whole turn")) {
                             pendingRestore = CheckpointRestoreRequest(
                                 runID: run.id, isTurn: true, path: nil,
-                                title: "恢复本轮全部 \(checkpoint.entries.count) 个文件变更?"
+                                title: L10n.t("恢复本轮全部 \(checkpoint.entries.count) 个文件变更?", "Restore all \(checkpoint.entries.count) file changes from this turn?")
                             )
                         }
                         .disabled(checkpoint.truncated)
-                        .help(checkpoint.truncated ? "快照不完整,不能整轮恢复" : "恢复到本轮执行前;默认拒绝覆盖之后被修改的文件")
+                        .help(checkpoint.truncated ? L10n.t("快照不完整,不能整轮恢复", "Snapshot is incomplete; cannot restore the whole turn") : L10n.t("恢复到本轮执行前;默认拒绝覆盖之后被修改的文件", "Restore to before this turn; by default refuses to overwrite files modified later"))
                     }
-                    Button("刷新") { loadCheckpoint(for: run) }
+                    Button(L10n.t("刷新", "Refresh")) { loadCheckpoint(for: run) }
                 }
                 if checkpoint.truncated {
-                    Text("本轮快照因文件数量/大小/二进制限制不完整;不建议整轮恢复,可逐文件审查。")
+                    Text(L10n.t("本轮快照因文件数量/大小/二进制限制不完整;不建议整轮恢复,可逐文件审查。", "This turn’s snapshot is incomplete due to file count/size/binary limits; whole-turn restore is not recommended. Review files individually."))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 }
@@ -337,10 +337,10 @@ struct RunHistoryView: View {
                     Text(checkpointMessage).font(.caption).foregroundStyle(.green)
                 }
                 if let checkpointError {
-                    Text(checkpointError).font(.caption).foregroundStyle(.red).textSelection(.enabled)
+                    Text(L10n.coreMessage(checkpointError)).font(.caption).foregroundStyle(.red).textSelection(.enabled)
                 }
                 if checkpoint.entries.isEmpty {
-                    Text("本轮没有捕获到工作区文本文件变更。")
+                    Text(L10n.t("本轮没有捕获到工作区文本文件变更。", "No workspace text-file changes were captured for this turn."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 8)
@@ -375,10 +375,10 @@ struct RunHistoryView: View {
                 Spacer()
                 if !entry.isAdded { Text("+\(change.addedLines)").font(.caption2).foregroundStyle(.green) }
                 if !entry.isDeleted { Text("−\(change.removedLines)").font(.caption2).foregroundStyle(.red) }
-                Button("恢复此文件") {
+                Button(L10n.t("恢复此文件", "Restore this file")) {
                     pendingRestore = CheckpointRestoreRequest(
                         runID: runID, isTurn: false, path: entry.relativePath,
-                        title: "恢复 \(entry.relativePath) 到本轮执行前?"
+                        title: L10n.t("恢复 \(entry.relativePath) 到本轮执行前?", "Restore \(entry.relativePath) to before this turn?")
                     )
                 }
                 .controlSize(.small)
@@ -393,7 +393,7 @@ struct RunHistoryView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if diff.count > visibleDiff.count {
-                        Text("… 其余 \(diff.count - visibleDiff.count) 行 diff")
+                        Text(L10n.t("… 其余 \(diff.count - visibleDiff.count) 行 diff", "… \(diff.count - visibleDiff.count) more diff lines"))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }
@@ -412,13 +412,13 @@ struct RunHistoryView: View {
                 ForEach(items) { item in
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(spacing: 7) {
-                            qaBadge("问", color: HiveTheme.amberDeep)
+                            qaBadge(L10n.t("问", "Q"), color: HiveTheme.amberDeep)
                             Text(item.askedAt, style: .time)
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                             Spacer()
                             if let answeredAt = item.answeredAt {
-                                Text("答于 \(answeredAt.formatted(date: .omitted, time: .shortened))")
+                                Text(L10n.t("答于 \(answeredAt.hiveFormatted(date: .omitted, time: .shortened))", "Answered at \(answeredAt.hiveFormatted(date: .omitted, time: .shortened))"))
                                     .font(.caption2)
                                     .foregroundStyle(.tertiary)
                             }
@@ -434,8 +434,8 @@ struct RunHistoryView: View {
                         }
                         Divider()
                         HStack(alignment: .top, spacing: 7) {
-                            qaBadge("答", color: .green)
-                            Text(item.answer ?? "未回答(用户跳过或运行中断)")
+                            qaBadge(L10n.t("答", "A"), color: .green)
+                            Text(item.answer ?? L10n.t("未回答(用户跳过或运行中断)", "Unanswered (user skipped or run interrupted)"))
                                 .font(.callout)
                                 .foregroundStyle(item.answer == nil ? .secondary : .primary)
                                 .textSelection(.enabled)
@@ -465,7 +465,7 @@ struct RunHistoryView: View {
                 .frame(width: 16)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
-                    Text(event.title)
+                    Text(L10n.runEventTitle(event.title))
                         .font(.caption.weight(.semibold))
                     if let duration = event.durationMs {
                         Text("\(duration)ms")
@@ -473,7 +473,7 @@ struct RunHistoryView: View {
                             .foregroundStyle(.secondary)
                     }
                     if let ok = event.ok, !ok {
-                        Text("失败")
+                        Text(L10n.t("失败", "Failed"))
                             .font(.caption2)
                             .foregroundStyle(.red)
                     }
@@ -483,7 +483,7 @@ struct RunHistoryView: View {
                         .foregroundStyle(.tertiary)
                 }
                 if !event.detail.isEmpty {
-                    Text(event.detail)
+                    Text(L10n.runEventDetail(event.detail))
                         .font(.system(.caption2, design: .monospaced))
                         .textSelection(.enabled)
                         .lineLimit(event.kind == .tool ? 10 : 24)

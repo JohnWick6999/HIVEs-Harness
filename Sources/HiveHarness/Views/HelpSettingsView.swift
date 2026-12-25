@@ -26,6 +26,7 @@ struct HelpTopic: Identifiable, Equatable {
 // MARK: - Help view
 
 struct HelpSettingsView: View {
+    @AppStorage(L10n.storageKey) private var appLanguage = L10n.defaultLanguage
     @State private var query = ""
     @State private var selectedID = "quick-start"
 
@@ -42,6 +43,85 @@ struct HelpSettingsView: View {
     }
 
     var body: some View {
+        if appLanguage == "en" { englishLanding } else { legacyHelpView }
+    }
+
+    /// 默认 English：软件内保持简洁；完整内容由内置 HTML 帮助承载（离线可读，可定位 anchor）。
+    private var englishLanding: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 8) {
+                    Text("Help & documentation").font(.title2.weight(.bold))
+                    HelpHintButton(anchor: "help")
+                    Spacer()
+                }
+                Text("The full manual is a styled static HTML help site, bundled offline with the app and also available on GitHub Pages. The in-app guide is intentionally concise — open the full article for details, screenshots and troubleshooting.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 10) {
+                    Button { HelpDocumentation.open(anchor: "overview", language: "en") } label: {
+                        Label("Open the full Help (English)", systemImage: "book.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button { HelpDocumentation.open(anchor: "overview", language: "zh") } label: {
+                        Label("Open the Chinese Help", systemImage: "book")
+                    }
+                    .buttonStyle(.bordered)
+                    Spacer()
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Jump straight to a topic").font(.headline)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                        helpLink("Getting started", "get started install onboarding", "install")
+                        helpLink("First-run onboarding", "welcome language terms", "onboarding")
+                        helpLink("Local account & restore", "settings snapshot reinstall", "local-account")
+                        helpLink("Chat, tasks & task board", "popover plan progress", "task-board")
+                        helpLink("Models, keys & providers", "ollama openai api key", "models")
+                        helpLink("Utility tools", "calc json datetime hash diff regex", "tools")
+                        helpLink("Online tools (Jina / Tavily)", "web_extract online_search", "online-tools")
+                        helpLink("Team worktrees", "agents review merge", "team")
+                        helpLink("Cost governor & budget", "ledger fallback", "cost")
+                        helpLink("Developer options", "rules automations mcp gateway", "developer-options")
+                        helpLink("Privacy & terms", "local-first data third parties", "privacy")
+                        helpLink("Troubleshooting & FAQ", "keychain worktree timeouts", "troubleshooting")
+                    }
+                }
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading).hiveCard(padding: 0, corner: 12)
+
+                HStack(spacing: 14) {
+                    Link("Chinese README", destination: URL(string: "https://github.com/JohnWick6999/HIVEs-Harness/blob/main/README.md")!)
+                    Link("English README", destination: URL(string: "https://github.com/JohnWick6999/HIVEs-Harness/blob/main/README.en.md")!)
+                    Link("GitHub Pages help", destination: URL(string: "https://johnwick6999.github.io/HIVEs-Harness/help/en/index.html")!)
+                    Link("Report an issue", destination: URL(string: "https://github.com/JohnWick6999/HIVEs-Harness/issues")!)
+                }
+                .font(.caption).tint(HiveTheme.amberDeep)
+
+                Text("Language: switch between English and Chinese in Settings → Appearance, or in the first-run onboarding. The HTML help is fully bilingual (English and Chinese).")
+                    .font(.caption2).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.bottom, 16)
+        }
+    }
+
+    private func helpLink(_ title: String, _ subtitle: String, _ anchor: String) -> some View {
+        Button { HelpDocumentation.open(anchor: anchor, language: "en") } label: {
+            HStack(alignment: .top, spacing: 7) {
+                Image(systemName: "arrow.up.right.square").font(.caption).foregroundStyle(HiveTheme.amberDeep).padding(.top, 2)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.callout.weight(.medium)).foregroundStyle(.primary)
+                    Text(subtitle).font(.caption2).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(9).frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var legacyHelpView: some View {
         HStack(spacing: 0) {
             indexPanel
                 .frame(width: 192)
@@ -683,6 +763,161 @@ DeepSeek 会发送 `thinking` 和 `reasoning_effort`；`极高` 发送 `max`。
 - 确认工作模式与审批。
 - 查看工具 stderr。
 - Office 工具首次使用需要 macOS 自动化权限。
+"""#
+        ),
+        HelpTopic(
+            id: "beta-guide",
+            category: "Beta 与帮助",
+            title: "Beta 0.1.0 日常使用与已知限制",
+            summary: "任务看板、开发者选项、成本降级、升级备份与完整手册。",
+            icon: "shippingbox",
+            keywords: ["Beta", "任务看板", "开发者选项", "成本", "降级", "升级", "备份", "帮助", "手册"],
+            markdown: #"""
+## Beta 0.1.0 要点
+
+- 首个公开测试版；升级前请备份数据目录（见「数据、密钥与本地存储」）。
+- 完整离线手册：`docs/USER_GUIDE.md`（GitHub 仓库）；README 有截图与演示视频。
+
+## 任务看板（UX-1）
+
+- Header 右侧「任务」入口：有任务时显示 `已完成/总数` 并高亮；无任务时显示「任务」。
+- 点击入口打开紧凑 popover 看板（336pt 宽，>2 个可见任务内部滚动）；**不常驻、不占顶部、不遮挡消息**。
+- 已取消任务不显示、不计入进度分母；行内编辑/优先级/轮次/移动/删除收在「更多 …」菜单。
+- 点外部或按 Esc 关闭；Agent 仍用 `todowrite` 自动更新计划。
+
+## 首次引导与本地账号
+
+- 首次启动显示 3 步引导：功能概览 → 可选本地账号 → 使用条款/隐私确认；Esc 不可跳过条款确认。
+- 本地账号**不是云账号**：无手机号/邮箱/密码、不联网；只存 `~/Documents/HiveHarness/.hive/local-account/account.json` 的显示名与非敏感设置快照；可跳过。
+- 卸载重装：保留工作区时，引导会检测到账号文件并提供「恢复设置并继续」；也可在 设置 → 本地账号 保存/恢复/重命名/删除。
+- 快照**不含 API Key/Gateway Token**（只在 Keychain）、聊天记录、工作区文件、成本账本或日志。侧栏显示本地账号显示名；没有账号时显示 HIVE User（不暴露系统用户名）。
+- 条款/隐私：`docs/TERMS.md`、`docs/PRIVACY.md`（仓库）。
+
+## 设置：常用 vs 开发者选项
+
+- **常用**（12 项）：外观、模型、Agent、工具、人格、本地账号、成本、团队、产物、记忆、帮助、关于。
+- **开发者选项**（7 项，**默认折叠**，点击标题展开）：规则、自动化、产物台账、供应链、MCP、技能、网关。
+- 设置默认打开「外观」，不会一进入就读取所有 Keychain Key。
+
+## 成本超限
+
+- 设置 → 成本：超限动作 `暂停`（默认）或 `切换降级模型` + 降级模型 id。
+- `切换降级模型` 时：本轮已请求工具仍执行；下一轮用 fallback 继续；找不到 fallback 回退暂停；实际累计成本仍记账，下一次新运行会被预检阻止。
+
+## 隔离测试环境（仅 QA/开发者）
+
+- 环境变量 `HIVE_DATA_DIR`、`HIVE_WORKSPACE`、`HIVE_KEYCHAIN_SERVICE` 可隔离数据目录、工作区与 Keychain service。
+- 例：`HIVE_DATA_DIR=/tmp/qa/data HIVE_WORKSPACE=/tmp/qa/ws HIVE_KEYCHAIN_SERVICE=com.hiveharness.betaqa ./build/HiveHarness.app/Contents/MacOS/HiveHarness`
+- 普通日常使用**不需要**设置这些变量。
+
+## 已知限制（Beta）
+
+- 未做 Mac 桌面 Computer Use、Developer ID 公证/自动更新、第三方安全审计。
+- 应用重启后运行中的团队不会自动恢复；worktree 不自动清理；合并后不自动跑测试。
+- 自动化只在 App 运行时轮询，错过的 cron 不补跑。
+- 详细限制与排查见 `docs/USER_GUIDE.md` 与 README。
+"""#
+        ),
+        HelpTopic(
+            id: "tools-online",
+            category: "Beta 与帮助",
+            title: "实用工具与在线增强",
+            summary: "6 个本地新工具开关、可选 Jina/Tavily 在线工具与隐私边界。",
+            icon: "wrench.and.screwdriver",
+            keywords: ["工具", "计算器", "calc", "json", "datetime", "hash", "diff", "regex", "在线", "Jina", "Tavily", "web_extract", "online_search", "开关"],
+            markdown: #"""
+## 本地实用工具（默认开启，可开关）
+
+设置 → 常用 → **工具**：
+
+| 工具 | 用途 |
+|---|---|
+| `calc` | 安全算术表达式（+ - * / % ^、括号、sqrt/log/sin/min/max…）；不执行代码 |
+| `json_query` | 解析内联 JSON / 工作区 JSON 文件，`a.b[0].c` 路径；美化输出 |
+| `datetime` | 当前时间，支持 IANA 时区与 iso8601/date/time/unix/human |
+| `hash_text` | SHA-256 / SHA-1 / MD5，文本或工作区文件 |
+| `diff_text` | 两段文本/两个文件的 unified 行级 diff |
+| `regex` | 匹配（含捕获组）或替换 |
+
+- 总开关 + 每项开关；关闭后不注册给模型；工具按用户问题相关性按需暴露（不占无关对话上下文）。
+- 这些是本地/只读工具；核心读写/终端/记忆/计划/审批工具仍由工作模式控制，不在本页。
+
+## 在线增强（非本地，默认关闭）
+
+- **Jina Reader**（默认 provider）：`web_extract` 提取公网网页正文；可免 Key（也可填 Key 提升配额）；目标 URL 发给 r.jina.ai。
+- **Tavily**：`web_extract` + `online_search`；需你自己的 Tavily API Key；查询/URL 发给 api.tavily.com。
+- Key 按 provider 分槽只存 Keychain（`tools.jina.api_key` / `tools.tavily.api_key`），不写入 config/本地账号/日志；切换 provider 不会带走旧 Key。
+- 仅使用官方固定 HTTPS 端点；自定义 `online_endpoint` 被忽略。本地/私网 URL 拒绝。
+- 与 `web_search` 同为外部执行：**仅完全控制模式可用，并受审批约束**；返回内容会标记 taint，后续联网需重新审批。chat/sandbox 不注册在线工具。
+- 默认关闭；启用即表示你同意把查询/目标 URL 发给所选第三方 provider（见隐私说明）。失败会返回明确错误，不自动切换另一家第三方。
+- Jina 在部分网络可能超时（我们 QA 环境实测超时）；Tavily 需 Key，未用真实 Key 实测；mock 协议/鉴权/解析测试通过。
+"""#
+        ),
+        HelpTopic(
+            id: "local-account",
+            category: "Beta 与帮助",
+            title: "首次引导与本地账号",
+            summary: "首次启动 3 步、可选本地账号、设置快照与重装恢复。",
+            icon: "person.crop.circle",
+            keywords: ["引导", "首次启动", "本地账号", "账号", "重装", "恢复", "设置快照", "onboarding"],
+            markdown: #"""
+## 首次启动的 3 步
+
+1. 功能概览（可点「跳过引导」，但仍需阅读条款）。
+2. **本地账号（推荐但可跳过）**：显示名 + 本机非敏感设置快照。
+3. **使用条款与隐私说明**：必须勾选同意才能进入。
+
+## 本地账号是什么
+
+- 不是云账号：无手机号/邮箱/密码，不联网、不上传。
+- 保存位置：`~/Documents/HiveHarness/.hive/local-account/account.json`。
+- 保存：模型/提供商/回退链/Agent 偏好、外观、成本策略、显示名与时间。
+- **不保存**：API Key/Gateway Token（只在 Keychain）、聊天记录、记忆、工作区文件、成本账本、运行日志、产物。
+- 侧栏显示本地账号的显示名；无账号时显示 HIVE User（不显示系统用户名）。
+
+## 卸载重装如何恢复
+
+- 只要 `~/Documents/HiveHarness/` 保留，重装后首次引导会检测到账号文件 →「恢复设置并继续」。
+- 也可：设置 → 本地账号 →「从本地账号恢复设置」。
+- API Key 不在快照中，需由系统 Keychain 授权读取或在设置→模型重新填写。
+- 换机可手动复制 account.json（仅非敏感设置；勿公开含私有 Base URL 的文件）。
+
+## 管理
+
+- 设置 → 常用 → 本地账号：查看路径/重命名/自动保存/保存当前设置/恢复/在 Finder 中显示/删除。
+- 删除只删快照，不影响 API Key 或工作区文件；可随时重新创建。
+- 条款和隐私完整文档：`docs/TERMS.md`、`docs/PRIVACY.md`。
+"""#
+        ),
+        HelpTopic(
+            id: "terms-privacy",
+            category: "数据与隐私",
+            title: "使用条款与隐私边界",
+            summary: "Beta 按现状提供、数据何时离开本机、第三方服务与责任。",
+            icon: "doc.text",
+            keywords: ["条款", "隐私", "使用条款", "TERMS", "PRIVACY", "第三方", "责任", "GPL"],
+            markdown: #"""
+## 使用条款（摘要）
+
+- Beta 按「现状」提供，无明示/默示担保；可能不稳定、丢数据或变更；请先备份并在独立工作区试用。
+- 以 GPL-3.0 发布；再分发遵循许可证。
+- 你对自己配置的模型、Key、命令、审批、浏览器/在线工具使用与输出核验负责；不得违法或绕过安全边界。
+- 第三方模型/在线工具由你自行选择并直接与其交互，受其条款与费用约束。
+
+## 数据何时离开本机
+
+- 云端模型：提示词/上下文/必要工具结果发给所配置 Provider。
+- 本地 Ollama：默认不离开本机。
+- 联网工具/受控浏览器/在线增强/MCP/网关：仅在你配置/触发时向对应服务发送必要内容。
+- 本地账号/会话/日志/账本/产物默认留在本机；HIVE 无分析/追踪遥测。
+
+## Key 与安全
+
+- API Key 只存 Keychain，不写入 config.json / 本地账号 / 日志。
+- 脱敏为启发式，不保证覆盖所有格式；不要把真实 Key 贴到 Issue/截图/模型名。
+- macOS Keychain 授权弹窗需你本人确认；HIVE 不绕过系统授权。
+
+完整文档：GitHub 仓库 `docs/TERMS.md` 与 `docs/PRIVACY.md`（也在 README 文档表）。
 """#
         ),
         HelpTopic(

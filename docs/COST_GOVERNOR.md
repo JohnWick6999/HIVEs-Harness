@@ -126,7 +126,7 @@ N10a 默认超限 `pause`；COST-2 增加可选 `switch`（配置 + 设置→成
 
 COST-2 新增 3 个测试(`CostSwitchTests`):自动切换继续(工具保留、prompt 含降级提示、事件/账本/activeModel/costUSD、后续运行被预检拦截)、fallback 缺失→暂停提示、配置编解码默认 pause。
 
-全量：`393 tests in 79 suites passed`（构建/secret scan 见提交前记录）。
+全量：`408 tests in 83 suites passed`（构建/secret scan 见提交前记录）。
 
 ## 已知限制 / 后续
 

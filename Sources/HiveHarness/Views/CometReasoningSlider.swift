@@ -81,7 +81,7 @@ struct CometReasoningSlider: View {
                 let width = max(1, geo.size.width)
                 let knobWidth = max(1, width - knobInset * 2)
                 ForEach(levels) { level in
-                    Text(level.title)
+                    Text(level.uiTitle)
                         .font(.system(size: 9, weight: level == effort ? .bold : .regular))
                         .foregroundStyle(level == effort ? color : Color.secondary)
                         .fixedSize()

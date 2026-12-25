@@ -208,9 +208,7 @@ public final class CostLedger: @unchecked Sendable {
     }
 
     public static var defaultDirectory: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("HiveHarness/costs", isDirectory: true)
+        HiveRuntimeEnvironment.resolveDataDirectory().appendingPathComponent("costs", isDirectory: true)
     }
 
     public func append(_ record: CostRecord) throws {

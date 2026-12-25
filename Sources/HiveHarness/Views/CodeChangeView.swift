@@ -17,7 +17,7 @@ struct CodeChangeBadge: View {
             HStack(spacing: 7) {
                 Image(systemName: "doc.text.magnifyingglass")
                     .foregroundStyle(HiveTheme.amberDeep)
-                Text("\(changes.count) 个文件")
+                Text(L10n.t("\(changes.count) 个文件", "\(changes.count) files"))
                     .fontWeight(.medium)
                 Text("+\(added)")
                     .foregroundStyle(.green)
@@ -42,7 +42,7 @@ struct CodeChangeBadge: View {
         .popover(isPresented: $pinned, arrowEdge: .bottom) {
             CodeChangeDetailView(changes: changes)
         }
-        .help("悬停查看代码变更;点击固定/关闭")
+        .help(L10n.t("悬停查看代码变更;点击固定/关闭", "Hover to view code changes; click to pin/unpin"))
     }
 }
 
@@ -54,10 +54,10 @@ private struct CodeChangeDetailView: View {
             HStack {
                 Image(systemName: "doc.text.magnifyingglass")
                     .foregroundStyle(HiveTheme.amberDeep)
-                Text("代码变更")
+                Text(L10n.t("代码变更", "Code changes"))
                     .font(.headline)
                 Spacer()
-                Text("\(changes.count) 个文件")
+                Text(L10n.t("\(changes.count) 个文件", "\(changes.count) files"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -89,7 +89,7 @@ private struct CodeChangeDetailView: View {
                                     diffRow(line)
                                 }
                                 if change.diff.count > 160 {
-                                    Text("… 仅显示前 160 行")
+                                    Text(L10n.t("… 仅显示前 160 行", "… showing only the first 160 lines"))
                                         .font(.caption2)
                                         .foregroundStyle(.tertiary)
                                         .padding(6)

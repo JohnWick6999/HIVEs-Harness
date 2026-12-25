@@ -42,9 +42,9 @@ enum HiveAppearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: return "跟随系统"
-        case .light: return "浅色"
-        case .dark: return "深色"
+        case .system: return L10n.t("跟随系统", "System")
+        case .light: return L10n.t("浅色", "Light")
+        case .dark: return L10n.t("深色", "Dark")
         }
     }
 
@@ -312,7 +312,7 @@ struct HiveQuestionCard: View {
             HStack(spacing: 7) {
                 Image(systemName: "questionmark.bubble.fill")
                     .foregroundStyle(HiveTheme.amber)
-                Text("HIVE 需要你确认")
+                Text(L10n.t("HIVE 需要你确认", "HIVE needs your input"))
                     .font(.caption.weight(.semibold))
                 if question.questions.count > 1 {
                     Text("\(index + 1)/\(question.questions.count)")
@@ -323,7 +323,7 @@ struct HiveQuestionCard: View {
                         .foregroundStyle(HiveTheme.amberDeep)
                 }
                 Spacer()
-                Text("可跳过")
+                Text(L10n.t("可跳过", "Optional"))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -341,7 +341,7 @@ struct HiveQuestionCard: View {
             .animation(.spring(response: 0.32, dampingFraction: 0.88), value: index)
 
             HStack(spacing: 8) {
-                Button("跳过全部") { onSkip() }
+                Button(L10n.t("跳过全部", "Skip all")) { onSkip() }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .keyboardShortcut(.cancelAction)
@@ -352,12 +352,12 @@ struct HiveQuestionCard: View {
                     Button {
                         withAnimation { index -= 1 }
                     } label: {
-                        Label("上一步", systemImage: "chevron.left")
+                        Label(L10n.t("上一步", "Back"), systemImage: "chevron.left")
                     }
                 }
 
                 if isLast {
-                    Button("确认") { confirm() }
+                    Button(L10n.t("确认", "Confirm")) { confirm() }
                         .buttonStyle(.borderedProminent)
                         .tint(HiveTheme.amberDeep)
                         .keyboardShortcut(.defaultAction)
@@ -365,7 +365,7 @@ struct HiveQuestionCard: View {
                     Button {
                         withAnimation { index += 1 }
                     } label: {
-                        Label("下一步", systemImage: "chevron.right")
+                        Label(L10n.t("下一步", "Next"), systemImage: "chevron.right")
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(HiveTheme.amberDeep)
@@ -382,7 +382,7 @@ struct HiveQuestionCard: View {
                             .animation(.easeInOut(duration: 0.18), value: index)
                     }
                     Spacer()
-                    Text("回答会在最后统一提交,可随时返回修改")
+                    Text(L10n.t("回答会在最后统一提交,可随时返回修改", "Your answers are submitted together at the end; you can go back and edit them at any time."))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
@@ -429,7 +429,7 @@ struct HiveQuestionCard: View {
             }
 
             if item.allowsFreeform {
-                TextField("其他补充…(可只填这里)", text: freeformBinding(index), axis: .vertical)
+                TextField(L10n.t("其他补充…(可只填这里)", "Other comments… (optional)"), text: freeformBinding(index), axis: .vertical)
                     .textFieldStyle(.plain)
                     .lineLimit(1...3)
                     .padding(.horizontal, 10)
@@ -466,7 +466,7 @@ struct HiveQuestionCard: View {
                         Text(option.label)
                             .font(.callout.weight(.medium))
                         if option.recommended {
-                            Text("推荐")
+                            Text(L10n.t("推荐", "Recommended"))
                                 .font(.caption2)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)

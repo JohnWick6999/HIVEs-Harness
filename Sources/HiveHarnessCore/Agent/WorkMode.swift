@@ -63,6 +63,7 @@ public enum WorkMode: String, Codable, Sendable, Equatable, CaseIterable {
         "list_skills", "run_skill", "ask_user",
         "run_subagent", "run_subagent_cluster", "spawn_background_task",
         "repo_map", "symbol_search", "diagnostics",
+        "calc", "json_query", "datetime", "hash_text", "diff_text", "regex",
     ]
 
     /// 本地网关只读白名单:不写文件、不写记忆/任务面板、不启动子代理、不调用外部执行。
@@ -76,6 +77,7 @@ public enum WorkMode: String, Codable, Sendable, Equatable, CaseIterable {
         "run_local_agent", "call_mcp", "shell", "http_get", "web_search",
         "office_read", "office_create", "office_export_pdf",
         "browser_open", "browser_interact",
+        "web_extract", "online_search",
     ]
 
     /// 由工具自身做 policy + 审批的受控执行工具(不进入 full-only 外部执行集)。

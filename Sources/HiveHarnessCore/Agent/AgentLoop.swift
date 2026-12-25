@@ -652,6 +652,31 @@ public actor AgentLoop {
         tools.append(OfficeCreateTool(workspace: workspace))
         tools.append(OfficeExportPDFTool(workspace: workspace))
         #endif
+        // Beta 实用工具（可开关）：纯本地/只读计算与文本处理；默认开启，可在 设置 → 工具 关闭。
+        let toolSettings = config.tools
+        let utilityTools: [any Tool] = [
+            CalculatorTool(),
+            JSONQueryTool(workspace: workspace, policy: policy),
+            DateTimeTool(),
+            HashTextTool(workspace: workspace, policy: policy),
+            DiffTextTool(workspace: workspace, policy: policy),
+            RegexTool(workspace: workspace, policy: policy),
+        ]
+        for tool in utilityTools where toolSettings.isUtilityEnabled(tool.name) {
+            tools.append(tool)
+        }
+        // 可选在线增强（默认关闭；数据会发给所选 provider；Key 只从 Keychain 读取，不入 config/日志）。
+        if toolSettings.onlineEnabled, ["jina", "tavily"].contains(toolSettings.onlineProvider.lowercased()) {
+            let provider = toolSettings.normalizedProvider
+            let onlineKey = (try? keychain.string(forKey: ToolSettings.onlineKeychainKey(provider: provider))) ?? ""
+            // 只允许 provider 官方固定端点（忽略 config.tools.onlineEndpoint，防止自定义端点带走 Key）。
+            tools.append(WebExtractTool(
+                provider: provider, apiKey: onlineKey, endpoint: ""
+            ))
+            if provider == "tavily" {
+                tools.append(OnlineSearchTool(apiKey: onlineKey, endpoint: ""))
+            }
+        }
         tools.append(contentsOf: extraTools)
         return tools
     }

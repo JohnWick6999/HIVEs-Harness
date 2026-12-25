@@ -14,7 +14,16 @@ public enum TaskPanelPolicy {
     /// 首次出现时默认收起为胶囊,不主动展开占据画面
     public static let collapsedByDefault: Bool = true
 
+    /// 看板只展示未取消的任务;取消项保留在存储中,不占卡片空间也不参与进度分母。
+    public static func visibleItems(_ items: [TaskItem]) -> [TaskItem] {
+        items.filter { $0.status != .cancelled }
+    }
+
     public static func shouldShow(items: [TaskItem], isBusy: Bool) -> Bool {
+        return shouldShowVisible(visibleItems(items), isBusy: isBusy)
+    }
+
+    private static func shouldShowVisible(_ items: [TaskItem], isBusy: Bool) -> Bool {
         guard !items.isEmpty else { return false }
         let hasActive = items.contains { $0.status == .pending || $0.status == .inProgress }
         if hasActive { return true }

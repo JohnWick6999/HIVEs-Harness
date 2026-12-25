@@ -27,6 +27,7 @@ public enum ToolSelector {
         let subagentWords = ["调研", "研究", "审查", "并行", "多角度", "多视角", "比较", "长任务", "后台", "子代理", "research", "review", "parallel", "subagent", "background"]
         let mcpWords = ["mcp", "服务器", "工具集"]
         let docWords = ["pdf", "文档", "论文", "手册", "说明书", "word", "docx", "excel", "xlsx", "powerpoint", "pptx", "office", "表格", "演示文稿", "幻灯片"]
+        let utilityWords = ["计算", "算术", "数学", "json", "查询", "日期", "时间", "时区", "哈希", "校验", "sha256", "sha1", "md5", "diff", "差异", "正则", "regex", "replace", "匹配"]
 
         func matches(_ words: [String]) -> Bool {
             words.contains { text.contains($0) }
@@ -40,7 +41,8 @@ public enum ToolSelector {
         let hasSubagent = matches(subagentWords)
         let hasMCP = matches(mcpWords)
         let hasDoc = matches(docWords)
-        let anySpecial = hasWrite || hasNet || hasCLI || hasGit || hasPlugin || hasSubagent || hasMCP || hasDoc
+        let hasUtility = matches(utilityWords)
+        let anySpecial = hasWrite || hasNet || hasCLI || hasGit || hasPlugin || hasSubagent || hasMCP || hasDoc || hasUtility
         guard anySpecial else { return specs }
 
         var names = core
@@ -55,6 +57,8 @@ public enum ToolSelector {
             names.insert("web_search")
             names.insert("browser_open")
             names.insert("browser_interact")
+            names.insert("web_extract")
+            names.insert("online_search")
         }
         if hasCLI {
             names.insert("run_local_agent")
@@ -77,6 +81,12 @@ public enum ToolSelector {
             names.insert("office_read")
             names.insert("office_create")
             names.insert("office_export_pdf")
+        }
+        if hasUtility {
+            // 扩展本地实用工具按需暴露，避免无关对话占用上下文 token；总开关/单项开关在注册表阶段过滤。
+            for name in ["calc", "json_query", "datetime", "hash_text", "diff_text", "regex"] {
+                names.insert(name)
+            }
         }
         if hasMCP {
             for spec in specs where spec.name.hasPrefix("mcp__") {

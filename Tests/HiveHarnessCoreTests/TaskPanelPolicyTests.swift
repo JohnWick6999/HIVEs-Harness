@@ -19,6 +19,10 @@ struct TaskPanelPolicyTests {
         #expect(!TaskPanelPolicy.shouldShow(items: [task("a", .cancelled)], isBusy: false))
         // 运行中即使全部已完成也保留(agent 可能继续写回计划)
         #expect(TaskPanelPolicy.shouldShow(items: [task("a", .completed)], isBusy: true))
+        // 已取消任务不展示、不计入进度分母;全部取消时隐藏
+        #expect(TaskPanelPolicy.visibleItems([task("a", .cancelled), task("b", .pending)]).map(\.content) == ["b"])
+        #expect(!TaskPanelPolicy.shouldShow(items: [task("a", .cancelled)], isBusy: true))
+        #expect(TaskPanelPolicy.shouldShow(items: [task("a", .cancelled), task("b", .pending)], isBusy: false))
     }
 
     @Test("默认收起; 小任务数自适应高度, 超过 2 个才内部滚动; 卡片限宽/限高")

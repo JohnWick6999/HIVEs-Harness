@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 import HiveHarnessCore
 
-let hiveVersion = "0.1.0"
+let hiveVersion = "0.1.0-beta.1"
 
 func hiveUsage() -> String {
     """

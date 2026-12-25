@@ -9,9 +9,11 @@
     <key>CFBundleIdentifier</key>
     <string>com.hiveharness.app</string>
     <key>CFBundleVersion</key>
-    <string>0.1.0</string>
+    <string>1</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>0.1.0-beta.1</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleExecutable</key>
     <string>HiveHarness</string>
     <key>CFBundlePackageType</key>
@@ -25,7 +27,7 @@
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.productivity</string>
     <key>NSHumanReadableCopyright</key>
-    <string>HIVE's Harness</string>
+    <string>Copyright © 2026 HIVE's Harness contributors · GPL-3.0</string>
     <key>NSDocumentsFolderUsageDescription</key>
     <string>HIVE's Harness 需要访问文档目录,用于保存工作区、技能与插件。</string>
 </dict>

@@ -16,13 +16,13 @@ struct MCPSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("MCP 服务器").font(.headline)
+                Text(L10n.t("MCP 服务器", "MCP servers")).font(.headline)
                 Spacer()
-                Button("打开目录") {
+                Button(L10n.t("打开目录", "Open folder")) {
                     NSWorkspace.shared.open(state.mcpDirectory)
                 }
             }
-            Text("支持 stdio(command/args)与 http(url/headers)。MCP 工具只在完全控制模式可用,每次调用前会请求审批。")
+            Text(L10n.t("支持 stdio(command/args)与 http(url/headers)。MCP 工具只在完全控制模式可用,每次调用前会请求审批。", "Supports stdio (command/args) and http (url/headers). MCP tools are only available in Full control mode and require approval before each call."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             TextEditor(text: $text)
@@ -39,8 +39,8 @@ struct MCPSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("重新载入") { load() }
-                Button("保存并重载") { save() }
+                Button(L10n.t("重新载入", "Reload")) { load() }
+                Button(L10n.t("保存并重载", "Save and reload")) { save() }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -69,7 +69,7 @@ struct MCPSettingsView: View {
 
     private func save() {
         guard let data = text.data(using: .utf8) else {
-            status = "编码失败"
+            status = L10n.t("编码失败", "Encoding failed")
             return
         }
         do {
@@ -82,10 +82,10 @@ struct MCPSettingsView: View {
             try MCPConfigLoader.save(configs, directory: state.mcpDirectory)
             Task {
                 await state.reloadMCPConfigs()
-                status = "已保存并重载 \(configs.count) 个服务器"
+                status = L10n.t("已保存并重载 \(configs.count) 个服务器", "Saved and reloaded \(configs.count) servers")
             }
         } catch {
-            status = "保存失败: \(error.localizedDescription)"
+            status = L10n.t("保存失败: \(error.localizedDescription)", "Save failed: \(error.localizedDescription)")
         }
     }
 }

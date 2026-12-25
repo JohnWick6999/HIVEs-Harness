@@ -5,7 +5,28 @@ import HiveHarnessCore
 /// 支持运行中由用户实时增删改,agent 继续通过 todowrite 自动更新。
 struct TaskForecastPanel: View {
     @Environment(AppState.self) private var state
-    @State private var expanded = TaskPanelPolicy.collapsedByDefault
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(L10n.storageKey) private var appLanguage = L10n.defaultLanguage
+
+    private func tr(_ zh: String, _ en: String) -> String { L10n.t(zh, en, language: appLanguage) }
+
+    private func roundLabel(_ round: Int?) -> String {
+        let value = round ?? 1
+        switch value {
+        case 1: return tr("本轮", "This round")
+        case 2: return tr("下一轮", "Next round")
+        case 3: return tr("再下一轮", "Round after next")
+        default: return tr("第 \(value) 轮", "Round \(value)")
+        }
+    }
+    /// true:嵌入 header 任务看板 popover,始终展示展开卡片(含添加任务);false:右上角胶囊/展开卡片模式。
+    let forceExpanded: Bool
+    // collapsedByDefault=true 表示初始收起为小胶囊,而不是初始展开卡片。
+    @State private var expanded = false
+
+    init(forceExpanded: Bool = false) {
+        self.forceExpanded = forceExpanded
+    }
     @State private var editingID: UUID?
     @State private var editingText = ""
     @State private var adding = false
@@ -15,37 +36,49 @@ struct TaskForecastPanel: View {
 
     private let roundOptions = Array(1...8)
 
+    /// 隐藏已取消项(保留完成/待办/进行中),避免历史取消任务把卡片塞满。
+    private var visibleItems: [TaskItem] {
+        TaskPanelPolicy.visibleItems(state.taskPlan.items)
+    }
+
+    private var progressText: String {
+        let done = visibleItems.filter { $0.status == .completed }.count
+        return "\(done)/\(visibleItems.count)"
+    }
+
     private var groups: [(round: Int, items: [TaskItem])] {
-        let grouped = Dictionary(grouping: state.taskPlan.items, by: { $0.round ?? 1 })
+        let grouped = Dictionary(grouping: visibleItems, by: { $0.round ?? 1 })
         return grouped.keys.sorted().map { round in
             (round, grouped[round] ?? [])
         }
     }
 
-    private var currentCount: Int { state.taskPlan.items.filter { ($0.round ?? 1) == 1 }.count }
-    private var nextCount: Int { state.taskPlan.items.filter { ($0.round ?? 1) == 2 }.count }
-    private var laterCount: Int { state.taskPlan.items.filter { ($0.round ?? 1) > 2 }.count }
-    private var defaultNewRound: Int { state.taskPlan.items.isEmpty ? 1 : 2 }
+    private var currentCount: Int { visibleItems.filter { ($0.round ?? 1) == 1 }.count }
+    private var nextCount: Int { visibleItems.filter { ($0.round ?? 1) == 2 }.count }
+    private var laterCount: Int { visibleItems.filter { ($0.round ?? 1) > 2 }.count }
+    private var defaultNewRound: Int { visibleItems.isEmpty ? 1 : 2 }
 
     private var shouldShow: Bool {
         TaskPanelPolicy.shouldShow(items: state.taskPlan.items, isBusy: state.isBusy)
     }
 
     private var isScrollable: Bool {
-        TaskPanelPolicy.isScrollable(taskCount: state.taskPlan.items.count)
+        TaskPanelPolicy.isScrollable(taskCount: visibleItems.count)
     }
 
     private var bodyMaxHeight: CGFloat? {
-        TaskPanelPolicy.effectiveBodyHeight(taskCount: state.taskPlan.items.count).map { CGFloat($0) }
+        TaskPanelPolicy.effectiveBodyHeight(taskCount: visibleItems.count).map { CGFloat($0) }
     }
 
     private var focusItem: TaskItem? {
-        TaskPanelPolicy.focusItem(items: state.taskPlan.items)
+        TaskPanelPolicy.focusItem(items: visibleItems)
     }
 
     var body: some View {
         Group {
-            if shouldShow {
+            if forceExpanded {
+                expandedCard
+            } else if shouldShow {
                 if expanded {
                     expandedCard
                 } else {
@@ -55,7 +88,16 @@ struct TaskForecastPanel: View {
         }
         .animation(.easeInOut(duration: 0.16), value: expanded)
         .onChange(of: shouldShow) { _, show in
-            if !show { expanded = false }
+            if !show {
+                expanded = false
+                adding = false
+                editingID = nil
+            }
+        }
+        .onChange(of: state.currentThreadID) { _, _ in
+            expanded = false
+            adding = false
+            editingID = nil
         }
     }
 
@@ -68,7 +110,7 @@ struct TaskForecastPanel: View {
                 Image(systemName: "checklist")
                     .font(.caption2)
                     .foregroundStyle(HiveTheme.amberDeep)
-                Text(state.taskPlan.progressText)
+                Text(progressText)
                     .font(.caption.weight(.semibold).monospacedDigit())
                 if let focus = focusItem {
                     Text("·")
@@ -89,8 +131,8 @@ struct TaskForecastPanel: View {
             .hiveGlass(corner: 999, tint: HiveTheme.amber.opacity(0.06), interactive: true)
         }
         .buttonStyle(.plain)
-        .help("展开任务面板(\(state.taskPlan.items.count) 项)")
-        .accessibilityLabel("任务面板 \(state.taskPlan.progressText)")
+        .help(tr("展开任务面板(\(visibleItems.count) 项)", "Expand task panel (\(visibleItems.count) items)"))
+        .accessibilityLabel(tr("任务面板", "Task panel") + " \(progressText)")
     }
 
     private var taskGroups: some View {
@@ -116,16 +158,16 @@ struct TaskForecastPanel: View {
                         .foregroundStyle(.orange)
                         .lineLimit(2)
                     Spacer(minLength: 4)
-                    Button("保留我的") { state.resolveTaskPlanConflict(keepMine: true) }
+                    Button(tr("保留我的", "Keep mine")) { state.resolveTaskPlanConflict(keepMine: true) }
                         .buttonStyle(.plain)
                         .font(.caption2.weight(.medium))
-                    Button("采用最新") { state.resolveTaskPlanConflict(keepMine: false) }
+                    Button(tr("采用最新", "Take latest")) { state.resolveTaskPlanConflict(keepMine: false) }
                         .buttonStyle(.plain)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 2)
-            } else if let error = state.errorMessage, error.contains("任务面板") {
+            } else if let error = state.errorMessage, (error.contains("任务面板") || error.contains("Task panel")) {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption2)
@@ -135,22 +177,24 @@ struct TaskForecastPanel: View {
                         .foregroundStyle(.orange)
                         .lineLimit(2)
                     Spacer(minLength: 4)
-                    Button("刷新") { state.reloadTaskPlan() }
+                    Button(tr("刷新", "Refresh")) { state.reloadTaskPlan() }
                         .buttonStyle(.plain)
                         .font(.caption2)
                 }
                 .padding(.vertical, 2)
             }
-            if state.taskPlan.items.isEmpty {
-                Text("还没有预测任务。添加本轮或接下来几轮要完成的任务,agent 执行时会读取。")
+            if visibleItems.isEmpty {
+                Text(tr("还没有预测任务。添加本轮或接下来几轮要完成的任务,agent 执行时会读取。", "No forecast tasks yet. Add tasks for this or upcoming rounds; the agent reads them while working."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else if isScrollable {
+                // 注意:popover 内的 ScrollView 没有固有高度,只用 maxHeight 会在 >2 项时塌缩到最小高度;
+                // 这里显式给到上限高度(208pt),保证滚动区可见、多任务可浏览。
                 ScrollView {
                     taskGroups
                 }
-                .frame(maxHeight: bodyMaxHeight)
-                .scrollIndicators(.hidden)
+                .frame(height: bodyMaxHeight)
+                .scrollIndicators(.automatic)
             } else {
                 taskGroups
             }
@@ -165,18 +209,22 @@ struct TaskForecastPanel: View {
                     newContent = ""
                     adding = true
                 } label: {
-                    Label("添加任务", systemImage: "plus")
+                    Label(tr("添加任务", "Add task"), systemImage: "plus")
                         .font(.caption)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(HiveTheme.amberDeep)
-                .help("手动添加一个预测任务;agent 会在下一模型步骤读取")
+                .help(tr("手动添加一个预测任务;agent 会在下一模型步骤读取", "Add a forecast task manually; the agent reads it at the next model step"))
             }
         }
         .padding(10)
         .frame(width: CGFloat(TaskPanelPolicy.maxWidth), alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.94 : 0.97))
+        )
         .hiveCard(padding: 0, corner: 12)
-        .shadow(color: Color.black.opacity(0.14), radius: 14, x: 0, y: 5)
+        .shadow(color: Color.black.opacity(0.20), radius: 16, x: 0, y: 6)
     }
 
     private var archivedSection: some View {
@@ -184,7 +232,7 @@ struct TaskForecastPanel: View {
             Button {
                 showArchived.toggle()
             } label: {
-                Label("已归档 \(state.taskPlan.archived.count)", systemImage: showArchived ? "chevron.up" : "chevron.down")
+                Label(tr("已归档", "Archived") + " \(state.taskPlan.archived.count)", systemImage: showArchived ? "chevron.up" : "chevron.down")
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.secondary)
             }
@@ -215,9 +263,9 @@ struct TaskForecastPanel: View {
                     Image(systemName: "checklist")
                         .font(.caption2)
                         .foregroundStyle(HiveTheme.amberDeep)
-                    Text("任务")
+                    Text(tr("任务", "Tasks"))
                         .font(.caption.weight(.semibold))
-                    Text(state.taskPlan.progressText)
+                    Text(progressText)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                     Image(systemName: "chevron.up")
@@ -227,11 +275,11 @@ struct TaskForecastPanel: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("收起为右上角小胶囊")
+            .help(tr("收起", "Collapse"))
 
             Spacer(minLength: 4)
 
-            if let error = state.errorMessage, error.contains("任务面板") {
+            if let error = state.errorMessage, (error.contains("任务面板") || error.contains("Task panel")) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.caption2)
                     .foregroundStyle(.orange)
@@ -241,19 +289,19 @@ struct TaskForecastPanel: View {
                 Image(systemName: "pencil")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .help("执行中可编辑任务")
+                    .help(tr("执行中可编辑任务", "Tasks can be edited while running"))
             }
             if !state.taskPlan.items.isEmpty {
                 Menu {
                     Button {
                         state.completeAllTaskPlanItems()
                     } label: {
-                        Label("全部完成", systemImage: "checkmark.circle")
+                        Label(tr("全部完成", "Complete all"), systemImage: "checkmark.circle")
                     }
                     Button(role: .destructive) {
                         state.cancelAllTaskPlanItems()
                     } label: {
-                        Label("全部取消", systemImage: "xmark.circle")
+                        Label(tr("全部取消", "Cancel all"), systemImage: "xmark.circle")
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -261,7 +309,7 @@ struct TaskForecastPanel: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .help("批量修改未结束任务")
+                .help(tr("批量修改未结束任务", "Bulk edit unfinished tasks"))
             }
             Button {
                 newRound = defaultNewRound
@@ -272,14 +320,14 @@ struct TaskForecastPanel: View {
                     .foregroundStyle(HiveTheme.amberDeep)
             }
             .buttonStyle(.plain)
-            .help("添加预测任务")
+            .help(tr("添加预测任务", "Add forecast task"))
         }
     }
 
     private func roundSection(round: Int, items: [TaskItem]) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                Text(TaskItem.roundTitle(round))
+                Text(roundLabel(round))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(round == 1 ? HiveTheme.amberDeep : .secondary)
                 Text("\(items.count)")
@@ -294,57 +342,54 @@ struct TaskForecastPanel: View {
     }
 
     private func taskRow(_ item: TaskItem) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .top, spacing: 7) {
             statusMenu(item)
+                .padding(.top, 1)
             if editingID == item.id {
-                TextField("任务内容", text: $editingText)
+                TextField(tr("任务内容", "Task content"), text: $editingText)
                     .textFieldStyle(.roundedBorder)
                     .font(.caption)
                     .onSubmit { saveEdit(item) }
-                Button("保存") { saveEdit(item) }
+                Button(tr("保存", "Save")) { saveEdit(item) }
                     .buttonStyle(.plain)
                     .font(.caption)
-                Button("取消") { editingID = nil }
+                Button(tr("取消", "Cancel")) { editingID = nil }
                     .buttonStyle(.plain)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                Text(item.content)
-                    .font(.caption)
-                    .strikethrough(item.status == .completed, color: .secondary)
-                    .foregroundStyle(item.status == .completed || item.status == .cancelled ? .secondary : .primary)
-                    .textSelection(.enabled)
-                if item.origin == .user {
-                    Image(systemName: "person.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .help("用户编辑的任务;agent 不会覆盖或删除")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.content)
+                        .font(.caption)
+                        .strikethrough(item.status == .completed, color: .secondary)
+                        .foregroundStyle(item.status == .completed ? .secondary : .primary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                    HStack(spacing: 5) {
+                        if item.origin == .user {
+                            Image(systemName: "person.fill")
+                                .font(.system(size: 8))
+                                .foregroundStyle(.secondary)
+                                .help(tr("用户编辑的任务;agent 不会覆盖或删除", "User-added/edited task; the agent will not overwrite or delete it"))
+                        }
+                        if item.status == .inProgress {
+                            Text(tr("进行中", "In progress"))
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(HiveTheme.amberDeep)
+                        }
+                        if item.priority == .high {
+                            Text(tr("高优先级", "High priority"))
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(.orange)
+                        }
+                    }
                 }
-                Spacer(minLength: 4)
+                .layoutPriority(1)
+                Spacer(minLength: 2)
                 priorityMenu(item)
-                Button {
-                    state.moveTaskPlanItem(item.id, direction: -1)
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 16, height: 16)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("在此轮内上移")
-                Button {
-                    state.moveTaskPlanItem(item.id, direction: 1)
-                } label: {
-                    Image(systemName: "arrow.down")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 16, height: 16)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("在此轮内下移")
-                roundMenu(item)
+                    .padding(.top, 1)
                 Button {
                     editingID = item.id
                     editingText = item.content
@@ -352,20 +397,64 @@ struct TaskForecastPanel: View {
                     Image(systemName: "pencil")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("编辑任务内容")
-                Button {
-                    state.deleteTaskPlanItem(item.id)
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("删除任务")
+                .help(tr("编辑任务内容", "Edit task content"))
+                rowActionMenu(item)
+                    .padding(.top, 1)
             }
         }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.18), in: RoundedRectangle(cornerRadius: 7))
+    }
+
+    /// 行内只保留高频操作;优先级/轮次/移动/状态/删除收敛到「更多」菜单,避免挤坏标题。
+    private func rowActionMenu(_ item: TaskItem) -> some View {
+        Menu {
+            Menu(L10n.t("状态", "Status")) {
+                ForEach(TaskStatus.allCases, id: \.self) { status in
+                    Button {
+                        state.setTaskPlanStatus(item.id, status: status)
+                    } label: {
+                        Label(statusTitle(status), systemImage: statusIcon(status))
+                    }
+                }
+            }
+            Menu(L10n.t("优先级", "Priority")) {
+                ForEach(TaskPriority.allCases, id: \.self) { priority in
+                    Button {
+                        state.setTaskPlanPriority(item.id, priority: priority)
+                    } label: {
+                        Label(priorityTitle(priority), systemImage: priorityIcon(priority))
+                    }
+                }
+            }
+            Menu(L10n.t("预计轮次", "Expected round")) {
+                ForEach(roundOptions, id: \.self) { round in
+                    Button(roundLabel(round)) {
+                        state.setTaskPlanRound(item.id, round: round)
+                    }
+                }
+            }
+            Divider()
+            Button(tr("上移", "Move up")) { state.moveTaskPlanItem(item.id, direction: -1) }
+            Button(tr("下移", "Move down")) { state.moveTaskPlanItem(item.id, direction: 1) }
+            Divider()
+            Button(tr("删除任务", "Delete task"), role: .destructive) { state.deleteTaskPlanItem(item.id) }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .frame(width: 16, height: 16)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help(tr("更多操作", "More actions"))
     }
 
     private func statusMenu(_ item: TaskItem) -> some View {
@@ -384,7 +473,7 @@ struct TaskForecastPanel: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("修改任务状态")
+        .help(tr("修改任务状态", "Change task status"))
     }
 
     private func priorityMenu(_ item: TaskItem) -> some View {
@@ -403,7 +492,7 @@ struct TaskForecastPanel: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("修改优先级")
+        .help(tr("修改优先级", "Change priority"))
     }
 
     private func roundMenu(_ item: TaskItem) -> some View {
@@ -412,43 +501,43 @@ struct TaskForecastPanel: View {
                 Button {
                     state.setTaskPlanRound(item.id, round: round)
                 } label: {
-                    Text(TaskItem.roundTitle(round))
+                    Text(roundLabel(round))
                 }
             }
         } label: {
             HStack(spacing: 2) {
                 Image(systemName: "calendar")
-                Text(TaskItem.roundTitle(item.round))
+                Text(roundLabel(item.round))
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("修改预计轮次")
+        .help(tr("修改预计轮次", "Change planned round"))
     }
 
     private var addRow: some View {
         HStack(spacing: 6) {
-            TextField("任务内容", text: $newContent)
+            TextField(L10n.t("任务内容", "Task content"), text: $newContent)
                 .textFieldStyle(.roundedBorder)
                 .font(.caption)
                 .onSubmit { saveNew() }
             Menu {
                 ForEach(roundOptions, id: \.self) { round in
-                    Button(TaskItem.roundTitle(round)) { newRound = round }
+                    Button(roundLabel(round)) { newRound = round }
                 }
             } label: {
-                Text(TaskItem.roundTitle(newRound))
+                Text(roundLabel(newRound))
                     .font(.caption)
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            Button("添加") { saveNew() }
+            Button(tr("添加", "Add")) { saveNew() }
                 .buttonStyle(.plain)
                 .font(.caption)
                 .disabled(newContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button("取消") {
+            Button(L10n.t("取消", "Cancel")) {
                 adding = false
                 newContent = ""
             }
@@ -510,18 +599,18 @@ struct TaskForecastPanel: View {
 
     private func priorityTitle(_ priority: TaskPriority) -> String {
         switch priority {
-        case .high: return "高优先级"
-        case .medium: return "中优先级"
-        case .low: return "低优先级"
+        case .high: return L10n.t("高优先级", "High priority")
+        case .medium: return L10n.t("中优先级", "Medium priority")
+        case .low: return L10n.t("低优先级", "Low priority")
         }
     }
 
     private func statusTitle(_ status: TaskStatus) -> String {
         switch status {
-        case .pending: return "待办"
-        case .inProgress: return "进行中"
-        case .completed: return "已完成"
-        case .cancelled: return "已取消"
+        case .pending: return L10n.t("待办", "To do")
+        case .inProgress: return L10n.t("进行中", "In progress")
+        case .completed: return L10n.t("已完成", "Completed")
+        case .cancelled: return L10n.t("已取消", "Cancelled")
         }
     }
 }

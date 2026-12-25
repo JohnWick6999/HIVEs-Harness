@@ -17,13 +17,13 @@ enum ArtifactKind: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .html: return "网页 / HTML"
+        case .html: return L10n.t("网页 / HTML", "Web / HTML")
         case .pdf: return "PDF"
-        case .image: return "图片"
-        case .office: return "Office 文档"
-        case .text: return "文本 / Markdown"
-        case .code: return "代码"
-        case .other: return "其他文件"
+        case .image: return L10n.t("图片", "Image")
+        case .office: return L10n.t("Office 文档", "Office document")
+        case .text: return L10n.t("文本 / Markdown", "Text / Markdown")
+        case .code: return L10n.t("代码", "Code")
+        case .other: return L10n.t("其他文件", "Other file")
         }
     }
 
@@ -62,9 +62,9 @@ enum ArtifactOpenMode: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .sidebar: return "右侧边栏"
-        case .window: return "独立窗口"
-        case .external: return "系统默认应用"
+        case .sidebar: return L10n.t("右侧边栏", "Right sidebar")
+        case .window: return L10n.t("独立窗口", "Separate window")
+        case .external: return L10n.t("系统默认应用", "System default app")
         }
     }
 
@@ -134,12 +134,12 @@ struct ArtifactPreviewPanel: View {
                     Image(systemName: "arrow.up.forward.app")
                 }
                 .buttonStyle(.plain)
-                .help("用系统默认应用打开")
+                .help(L10n.t("用系统默认应用打开", "Open with the system default app"))
                 Button(action: onClose) {
                     Image(systemName: "xmark")
                 }
                 .buttonStyle(.plain)
-                .help("关闭预览")
+                .help(L10n.t("关闭预览", "Close preview"))
             }
             .padding(12)
             .hiveGlass(corner: 0, tint: HiveTheme.amber.opacity(0.03))
@@ -207,7 +207,7 @@ private struct ArtifactTextView: View {
     let isCode: Bool
 
     private var text: String {
-        (try? String(contentsOf: url, encoding: .utf8)) ?? "无法读取文件"
+        (try? String(contentsOf: url, encoding: .utf8)) ?? L10n.t("无法读取文件", "Unable to read file")
     }
 
     var body: some View {

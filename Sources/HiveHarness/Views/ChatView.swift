@@ -4,7 +4,10 @@ import HiveHarnessCore
 
 struct ChatView: View {
     @Environment(AppState.self) private var state
+    @AppStorage(L10n.storageKey) private var appLanguage = L10n.defaultLanguage
     @State private var input = ""
+
+    private func tr(_ zh: String, _ en: String) -> String { L10n.t(zh, en, language: appLanguage) }
     @State private var pendingAttachments: [FileAttachment] = []
     @State private var showModelPanel = false
     @State private var showSettings = false
@@ -13,9 +16,7 @@ struct ChatView: View {
     @State private var showRunHistory = false
     @State private var showBackgroundTasks = false
     @State private var showContext = false
-    @State private var showTaskAdd = false
-    @State private var taskQuickAddText = ""
-    @State private var taskQuickAddRound = 1
+    @State private var showTaskBoard = false
     @AppStorage("sidebarExpanded") private var sidebarExpanded = true
     @AppStorage(HiveTheme.appearanceKey) private var appearance = HiveAppearance.system.rawValue
     @AppStorage(HiveTheme.showUsageBarKey) private var showUsageBar = true
@@ -65,8 +66,8 @@ struct ChatView: View {
                                         )
                                 }
                                 .buttonStyle(.plain)
-                                .help("回到最新对话")
-                                .padding(.top, showsTaskPill ? 56 : 12)
+                                .help(L10n.t("回到最新对话", "Back to latest message"))
+                                .padding(.top, 12)
                                 .padding(.trailing, 22)
                                 .transition(.opacity.combined(with: .move(edge: .top)))
                             }
@@ -83,12 +84,6 @@ struct ChatView: View {
                         .padding(.leading, 4)
                         .zIndex(10)
                     }
-                }
-                .overlay(alignment: .topTrailing) {
-                    TaskForecastPanel()
-                        .padding(.top, 10)
-                        .padding(.trailing, 16)
-                        .zIndex(20)
                 }
                 if let question = state.pendingQuestion {
                     HiveQuestionCard(
@@ -122,6 +117,7 @@ struct ChatView: View {
             }
             .animation(.easeInOut(duration: 0.18), value: artifactPreview?.id)
         }
+        .id(appLanguage)
         .onAppear {
             if activeTurnID == nil {
                 activeTurnID = state.conversationTurns.last?.id
@@ -147,32 +143,40 @@ struct ChatView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView()
                 .environment(state)
+                .id(appLanguage)
         }
         .sheet(isPresented: $showMarketplace) {
             MarketplaceView()
                 .environment(state)
+                .id(appLanguage)
         }
         .sheet(isPresented: $showWorkbench) {
             WorkbenchView()
                 .environment(state)
+                .id(appLanguage)
         }
         .sheet(isPresented: $showRunHistory) {
             RunHistoryView()
                 .environment(state)
+                .id(appLanguage)
         }
         .sheet(isPresented: $state.showPluginStudio) {
             PluginStudioView()
                 .environment(state)
+                .id(appLanguage)
         }
         .sheet(isPresented: $showBackgroundTasks) {
             AgentBackgroundTasksView()
                 .environment(state)
+                .id(appLanguage)
         }
         .sheet(item: $artifactWindow) { artifact in
             ArtifactPreviewPanel(artifact: artifact) { artifactWindow = nil }
+                .id(appLanguage)
                 .frame(width: 820, height: 640)
         }
         .tint(HiveTheme.amberDeep)
+        .environment(\.locale, Locale(identifier: appLanguage == "zh" ? "zh_CN" : "en_US"))
         .onChange(of: state.pendingDraft) { _, draft in
             guard let draft else { return }
             input = draft
@@ -186,6 +190,12 @@ struct ChatView: View {
         TaskPanelPolicy.shouldShow(items: state.taskPlan.items, isBusy: state.isBusy)
     }
 
+    private var taskProgressText: String {
+        let visible = TaskPanelPolicy.visibleItems(state.taskPlan.items)
+        let done = visible.filter { $0.status == .completed }.count
+        return "\(done)/\(visible.count)"
+    }
+
     private var header: some View {
         HStack(spacing: 9) {
             Menu {
@@ -194,9 +204,9 @@ struct ChatView: View {
                         state.selectPersona(persona.id)
                     } label: {
                         if persona.id == state.selectedPersona {
-                            Label(persona.meta.name, systemImage: "checkmark")
+                            Label(L10n.builtinDisplayText(persona.meta.name), systemImage: "checkmark")
                         } else {
-                            Text(persona.meta.name)
+                            Text(L10n.builtinDisplayText(persona.meta.name))
                         }
                     }
                 }
@@ -221,14 +231,19 @@ struct ChatView: View {
             Spacer()
 
             Button {
-                showTaskAdd.toggle()
+                showTaskBoard.toggle()
             } label: {
                 HStack(spacing: 4) {
-                    // 注意:使用系统确实存在的 SF Symbol(checklist);checklist.badge.plus 在当前系统不存在会渲染空白。
+                    // 使用系统确实存在的 SF Symbol;checklist.badge.plus 在当前系统不存在会渲染空白。
                     Image(systemName: "checklist")
                         .font(.system(size: 11, weight: .semibold))
-                    Text("任务")
-                        .font(.caption2)
+                    if showsTaskPill {
+                        Text(taskProgressText)
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                    } else {
+                        Text(tr("任务", "Tasks"))
+                            .font(.caption2)
+                    }
                 }
                 .foregroundStyle(showsTaskPill ? HiveTheme.amberDeep : Color.secondary)
                 .padding(.horizontal, 7)
@@ -236,10 +251,11 @@ struct ChatView: View {
                 .hiveGlass(corner: 8, tint: HiveTheme.amber.opacity(showsTaskPill ? 0.08 : 0.02), interactive: true)
             }
             .buttonStyle(.plain)
-            .help("添加任务到任务看板")
-            .accessibilityLabel("添加任务")
-            .popover(isPresented: $showTaskAdd, arrowEdge: .bottom) {
-                taskQuickAddPopover
+            .help(showsTaskPill ? tr("任务看板：点击查看/编辑任务", "Task board: view/edit tasks") : tr("任务看板：点击添加任务", "Task board: add tasks"))
+            .accessibilityLabel(tr("任务看板", "Task board") + " \(taskProgressText)")
+            .popover(isPresented: $showTaskBoard, arrowEdge: .bottom) {
+                TaskForecastPanel(forceExpanded: true)
+                    .padding(4)
             }
 
             Button {
@@ -248,7 +264,7 @@ struct ChatView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "sidebar.right")
                         .font(.system(size: 11, weight: .semibold))
-                    Text("预览")
+                    Text(tr("预览", "Preview"))
                         .font(.caption2)
                 }
                 .foregroundStyle(artifactPreview == nil ? Color.secondary : HiveTheme.amberDeep)
@@ -261,7 +277,7 @@ struct ChatView: View {
                 )
             }
             .buttonStyle(.plain)
-            .help("预览产物")
+            .help(tr("预览产物", "Preview artifacts"))
             .popover(isPresented: $showArtifactMenu, arrowEdge: .bottom) {
                 artifactMenu
             }
@@ -269,7 +285,7 @@ struct ChatView: View {
             if state.isBusy {
                 ProgressView()
                     .controlSize(.small)
-                Text("思考中…")
+                Text(tr("思考中…", "Thinking…"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -286,15 +302,14 @@ struct ChatView: View {
     }
 
     private var personaName: String {
-        state.availablePersonas.first { $0.id == state.selectedPersona }?.meta.name
-            ?? state.selectedPersona
+        L10n.builtinDisplayText(state.availablePersonas.first { $0.id == state.selectedPersona }?.meta.name ?? state.selectedPersona)
     }
 
     // MARK: - 会话
 
     private var sessionMenu: some View {
         Menu {
-            Button("新建会话") { state.newSession() }
+            Button(tr("新建会话", "New chat")) { state.newSession() }
             Divider()
             ForEach(state.sessions) { session in
                 Button {
@@ -308,16 +323,16 @@ struct ChatView: View {
                 }
             }
             Divider()
-            Button("分叉当前会话") { state.forkCurrentSession() }
-            Button("撤销上一轮") { state.undoLastTurn() }
-            Button("清空当前会话") { state.clearCurrentSession() }
-            Button("删除当前会话", role: .destructive) { state.deleteCurrentSession() }
+            Button(tr("分叉当前会话", "Fork current chat")) { state.forkCurrentSession() }
+            Button(tr("撤销上一轮", "Undo last turn")) { state.undoLastTurn() }
+            Button(tr("清空当前会话", "Clear current chat")) { state.clearCurrentSession() }
+            Button(tr("删除当前会话", "Delete current chat"), role: .destructive) { state.deleteCurrentSession() }
         } label: {
             Image(systemName: "bubble.left.and.bubble.right")
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("会话")
+        .help(tr("会话", "Chats"))
     }
 
     // MARK: - 工作模式与审批
@@ -329,16 +344,16 @@ struct ChatView: View {
                     Task { await state.setWorkMode(mode) }
                 } label: {
                     if mode == state.config.agent.workMode {
-                        Label(mode.title, systemImage: "checkmark")
+                        Label(mode.uiTitle, systemImage: "checkmark")
                     } else {
-                        Text(mode.title)
+                        Text(mode.uiTitle)
                     }
                 }
             }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: modeIcon)
-                Text(state.config.agent.workMode.title)
+                Text(state.config.agent.workMode.uiTitle)
                     .font(.caption)
             }
             .padding(.horizontal, 8)
@@ -348,7 +363,7 @@ struct ChatView: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help(state.config.agent.workMode.detail)
+        .help(state.config.agent.workMode.uiDetail)
     }
 
     private var modeIcon: String {
@@ -372,22 +387,22 @@ struct ChatView: View {
             HStack(spacing: 8) {
                 Image(systemName: "hand.raised.fill")
                     .foregroundStyle(.orange)
-                Text(request.subject ?? request.kind.title)
+                Text(request.subject ?? request.kind.uiTitle)
                     .font(.caption.weight(.semibold))
                 Spacer()
             }
-            Text(request.detail)
+            Text(L10n.approvalDetail(request.detail))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(8)
                 .textSelection(.enabled)
             HStack {
                 Spacer()
-                Button("拒绝") { state.resolveApproval(.reject) }
+                Button(tr("拒绝", "Deny")) { state.resolveApproval(.reject) }
                     .keyboardShortcut(.cancelAction)
-                Button("允许 10 分钟") { state.resolveApproval(.always) }
-                    .help("仅对当前工具和同一目标（命令 / host / 路径）生效 10 分钟；切换模式、会话或重启后失效")
-                Button("允许一次") { state.resolveApproval(.once) }
+                Button(tr("允许 10 分钟", "Allow for 10 min")) { state.resolveApproval(.always) }
+                    .help(L10n.t("仅对当前工具和同一目标（命令 / host / 路径）生效 10 分钟；切换模式、会话或重启后失效", "Valid for 10 minutes for the current tool and the same target (command / host / path); cleared when switching mode or conversation, or after restart."))
+                Button(tr("允许一次", "Allow once")) { state.resolveApproval(.once) }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -425,7 +440,7 @@ struct ChatView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(state.contextState.isActualUsage ? "上下文用量(模型实际 usage)" : "上下文用量(本地估算)")
+                .help(state.contextState.isActualUsage ? L10n.t("上下文用量(模型实际 usage)", "Context usage (actual model usage)") : L10n.t("上下文用量(本地估算)", "Context usage (local estimate)"))
                 .popover(isPresented: $showContext, arrowEdge: .bottom) {
                     contextPopover
                 }
@@ -457,62 +472,62 @@ struct ChatView: View {
 
     private func memorySourceLabel(_ kind: String) -> String {
         switch kind {
-        case "auto": return "自动捕获"
-        case "tool": return "工具写入"
-        default: return "手动添加"
+        case "auto": return tr("自动捕获", "Auto-captured")
+        case "tool": return tr("工具写入", "Tool-written")
+        default: return tr("手动添加", "Added manually")
         }
     }
 
     private var contextPopover: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("上下文用量")
+            Text(L10n.t("上下文用量", "Context usage"))
                 .font(.headline)
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
                 GridRow {
-                    Text("模型")
+                    Text(L10n.t("模型", "Model"))
                     Text(state.contextState.model.isEmpty ? state.config.llm.model : state.contextState.model)
                 }
                 GridRow {
-                    Text("窗口")
+                    Text(L10n.t("窗口", "Window"))
                     Text("\(state.contextState.contextLimit) tokens")
                 }
                 GridRow {
-                    Text("可用预算")
+                    Text(L10n.t("可用预算", "Available budget"))
                     Text("\(state.contextState.budget) tokens")
                 }
                 if let actual = state.contextState.actualPromptTokens, actual > 0 {
                     GridRow {
-                        Text("上次请求实际")
+                        Text(L10n.t("上次请求实际", "Last request actual"))
                         Text("\(actual) prompt + \(state.contextState.actualCompletionTokens ?? 0) output")
                             .monospacedDigit()
                     }
                 }
                 GridRow {
-                    Text("本地估算")
+                    Text(L10n.t("本地估算", "Local estimate"))
                     Text("\(state.contextState.estimatedTokens) tokens")
                         .monospacedDigit()
                 }
                 GridRow {
-                    Text("显示占用")
+                    Text(L10n.t("显示占用", "Displayed usage"))
                     Text("\(state.contextState.displayTokens.formatted()) / \(state.contextState.contextLimit.formatted()) · \(contextPercentText)")
                         .monospacedDigit()
                 }
                 GridRow {
-                    Text("摘要覆盖")
-                    Text("\(state.contextState.coveredCount) 条消息")
+                    Text(L10n.t("摘要覆盖", "Summary covers"))
+                    Text(L10n.t("\(state.contextState.coveredCount) 条消息", "\(state.contextState.coveredCount) messages"))
                 }
             }
             .font(.caption)
 
             Text(state.contextState.isActualUsage
-                 ? "圆环优先使用模型返回的真实 prompt token;本地估算仅作兜底。"
-                 : "当前模型未返回 usage,圆环使用本地估算;下一条消息后会自动校准。")
+                 ? L10n.t("圆环优先使用模型返回的真实 prompt token;本地估算仅作兜底。", "The ring prefers real prompt tokens returned by the model; the local estimate is only a fallback.")
+                 : L10n.t("当前模型未返回 usage,圆环使用本地估算;下一条消息后会自动校准。", "The current model returned no usage, so the ring uses the local estimate; it will calibrate after the next message."))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             if state.contextState.prunedTools > 0 {
-                Text("本轮节选 \(state.contextState.prunedTools) 条超长工具结果")
+                Text(L10n.t("本轮节选 \(state.contextState.prunedTools) 条超长工具结果", "This turn trimmed \(state.contextState.prunedTools) oversized tool results"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -537,7 +552,7 @@ struct ChatView: View {
                                     .frame(width: 14)
                                 VStack(alignment: .leading, spacing: 1) {
                                     HStack(spacing: 4) {
-                                        Text(section.title)
+                                        Text(L10n.contextSectionTitle(id: section.id, raw: section.title))
                                             .font(.caption)
                                         if section.count > 0 {
                                             Text("\(section.count)")
@@ -546,7 +561,7 @@ struct ChatView: View {
                                         }
                                     }
                                     if !section.detail.isEmpty {
-                                        Text(section.detail)
+                                        Text(L10n.contextSectionDetail(section.detail))
                                             .font(.caption2)
                                             .foregroundStyle(.secondary)
                                             .lineLimit(1)
@@ -562,7 +577,7 @@ struct ChatView: View {
                 }
                 .frame(maxHeight: 220)
                 if let receipts = bill.memoryReceipts, !receipts.isEmpty {
-                    Text("记忆注入来源")
+                    Text(L10n.t("记忆注入来源", "Memory injection sources"))
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                     ForEach(receipts) { receipt in
@@ -572,9 +587,9 @@ struct ChatView: View {
                                 .lineLimit(2)
                             HStack(spacing: 6) {
                                 Text(memorySourceLabel(receipt.sourceKind))
-                                Text("置信 \(Int(receipt.confidence * 100))%")
+                                Text(L10n.t("置信 \(Int(receipt.confidence * 100))%", "Confidence \(Int(receipt.confidence * 100))%"))
                                 if let score = receipt.score {
-                                    Text(String(format: "分 %.2f", score))
+                                    Text(String(format: L10n.t("分 %.2f", "score %.2f"), score))
                                 }
                             }
                             .font(.caption2)
@@ -582,7 +597,7 @@ struct ChatView: View {
                         }
                     }
                 }
-                Text("最近一次请求的模型可见上下文账单;本地估算,用于解释模型为何看到这些内容。")
+                Text(L10n.t("最近一次请求的模型可见上下文账单;本地估算,用于解释模型为何看到这些内容。", "Model-visible context bill for the last request; a local estimate that explains why the model saw this content."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -591,7 +606,7 @@ struct ChatView: View {
             Divider()
 
             if state.contextState.hasCompaction {
-                Text("压缩摘要")
+                Text(L10n.t("压缩摘要", "Compaction summary"))
                     .font(.caption.weight(.semibold))
                 ScrollView {
                     Text(state.contextState.summary)
@@ -600,57 +615,17 @@ struct ChatView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxHeight: 170)
-                Text("原始消息仍完整保存在会话历史中;关闭提示后不会丢失。")
+                Text(L10n.t("原始消息仍完整保存在会话历史中;关闭提示后不会丢失。", "Original messages remain intact in the conversation history; closing this notice loses nothing."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {
-                Text("尚未触发压缩。达到可用预算的 85% 时,会保留最近两轮并自动生成交接摘要。")
+                Text(L10n.t("尚未触发压缩。达到可用预算的 85% 时,会保留最近两轮并自动生成交接摘要。", "Compaction has not been triggered. At 85% of the available budget, the latest two rounds are kept and a handoff summary is generated automatically."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .padding(14)
         .frame(width: 380)
-    }
-
-    // MARK: - 任务快速添加 (UX-1)
-
-    private var taskQuickAddPopover: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("添加任务")
-                .font(.caption.weight(.semibold))
-            TextField("任务内容", text: $taskQuickAddText)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 270)
-                .onSubmit { submitTaskQuickAdd() }
-            HStack(spacing: 8) {
-                Picker("预计轮次", selection: $taskQuickAddRound) {
-                    Text("本轮").tag(1)
-                    Text("下一轮").tag(2)
-                    Text("后续").tag(3)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 190)
-                Spacer()
-                Button("添加") { submitTaskQuickAdd() }
-                    .disabled(taskQuickAddText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            Text("添加后任务面板以右上角小胶囊出现;点击胶囊可展开编辑。")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(12)
-        .frame(width: 300)
-    }
-
-    private func submitTaskQuickAdd() {
-        let trimmed = taskQuickAddText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        state.addTaskPlanItem(content: trimmed, round: taskQuickAddRound)
-        taskQuickAddText = ""
-        taskQuickAddRound = 1
-        showTaskAdd = false
     }
 
     // MARK: - 消息列表
@@ -719,9 +694,9 @@ struct ChatView: View {
         VStack(spacing: 18) {
             HiveMark(size: 58)
             VStack(spacing: 6) {
-                Text("把任务交给 HIVE")
+                Text(tr("把任务交给 HIVE", "Give HIVE a task"))
                     .font(.system(size: 26, weight: .bold, design: .rounded))
-                Text("描述目标,HIVE 会判断是否需要工具、计划或向你提问。")
+                Text(tr("描述目标,HIVE 会判断是否需要工具、计划或向你提问。", "Describe the goal. HIVE decides whether it needs tools, a plan, or to ask you."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -729,16 +704,16 @@ struct ChatView: View {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 ForEach(Array(Self.suggestions.enumerated()), id: \.offset) { _, item in
                     Button {
-                        input = item.prompt
+                        input = tr(item.promptZh, item.promptEn)
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(spacing: 6) {
                                 Image(systemName: item.icon)
                                     .foregroundStyle(HiveTheme.amberDeep)
-                                Text(item.title)
+                                Text(tr(item.titleZh, item.titleEn))
                                     .font(.callout.weight(.semibold))
                             }
-                            Text(item.prompt)
+                            Text(tr(item.promptZh, item.promptEn))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
@@ -751,7 +726,7 @@ struct ChatView: View {
                 }
             }
             .frame(maxWidth: 520)
-            Text("没有配置 API Key 时,HIVE's Harness 会以本地回退模式回复")
+            Text(tr("云端模型需要 API Key;本地 Ollama 模型无需 Key,也可使用本地回退模式。", "Cloud models need an API key; local Ollama models need none. A local fallback mode is also available."))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
@@ -759,11 +734,11 @@ struct ChatView: View {
         .padding(.vertical, 20)
     }
 
-    private static let suggestions: [(icon: String, title: String, prompt: String)] = [
-        ("chevron.left.forwardslash.chevron.right", "审查代码", "审查当前工作区的代码,指出风险并给出可执行的修复建议。"),
-        ("map", "规划项目", "帮我把这个目标拆成可执行的里程碑、任务和风险清单。"),
-        ("magnifyingglass", "调研主题", "调研这个主题,优先一手来源,给出结论、证据和未知项。"),
-        ("text.quote", "整理材料", "把下面的材料整理成结构清晰的简报,保留关键事实。"),
+    private static let suggestions: [(icon: String, titleZh: String, titleEn: String, promptZh: String, promptEn: String)] = [
+        ("chevron.left.forwardslash.chevron.right", "审查代码", "Review code", "审查当前工作区的代码,指出风险并给出可执行的修复建议。", "Review the current workspace code, flag risks, and suggest actionable fixes."),
+        ("map", "规划项目", "Plan a project", "帮我把这个目标拆成可执行的里程碑、任务和风险清单。", "Break this goal into executable milestones, tasks and a risk list."),
+        ("magnifyingglass", "调研主题", "Research a topic", "调研这个主题,优先一手来源,给出结论、证据和未知项。", "Research this topic from primary sources; give conclusions, evidence and open questions."),
+        ("text.quote", "整理材料", "Summarize material", "把下面的材料整理成结构清晰的简报,保留关键事实。", "Turn the material below into a clear brief, keeping the key facts."),
     ]
 
     private var toolTraceRow: some View {
@@ -771,7 +746,7 @@ struct ChatView: View {
         return HStack(spacing: 6) {
             Image(systemName: "wrench.and.screwdriver")
                 .foregroundStyle(HiveTheme.amberDeep)
-            Text("调用了 \(summary.count) 个工具")
+            Text(L10n.t("调用了 \(summary.count) 个工具", "Called \(summary.count) tools"))
                 .fontWeight(.medium)
             if !summary.isEmpty {
                 Text(summary.map { item in
@@ -797,7 +772,7 @@ struct ChatView: View {
                 }
 
                 HStack(alignment: .bottom, spacing: 10) {
-                    TextField("交给 HIVE 一个任务…", text: $input, axis: .vertical)
+                    TextField(tr("交给 HIVE 一个任务…", "Give HIVE a task…"), text: $input, axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(.system(.body, design: .rounded))
                         .lineLimit(1...6)
@@ -824,7 +799,7 @@ struct ChatView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("上传文件(最多 12 个,单个 30MB)")
+                    .help(tr("上传文件(最多 12 个,单个 30MB)", "Upload files (up to 12, 30MB each)"))
 
                     modeMenu
 
@@ -852,9 +827,9 @@ struct ChatView: View {
             .shadow(color: .black.opacity(0.16), radius: 18, y: 5)
 
             HStack(spacing: 4) {
-                Text("Enter 发送 · Shift+Enter 换行")
+                Text(tr("Enter 发送 · Shift+Enter 换行", "Enter to send · Shift+Enter for a new line"))
                 Spacer()
-                Text("\(input.count) 字")
+                Text(tr("\(input.count) 字", "\(input.count) chars"))
                     .monospacedDigit()
             }
             .font(.caption2)
@@ -881,7 +856,7 @@ struct ChatView: View {
         }
         .buttonStyle(.plain)
         .disabled(sendDisabled)
-        .help("发送 (Enter)")
+        .help(tr("发送 (Enter)", "Send (Enter)"))
     }
 
     private var sendDisabled: Bool {
@@ -928,7 +903,7 @@ struct ChatView: View {
                 Text(state.activeModelName)
                     .font(.system(size: 9, weight: .medium))
                     .lineLimit(1)
-                Text(state.config.agent.reasoningEffort.title)
+                Text(state.config.agent.reasoningEffort.uiTitle)
                     .font(.system(size: 8, weight: .semibold))
                     .foregroundStyle(reasoningColor(state.config.agent.reasoningEffort))
                     .padding(.horizontal, 4)
@@ -947,7 +922,7 @@ struct ChatView: View {
             .hiveGlass(corner: 6, tint: HiveTheme.amber.opacity(0.02), interactive: true)
         }
         .buttonStyle(.plain)
-        .help("模型与推理强度")
+        .help(L10n.t("模型与推理强度", "Model and reasoning effort"))
         .popover(isPresented: $showModelPanel, arrowEdge: .bottom) {
             modelPanel
         }
@@ -957,14 +932,14 @@ struct ChatView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("模型与推理")
+                    Text(L10n.t("模型与推理", "Model & reasoning"))
                         .font(.headline)
-                    Text("所有可用模型 · 选择即设为首选")
+                    Text(L10n.t("所有可用模型 · 选择即设为首选", "All available models · selecting one sets it as preferred"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("完成") { showModelPanel = false }
+                Button(L10n.t("完成", "Done")) { showModelPanel = false }
                     .font(.caption)
             }
 
@@ -981,16 +956,16 @@ struct ChatView: View {
                                                  ? HiveTheme.amberDeep
                                                  : Color.secondary)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(model.name)
+                                Text(L10n.displayModelName(model.name))
                                     .font(.callout)
                                     .lineLimit(1)
-                                Text(state.config.providers[model.provider]?.name ?? model.provider)
+                                Text(L10n.displayProviderName(state.config.providers[model.provider]?.name ?? model.provider))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             if model.id == state.activeModelID {
-                                Text("推理 \(state.config.agent.reasoningEffort.title)")
+                                Text(L10n.t("推理 \(state.config.agent.reasoningEffort.uiTitle)", "Reasoning \(state.config.agent.reasoningEffort.uiTitle)"))
                                     .font(.caption2)
                                     .foregroundStyle(reasoningColor(state.config.agent.reasoningEffort))
                             }
@@ -1013,11 +988,11 @@ struct ChatView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("推理强度")
+                    Text(L10n.t("推理强度", "Reasoning effort"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text(state.config.agent.reasoningEffort.title)
+                    Text(state.config.agent.reasoningEffort.uiTitle)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(reasoningColor(state.config.agent.reasoningEffort))
                 }
@@ -1069,19 +1044,19 @@ struct ChatView: View {
         HStack(spacing: 9) {
             Image(systemName: "chart.bar.xaxis")
                 .foregroundStyle(HiveTheme.amberDeep)
-            Text("AI 用量")
+            Text(tr("AI 用量", "AI usage"))
                 .fontWeight(.medium)
             Text("\(state.usageStats.totalTokens.formatted()) tok")
                 .monospacedDigit()
             if state.usageStats.promptTokens > 0 {
-                Text("缓存 \(cachePercent)")
+                Text(L10n.t("缓存 \(cachePercent)", "Cache \(cachePercent)"))
                     .monospacedDigit()
             }
             if state.lastRunUsage.totalTokens > 0 {
-                Text("本次 \(state.lastRunUsage.totalTokens.formatted())")
+                Text(L10n.t("本次 \(state.lastRunUsage.totalTokens.formatted())", "This run \(state.lastRunUsage.totalTokens.formatted())"))
                     .foregroundStyle(.tertiary)
             }
-            Text("\(state.usageStats.modelCalls) 轮 · \(state.usageStats.runs) 次")
+            Text(tr("\(state.usageStats.modelCalls) 轮 · \(state.usageStats.runs) 次", "\(state.usageStats.modelCalls) calls · \(state.usageStats.runs) runs"))
                 .monospacedDigit()
             Spacer()
             Button {
@@ -1090,15 +1065,15 @@ struct ChatView: View {
                 Image(systemName: "info.circle")
             }
             .buttonStyle(.plain)
-            .help("查看 AI 用量明细")
+            .help(tr("查看 AI 用量明细", "View AI usage details"))
             .popover(isPresented: $showUsage, arrowEdge: .bottom) {
                 usagePopover
             }
             Menu {
-                Button("查看用量明细") { showUsage = true }
-                Button("复制统计") { copyUsage() }
+                Button(tr("查看用量明细", "View usage details")) { showUsage = true }
+                Button(tr("复制统计", "Copy stats")) { copyUsage() }
                 Divider()
-                Button("清零当前会话统计", role: .destructive) {
+                Button(tr("清零当前会话统计", "Reset current chat stats"), role: .destructive) {
                     state.resetUsageStats()
                 }
             } label: {
@@ -1106,7 +1081,7 @@ struct ChatView: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("AI 用量工具")
+            .help(tr("AI 用量工具", "AI usage tools"))
         }
         .font(.caption2)
         .foregroundStyle(.secondary)
@@ -1127,10 +1102,10 @@ struct ChatView: View {
     private var usagePopover: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("AI 用量")
+                Text(tr("AI 用量", "AI usage"))
                     .font(.headline)
                 Spacer()
-                Button("清零") {
+                Button(L10n.t("清零", "Reset")) {
                     state.resetUsageStats()
                 }
                 .font(.caption)
@@ -1147,32 +1122,32 @@ struct ChatView: View {
                         .monospacedDigit()
                 }
                 GridRow {
-                    Text("总计")
+                    Text(L10n.t("总计", "Total"))
                     Text("\(state.usageStats.totalTokens.formatted()) tok")
                         .monospacedDigit()
                 }
                 GridRow {
-                    Text("缓存命中")
+                    Text(L10n.t("缓存命中", "Cache hits"))
                     Text("\(state.usageStats.cachedTokens.formatted()) tok · \(cachePercent)")
                         .monospacedDigit()
                 }
                 GridRow {
-                    Text("模型调用")
-                    Text("\(state.usageStats.modelCalls) 轮")
+                    Text(L10n.t("模型调用", "Model calls"))
+                    Text(L10n.t("\(state.usageStats.modelCalls) 轮", "\(state.usageStats.modelCalls) rounds"))
                         .monospacedDigit()
                 }
                 GridRow {
-                    Text("运行次数")
-                    Text("\(state.usageStats.runs) 次")
+                    Text(L10n.t("运行次数", "Runs"))
+                    Text(L10n.t("\(state.usageStats.runs) 次", "\(state.usageStats.runs) runs"))
                         .monospacedDigit()
                 }
                 GridRow {
-                    Text("工具调用")
-                    Text("\(state.usageStats.toolCalls) 次")
+                    Text(L10n.t("工具调用", "Tool calls"))
+                    Text(L10n.t("\(state.usageStats.toolCalls) 次", "\(state.usageStats.toolCalls) calls"))
                         .monospacedDigit()
                 }
                 GridRow {
-                    Text("平均每次")
+                    Text(L10n.t("平均每次", "Avg per run"))
                     Text("\(state.usageStats.averageTokensPerRun.formatted()) tok")
                         .monospacedDigit()
                 }
@@ -1181,7 +1156,7 @@ struct ChatView: View {
 
             Divider()
 
-            Text("按当前会话累计;缓存字段来自模型返回的 usage。数据保存在本地 SQLite。")
+            Text(L10n.t("按当前会话累计;缓存字段来自模型返回的 usage。数据保存在本地 SQLite。", "Accumulated for the current conversation; cache fields come from model usage. Stored locally in SQLite."))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1191,7 +1166,7 @@ struct ChatView: View {
     }
 
     private func copyUsage() {
-        let text = """
+        let text = L10n.t("""
         AI 用量(当前会话)
         Prompt: \(state.usageStats.promptTokens)
         Completion: \(state.usageStats.completionTokens)
@@ -1201,7 +1176,7 @@ struct ChatView: View {
         模型调用: \(state.usageStats.modelCalls)
         运行次数: \(state.usageStats.runs)
         工具调用: \(state.usageStats.toolCalls)
-        """
+        """, "\n        AI usage (current conversation)\n        Prompt: \(state.usageStats.promptTokens)\n        Completion: \(state.usageStats.completionTokens)\n        Total: \(state.usageStats.totalTokens)\n        Cached: \(state.usageStats.cachedTokens)\n        Cache hit rate: \(cachePercent)\n        Model calls: \(state.usageStats.modelCalls)\n        Runs: \(state.usageStats.runs)\n        Tool calls: \(state.usageStats.toolCalls)\n        ")
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
     }
@@ -1224,19 +1199,19 @@ struct ChatView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("产物预览")
+                    Text(L10n.t("产物预览", "Artifact preview"))
                         .font(.headline)
-                    Text("当前会话最近交付的文件")
+                    Text(L10n.t("当前会话最近交付的文件", "Files recently delivered in this conversation"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("关闭") { showArtifactMenu = false }
+                Button(L10n.t("关闭", "Close")) { showArtifactMenu = false }
                     .font(.caption)
             }
 
             if recentArtifacts.isEmpty {
-                Text("当前会话还没有产物文件。")
+                Text(L10n.t("当前会话还没有产物文件。", "No artifact files in this conversation yet."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 8)
@@ -1283,7 +1258,7 @@ struct ChatView: View {
                 showArtifactMenu = false
                 chooseArtifactFile()
             } label: {
-                Label("从本地选择文件…", systemImage: "doc.badge.plus")
+                Label(L10n.t("从本地选择文件…", "Choose a file from this Mac…"), systemImage: "doc.badge.plus")
                     .font(.caption)
             }
             .buttonStyle(.plain)
@@ -1418,7 +1393,7 @@ struct MessageRow: View {
                 if !message.fileAttachments.isEmpty {
                     attachments
                 }
-                Text("你")
+                Text(L10n.t("你", "You"))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -1429,7 +1404,7 @@ struct MessageRow: View {
         let text = message.content.plainText
         guard let range = text.range(of: "\n\n[用户上传附件]") else { return text }
         let body = String(text[..<range.lowerBound])
-        return body.isEmpty ? "已上传 \(message.fileAttachments.count) 个附件" : body
+        return body.isEmpty ? L10n.t("已上传 \(message.fileAttachments.count) 个附件", "Uploaded \(message.fileAttachments.count) attachments") : body
     }
 
     private var assistantRow: some View {
@@ -1449,7 +1424,7 @@ struct MessageRow: View {
                         .foregroundStyle(HiveTheme.amberDeep)
                 }
                 if message.content.plainText.isEmpty {
-                    Text("正在思考…")
+                    Text(L10n.t("正在思考…", "Thinking…"))
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                         .padding(.vertical, 4)
@@ -1534,7 +1509,7 @@ struct MessageRow: View {
                                 .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
-                        .help("在 Finder 中显示")
+                        .help(L10n.t("在 Finder 中显示", "Reveal in Finder"))
                     }
                 }
             }

@@ -72,9 +72,7 @@ public final class ArtifactLedger: @unchecked Sendable {
     }
 
     public static var defaultDirectory: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("HiveHarness/artifacts", isDirectory: true)
+        HiveRuntimeEnvironment.resolveDataDirectory().appendingPathComponent("artifacts", isDirectory: true)
     }
 
     public static func sha256(_ data: Data) -> String {

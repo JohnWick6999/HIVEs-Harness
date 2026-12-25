@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HIVE's Harness — Brand mark (transparent)
+  The same honeycomb cell + carved H doorway as the app icon, without the tile.
+
+  Canvas ....... 1024 × 1024, mark centred (hexagon R = 384, 65 % of the canvas width)
+  Colour ....... single amber, HiveTheme.amber #F29E26
+  Knockout ..... the H is a transparent hole (fill-rule="evenodd"); it takes the
+                 colour of whatever surface the mark sits on
+  Recolour ..... on dark surfaces use HiveTheme.honey #FFCC5C for extra lift;
+                 for one-colour print use #000000 / #FFFFFF
+  Do not add gradients, shadows or outlines to this flat logo lockup.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">HIVE's Harness — Brand Mark</title>
+  <desc id="mark-desc">An amber honeycomb cell with a bold, chamfered H carved out as a doorway.</desc>
+  <path fill="#F29E26" fill-rule="evenodd" d="M 512 128 L 844.55 320 L 844.55 704 L 512 896 L 179.45 704 L 179.45 320 Z M 372 300 L 413 300 L 451 338 L 451 493 L 489 455 L 535 455 L 573 493 L 573 338 L 611 300 L 652 300 L 690 338 L 690 686 L 652 724 L 611 724 L 573 686 L 573 531 L 535 569 L 489 569 L 451 531 L 451 686 L 413 724 L 372 724 L 334 686 L 334 338 Z"/>
+</svg>
