@@ -20,7 +20,7 @@ public enum ToolSelector {
         }
 
         let writeWords = ["写", "改", "修", "创建", "保存", "删除", "重命名", "实现", "重构", "代码", "脚本", "文件", "write", "edit", "create", "fix", "implement", "refactor", "code", "save", "delete", "rename", "patch"]
-        let netWords = ["天气", "联网", "网络", "搜索", "查询", "查一下", "网页", "网址", "http", "api", "最新", "新闻", "温度", "汇率", "股票", "weather", "search", "url", "fetch", "online"]
+        let netWords = ["天气", "联网", "网络", "搜索", "查询", "查一下", "网页", "网址", "http", "api", "最新", "新闻", "温度", "汇率", "股票", "weather", "search", "url", "fetch", "online", "浏览器", "browser", "截图", "打开网页"]
         let cliWords = ["cli", "命令", "终端", "shell", "codex", "opencode", "claude", "hermes", "本机", "命令行", "git", "测试", "构建", "诊断", "编译", "报错", "typecheck", "lint", "diagnostic"]
         let gitWords = ["git", "commit", "提交", "分支", "branch", "pr", "pull request", "推送", "push", "worktree", "合并", "merge"]
         let pluginWords = ["插件", "扩展", "技能包", "plugin", "extension"]
@@ -53,6 +53,7 @@ public enum ToolSelector {
         if hasNet {
             names.insert("http_get")
             names.insert("web_search")
+            names.insert("browser_open")
         }
         if hasCLI {
             names.insert("run_local_agent")

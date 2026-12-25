@@ -27,6 +27,7 @@
 | ⏰ 本地 Automations（N6b） | cron 定时/文件监听/Git HEAD 触发只读 Agent;默认关闭、状态/审计持久化、设置页立即运行 | ✅ |
 | 🗺️ 仓库地图（N7a） | 增量符号索引、repo map 注入上下文/Context Bill、repo_map/symbol_search 只读工具 | ✅ |
 | 🩺 诊断 / LSP（N7b） | SourceKit-LSP 真实诊断、`diagnostics` 工具、写后自动诊断回填 AgentLoop、diagnostic 台账事件 | ✅ |
+| 🌐 受控浏览器（N8a） | Chrome headless + CDP;双开关+域名 allowlist;逐动作强制审批;Fetch 拦截全部请求;隔离 profile/禁下载;DOM 摘要+截图 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -280,6 +281,16 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🌐 受控浏览器（N8a）
+
+- 设置 → Agent →「启用受控浏览器」(`browserEnabled` 默认 false) + `.hive/browser.json` `enabled=true` + `allowed_domains`
+- 仅完全控制模式;`browser_open` 每次动作强制审批(不复用租约);浏览器内容标记 taint,后续联网需新鲜审批
+- Chrome headless + CDP:导航预检(allowlist+公网)、`Fetch.enable` 拦截**所有**导航/重定向/子请求(非 allowlist/localhost/私网/IP 直连一律 failRequest)、初始 host IP pin、独立临时 profile、禁止下载
+- 返回标题/可见文本/最终 URL/PNG 截图路径/被拦截请求;不返回原始 HTML/cookie;截图在应用支持目录 `browser/artifacts/<uuid>/`
+- 真实 Chrome 验收:`HIVE_BROWSER_LIVE=1 ./scripts/test.sh --filter BrowserTests` → example.com `Example Domain` + PNG ~1.7s
+- 示例:[browser.example.json](docs/browser.example.json);完整安全边界/限制:[docs/BROWSER.md](docs/BROWSER.md)
+- ⏳ N8b 交互动作(click/type)/多步会话/隔离下载/Mac CUA 待续
 
 ## 🩺 诊断 / SourceKit-LSP（N7b）
 
@@ -695,7 +706,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 343 tests in 68 suites passed
+# 348 tests in 69 suites passed
 ```
 
 ## 🔄 与旧版的关系

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "enabled": true,
+  "allowed_domains": ["example.com", "*.wikipedia.org"],
+  "timeout_seconds": 30,
+  "max_text_chars": 6000
+}

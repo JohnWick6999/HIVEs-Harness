@@ -547,6 +547,7 @@ public actor AgentLoop {
             RepoMapTool(workspace: workspace),
             SymbolSearchTool(workspace: workspace),
             DiagnosticsTool(workspace: workspace, service: diagnosticsService ?? DiagnosticsService()),
+            BrowserOpenTool(workspace: workspace, globallyEnabled: config.agent.browserEnabled),
             EditFileTool(workspace: workspace, policy: policy),
             ReadPDFTool(workspace: workspace, policy: policy),
             WebSearchTool(),
@@ -1344,11 +1345,18 @@ public actor AgentLoop {
             return output
         }
         if mode.requiresExecutionApproval, WorkMode.requiresExecutionApproval(for: call.name) {
-            // N5 taint 外发守卫:本轮已读取不可信网页/搜索结果后,后续联网必须重新审批,不复用租约。
-            let forceFresh = EgressGuard.requiresFreshApproval(tainted: taint.isTainted, tool: call.name)
-            let taintNote = forceFresh
-                ? "\n\n[taint guard] 本轮已读取不可信网页/搜索内容;为防止提示注入驱动数据外发,本次联网需要重新审批,不复用之前租约。"
-                : ""
+            // N5 taint 外发守卫 + N8 浏览器逐动作审批:不复用租约。
+            let alwaysFresh = EgressGuard.alwaysRequiresFreshApproval(tool: call.name)
+            let taintFresh = EgressGuard.requiresFreshApproval(tainted: taint.isTainted, tool: call.name)
+            let forceFresh = taintFresh || alwaysFresh
+            let taintNote: String
+            if alwaysFresh {
+                taintNote = "\n\n[browser policy] 浏览器动作逐次审批,不复用租约;仅允许 .hive/browser.json allowlist 内的公网地址,所有导航/重定向/子请求经 CDP Fetch 拦截。"
+            } else if taintFresh {
+                taintNote = "\n\n[taint guard] 本轮已读取不可信网页/搜索内容;为防止提示注入驱动数据外发,本次联网需要重新审批,不复用之前租约。"
+            } else {
+                taintNote = ""
+            }
             let decision = await askApproval(
                 .toolExecution,
                 detail: "\(call.name)\n\(argumentText)\(taintNote)",
@@ -1360,7 +1368,11 @@ public actor AgentLoop {
                 title: call.name,
                 detail: "工具执行审批" + (forceFresh ? " · taint guard 强制重审" : ""),
                 ok: decision != .reject,
-                metadata: ["decision": decision.rawValue, "taint": forceFresh ? "1" : "0"]
+                metadata: [
+                    "decision": decision.rawValue,
+                    "taint": forceFresh ? "1" : "0",
+                    "policy": alwaysFresh ? "browser_each_action" : (taintFresh ? "taint" : "lease"),
+                ]
             )
             guard decision != .reject else {
                 let output = denied(call, reason: "用户拒绝执行工具 \(call.name)。")

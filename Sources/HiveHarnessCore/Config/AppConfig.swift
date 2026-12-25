@@ -121,6 +121,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         public var automationsEnabled: Bool
         /// 工具写入/修改 Swift 文件后自动运行 SourceKit-LSP 诊断并回填(默认开启)
         public var autoDiagnosticsEnabled: Bool
+        /// 是否启用受控浏览器(N8a;默认关闭;需同时 .hive/browser.json enabled=true + allowed_domains)
+        public var browserEnabled: Bool
 
         public init(
             maxRounds: Int = 12,
@@ -134,7 +136,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
             checkpointRetentionLimit: Int = 100,
             hooksEnabled: Bool = false,
             automationsEnabled: Bool = false,
-            autoDiagnosticsEnabled: Bool = true
+            autoDiagnosticsEnabled: Bool = true,
+            browserEnabled: Bool = false
         ) {
             self.maxRounds = maxRounds
             self.systemPrompt = systemPrompt
@@ -148,11 +151,12 @@ public struct AppConfig: Codable, Sendable, Equatable {
             self.hooksEnabled = hooksEnabled
             self.automationsEnabled = automationsEnabled
             self.autoDiagnosticsEnabled = autoDiagnosticsEnabled
+            self.browserEnabled = browserEnabled
         }
 
         private enum CodingKeys: String, CodingKey {
             case maxRounds, systemPrompt, defaultPersona, workMode, autoEvolveSkills, clarificationMode, reasoningEffort
-            case projectRulesEnabled, checkpointRetentionLimit, hooksEnabled, automationsEnabled, autoDiagnosticsEnabled
+            case projectRulesEnabled, checkpointRetentionLimit, hooksEnabled, automationsEnabled, autoDiagnosticsEnabled, browserEnabled
         }
 
         /// 兼容旧配置文件:workMode 缺失时按安全模式处理。
@@ -172,6 +176,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
             hooksEnabled = try container.decodeIfPresent(Bool.self, forKey: .hooksEnabled) ?? false
             automationsEnabled = try container.decodeIfPresent(Bool.self, forKey: .automationsEnabled) ?? false
             autoDiagnosticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .autoDiagnosticsEnabled) ?? true
+            browserEnabled = try container.decodeIfPresent(Bool.self, forKey: .browserEnabled) ?? false
         }
     }
 

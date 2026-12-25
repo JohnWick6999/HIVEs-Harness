@@ -1,0 +1,90 @@
+# 受控浏览器（N8a）
+
+> 实现：`Sources/HiveHarnessCore/Browser/BrowserPolicy.swift`、`ChromeCDPDriver.swift`、`Tools/BrowserTool.swift`
+> 测试：`Tests/HiveHarnessCoreTests/BrowserTests.swift`
+> 路线图：M2 / N8a（N8b 交互动作 + Mac CUA 待续）
+
+## 当前能力（N8a）
+
+- 单动作 `browser_open(url)`：隔离 headless Chrome 打开 URL，返回标题、可见文本（截断）、最终 URL、PNG 截图路径、被拦截请求摘要
+- 双重默认关闭 + 域名 allowlist + **每次动作强制审批** + 全部网络请求 CDP Fetch 拦截 + 私网/DNS 校验
+- 独立临时 Chrome profile；禁止下载；不返回原始 HTML/cookie
+- 当前只支持"打开页面"这一动作（不点击/输入/登录）；N8b 继续
+
+## 配置
+
+### 全局开关
+
+设置 → Agent →「受控浏览器（browser_open）」`AppConfig.Agent.browserEnabled`，默认 `false`。
+
+### `.hive/browser.json`
+
+```json
+{
+  "version": 1,
+  "enabled": true,
+  "allowed_domains": ["example.com", "*.wikipedia.org"],
+  "timeout_seconds": 30,
+  "max_text_chars": 6000
+}
+```
+
+- 双重开关：全局 `browserEnabled` + 工作区 `enabled` 都为 true 才生效
+- `allowed_domains`：最多 50；精确域（`example.com`）或子域通配（`*.example.com`，**不匹配裸域**）；不支持 `"*"`、URL、端口、路径、IP 字面量
+- `timeout_seconds` 1...120（默认 30）；`max_text_chars` 500...20000（默认 6000）
+- 缺失 → 关闭；非法 JSON/字段 → fail-closed，工具返回配置错误
+- 示例：[browser.example.json](browser.example.json)
+
+## 工具与审批
+
+- 工具 `browser_open`，参数 `url`（必填）
+- 仅在 **完全控制 (full)** 模式可用（`externalExecutionTools`）；chat/sandbox 不可见；不加入 gateway 白名单
+- `ToolSelector`：问题含联网/浏览器/截图词时暴露
+- **逐动作审批**：`EgressGuard.alwaysFreshApprovalTools = ["browser_open"]` → `forcePrompt=true`，永远不复用 10 分钟审批租约；审批 detail 含 `[browser policy]`；metadata `policy=browser_each_action`
+- 读取不可信浏览器内容后 `RunEgressTaint` 标记；后续 `http_get`/`web_search`/`browser_open` 需强制新鲜审批（taint guard）
+- 审批后工具仍自行做配置/allowlist/公网校验，绕过审批也不能访问白名单外域
+
+## 安全边界（ChromeCDPDriver）
+
+1. **导航预检**：`BrowserPolicy.validateNavigation` 校验 http/https、禁止 userinfo、host 在 allowlist、`URLSafety.validateAndResolve` 解析地址全部公网
+2. **CDP Fetch 拦截所有请求**：`Fetch.enable` pattern `*` Request 阶段；每个导航/重定向/子资源/JS fetch 都执行 `policy.decision`：
+   - 允许：allowlist 内且 DNS 解析全为公网的 http/https
+   - 允许：`about:` / `data:` / `blob:` 内部资源（不发起网络）
+   - 阻断：非 http(s)（file/chrome 等）、userinfo、非 allowlist 域、localhost/私网/IP 直连、解析到私网
+   - 阻断通过 `Fetch.failRequest(errorReason=BlockedByClient)`；记录 `blockedRequests` 摘要
+3. **初始 host DNS pin**：`--host-resolver-rules=MAP host pinnedIP`，用已校验公网 IP 固定初始 host
+4. **隔离 profile**：每次运行独立临时 `--user-data-dir`，无用户 cookie/登录/扩展/书签；结束删除
+5. **禁止下载**：`Browser.setDownloadBehavior=deny` + `Page.setDownloadBehavior=deny`；不打开、不保存下载（N8a 无交互动作，理论上不触发下载）
+6. **最小输出**：只返回 title、`body.innerText`（截断）、最终 URL（再次校验 allowlist）、截图；不返回原始 HTML、响应头、cookie
+7. **进程与清理**：Chrome 无头 + `--disable-gpu --no-first-run --disable-extensions --disable-background-networking --disable-sync --disable-component-update --mute-audio`；结束 terminate（超时 SIGKILL）
+8. **截图位置**：`~/Library/Application Support/HiveHarness/browser/artifacts/<uuid>/screenshot.png`（应用支持目录，非工作区；本次保留供查看）
+
+## 实现流程
+
+1. 启动 Chrome `--headless=new --remote-debugging-port=0 --remote-allow-origins=*` + 临时 profile
+2. 轮询 `DevToolsActivePort` → `/json/list` 取 page target 的 `webSocketDebuggerUrl`
+3. `URLSessionWebSocketTask` 连接；等待 WebSocket 真正 open 后再发（避免 "Socket is not connected"）；CDP 使用**文本帧**（二进制帧会被 Chrome 关闭连接）
+4. `Page.enable` / `Runtime.enable` / `Emulation.setDeviceMetricsOverride 1200x900` / 下载 deny / 设置 Fetch event handler / `Fetch.enable`
+5. 先注册 `Page.loadEventFired` 等待再 `Page.navigate`；等待 load + 250ms；`Runtime.evaluate` 读取 title/text/location.href
+6. 校验最终 URL 在 allowlist；`Page.captureScreenshot(png)` base64 写文件
+7. 收集 blocked 请求；关闭 WebSocket、终止 Chrome、删除 profile
+
+## 验证
+
+- **配置**：缺失默认关闭；allowlist/version/timeout/maxTextChars/IP/重复/通配校验
+- **allowlist**：精确、子域通配（含多级）、裸域不匹配通配、后缀伪装拒绝、凭据/file 拒绝；allowlist 内解析到私网被阻断
+- **工具**：全局关闭/工作区关闭/未 allowlist/私网/凭据/非法 URL/driver 错误均拒绝或报错；正常返回 title/URL/文本/截图路径/blocked 摘要；full 可用、chat/sandbox 不可用、gateway 不在白名单、ToolSelector 选中
+- **审批**：AgentLoop fake 工具两次 browser_open + 一次 http_get → 3 次审批全部 `forcePrompt`；browser 含 `[browser policy]`，后续 http_get 含 `[taint guard]`；metadata `browser_each_action` / `taint`
+- **真实 Chrome（`HIVE_BROWSER_LIVE=1`）**：`https://example.com/` → title `Example Domain`、text 含 Example Domain、screenshot PNG >1000 字节（签名 `89 50 4E 47`）；约 1.7s
+
+全量：`348 tests in 69 suites passed`（live test 默认跳过；`HIVE_BROWSER_LIVE=1 ./scripts/test.sh --filter BrowserTests` 5/5 通过）。
+
+## 已知限制 / N8b 待续
+
+- **仅 `browser_open` 只读打开**：无 click/type/scroll/表单/多步会话；N8b 计划增加逐动作审批的交互工具
+- 无持久会话/cookie/登录态（每次隔离 profile）；不接用户日常 Chrome profile
+- Fetch 拦截覆盖所有请求，但**重定向/子资源 host 的 DNS rebinding** 仅靠"校验时解析 + 请求前拦截"；初始 host 已 pin IP，其余 host 的 DNS pin 待后续用 CDP 解析或代理加强
+- Chrome 自身未放入 Seatbelt 沙箱（依赖 Chrome 自身 sandbox + 隔离 profile + Fetch 拦截）；未禁用 JS（DOM 需要）；页面可从 allowlist 域加载脚本，脚本内 fetch 仍受 Fetch 拦截
+- 下载全部拒绝，无下载隔离区/扫描（N8b 如需下载可做隔离区 + 不自动打开）
+- 无截图内容理解（仅保存路径；模型可后续用 read_file/视觉读取）；无 accessibility tree 摘要
+- Mac CUA（控制本机 App）尚未接入；先在 N8b 完成浏览器交互动作再评估

@@ -433,6 +433,16 @@ private struct AgentSettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
+            Section("受控浏览器（N8）") {
+                Toggle("启用受控浏览器（browser_open）", isOn: $state.config.agent.browserEnabled)
+                Text("""
+                默认关闭。还需工作区 .hive/browser.json 设置 "enabled": true 与 allowed_domains。仅完全控制模式可用;每次 browser_open 都重新审批(不复用租约);只访问 allowlist 内公网地址,所有导航/重定向/子请求经 CDP Fetch 拦截,localhost/私网/非白名单域名一律阻断;独立临时 Chrome profile;禁止下载;截图保存在应用支持目录 browser/artifacts。
+                """)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section("存储") {
                 LabeledContent("工作区") {
                     Text(state.workspace.path)
