@@ -12,6 +12,7 @@ func hiveUsage() -> String {
       hive run     [options]      Run one Agent turn headlessly (sandbox by default)
       hive serve   [options]      Start loopback HTTP bridge (chat read-only by default)
       hive capsule export|import|preview|list [options]   Handoff Capsule / DSH interchange
+      hive supplychain audit|stamp|verify|trust|quarantine|restore|list-quarantine [options]
       hive version | help
 
     Run options:
@@ -45,6 +46,17 @@ func hiveUsage() -> String {
       export writes DSH-compatible Markdown + control state under <data-dir>/capsules and handoffs/state.
       --dsh-dir DIR additionally copies capsule/state into DIR/handoffs (explicit opt-in; default off).
       import creates a new HIVE thread whose first user message is the continuation prompt.
+
+    Supply chain options (N11b):
+      audit [--skills DIR] [--plugins DIR] [--data-dir PATH] [--strict] [--json]
+      stamp <dir> --kind skill|plugin [--source NAME] [--sign] [--data-dir PATH] [--keychain-service NAME] [--json]
+      verify <dir> --kind skill|plugin [--data-dir PATH] [--json]
+      trust --public-key BASE64 [--data-dir PATH] [--json]
+      quarantine <dir> [--kind skill|plugin] [--reason TEXT] [--data-dir PATH] [--json]
+      restore <quarantine-id> [--force] [--data-dir PATH] [--json]
+      list-quarantine [--data-dir PATH] [--json]
+      stamp writes .hive-supplychain.json (hashes + permission manifest); --sign uses Ed25519 key in Keychain
+      and trusts its public key locally. HIVE only executes declarative skills/MCP; not hooks/commands/TS code.
 
     Serve endpoints (loopback only):
       GET  /health
@@ -116,7 +128,7 @@ func parseHiveArgs() -> ParsedHiveArgs {
             index += 1
             continue
         }
-        if arg == "--json" || arg == "--jsonl" {
+        if arg == "--json" || arg == "--jsonl" || arg == "--strict" || arg == "--sign" || arg == "--force" {
             parsed.flags.insert(String(arg.dropFirst(2)))
             index += 1
             continue
@@ -146,6 +158,8 @@ func allowedKeys(_ command: String) -> Set<String> {
         return ["workspace", "port", "mode", "token", "data-dir", "keychain-service"]
     case "capsule":
         return ["workspace", "thread", "persona", "goal", "plan", "decision", "artifact", "data-dir", "dsh-dir"]
+    case "supplychain":
+        return ["skills", "plugins", "kind", "reason", "source", "data-dir", "keychain-service", "public-key"]
     default:
         return []
     }
@@ -466,6 +480,142 @@ func capsuleCommand(_ parsed: ParsedHiveArgs) {
     }
 }
 
+func supplyChainCommand(_ parsed: ParsedHiveArgs) {
+    if parsed.flags.contains("help") { print(hiveUsage()); exit(0) }
+    let allowed = allowedKeys("supplychain")
+    for key in parsed.options.keys where !allowed.contains(key) {
+        fail("supplychain: unknown option --\(key)")
+    }
+    guard let sub = parsed.positional.first else {
+        fail("supplychain 需要子命令: audit | stamp | verify | trust | quarantine | restore | list-quarantine")
+    }
+    let dataDirectory = resolveDataDirectory(parsed.options["data-dir"])
+    let service = SupplyChainService(dataDirectory: dataDirectory)
+    let jsonFlag = parsed.flags.contains("json")
+    let keychainService = parsed.options["keychain-service"] ?? "com.hiveharness.app"
+    func requireKind() -> SupplyChainKind {
+        guard let raw = parsed.options["kind"]?.lowercased(), let kind = SupplyChainKind(rawValue: raw) else {
+            fail("需要 --kind skill|plugin")
+        }
+        return kind
+    }
+    func requireDir(_ index: Int, _ label: String) -> URL {
+        guard parsed.positional.count > index else { fail("\(sub) 需要 \(label)") }
+        let path = (parsed.positional[index] as NSString).expandingTildeInPath
+        let url = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else {
+            fail("目录不存在: \(url.path)", code: 1)
+        }
+        return url
+    }
+    func printJSON(_ object: [String: Any]) {
+        if let text = jsonString(object, pretty: true) { writeStdout(text + "\n") }
+    }
+    switch sub {
+    case "audit":
+        let skills = parsed.options["skills"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true).standardizedFileURL }
+        let plugins = parsed.options["plugins"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true).standardizedFileURL }
+        guard skills != nil || plugins != nil else { fail("audit 需要 --skills DIR 和/或 --plugins DIR") }
+        let report = service.audit(skillsDirectory: skills, pluginsDirectory: plugins)
+        let strict = parsed.flags.contains("strict")
+        if jsonFlag {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            encoder.dateEncodingStrategy = .iso8601
+            if let data = try? encoder.encode(report), let text = String(data: data, encoding: .utf8) {
+                writeStdout(text + "\n")
+            }
+        } else {
+            writeStdout("供应链审计: \(report.summary)\n")
+            for item in report.items {
+                var marks: [String] = [item.kind.rawValue, item.status.rawValue, "risk=\(item.risk)"]
+                if let key = item.signatureKeyID { marks.append("key=\(key)") }
+                writeStdout("[\(item.name) v\(item.version)] \(marks.joined(separator: " · "))  \(item.directory)\n")
+                for note in item.permissions.notes { writeStdout("    · \(note)\n") }
+                for issue in item.issues { writeStdout("    ! \(issue)\n") }
+            }
+        }
+        let failed = report.tamperedCount > 0 || (strict && (report.untrustedCount > 0 || report.unsignedCount > 0 || report.unstampedCount > 0 || report.highRiskCount > 0))
+        exit(failed ? 1 : 0)
+    case "stamp":
+        let dir = requireDir(1, "dir")
+        let kind = requireKind()
+        do {
+            let signer: SupplyChainSigner? = parsed.flags.contains("sign") ? try SupplyChainSigner.loadOrCreate(keychain: KeychainStore(service: keychainService)) : nil
+            let manifest = try service.stamp(directory: dir, kind: kind, source: parsed.options["source"], signer: signer, trustSelf: true)
+            if jsonFlag {
+                let obj: [String: Any] = [
+                    "type": "supplychain_stamp", "id": manifest.id, "kind": manifest.kind.rawValue,
+                    "content_hash": manifest.contentHash, "files": manifest.files.count,
+                    "risk": manifest.permissions.risk, "signed": manifest.signature != nil,
+                    "key_id": manifest.signature?.keyID ?? "",
+                ]
+                printJSON(obj)
+            } else {
+                writeStdout("stamped \(manifest.id) · \(manifest.kind.rawValue) · \(manifest.files.count) files · risk=\(manifest.permissions.risk) · signed=\(manifest.signature != nil ? "yes" : "no")\n")
+                writeStdout("content hash: \(manifest.contentHash)\n")
+                if let sig = manifest.signature { writeStdout("signature key: \(sig.keyID) (trusted locally)\n") }
+            }
+            exit(0)
+        } catch { fail(error.localizedDescription, code: 1) }
+    case "verify":
+        let dir = requireDir(1, "dir")
+        let kind = requireKind()
+        let item = service.verify(directory: dir, kind: kind)
+        if jsonFlag {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? encoder.encode(item), let text = String(data: data, encoding: .utf8) { writeStdout(text + "\n") }
+        } else {
+            writeStdout("verify: \(item.status.rawValue) · risk=\(item.risk) · hash \(item.contentHash.prefix(12))… · \(item.fileCount) files\n")
+            for issue in item.issues { writeStdout("  - \(issue)\n") }
+        }
+        exit(item.status == .valid ? 0 : 1)
+    case "trust":
+        guard let publicKey = parsed.options["public-key"], !publicKey.isEmpty else { fail("trust 需要 --public-key BASE64") }
+        do {
+            let id = try service.trustStore.trust(publicKeyBase64: publicKey)
+            if jsonFlag { printJSON(["type": "supplychain_trust", "key_id": id]) } else { writeStdout("trusted key: \(id)\n") }
+            exit(0)
+        } catch { fail(error.localizedDescription, code: 1) }
+    case "quarantine":
+        let dir = requireDir(1, "dir")
+        let kind = parsed.options["kind"].flatMap { SupplyChainKind(rawValue: $0.lowercased()) }
+        do {
+            let record = try service.quarantine(directory: dir, reason: parsed.options["reason"] ?? "manual", kind: kind)
+            if jsonFlag {
+                printJSON(["type": "supplychain_quarantine", "id": record.id, "name": record.name, "original_path": record.originalPath, "quarantined_path": record.quarantinedPath, "reason": record.reason])
+            } else {
+                writeStdout("quarantined: \(record.id)\n  from: \(record.originalPath)\n  to:   \(record.quarantinedPath)\n")
+            }
+            exit(0)
+        } catch { fail(error.localizedDescription, code: 1) }
+    case "restore":
+        guard parsed.positional.count >= 2 else { fail("restore 需要 <quarantine-id>") }
+        do {
+            let url = try service.restoreQuarantine(recordID: parsed.positional[1], force: parsed.flags.contains("force"))
+            if jsonFlag { printJSON(["type": "supplychain_restore", "restored_path": url.path]) } else { writeStdout("restored → \(url.path)\n") }
+            exit(0)
+        } catch { fail(error.localizedDescription, code: 1) }
+    case "list-quarantine":
+        let records = service.quarantineRecords()
+        if jsonFlag {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            encoder.dateEncodingStrategy = .iso8601
+            if let data = try? encoder.encode(records), let text = String(data: data, encoding: .utf8) { writeStdout(text + "\n") }
+        } else if records.isEmpty {
+            writeStdout("隔离区为空。\n")
+        } else {
+            for r in records { writeStdout("\(r.id) · \(r.name) · \(r.reason) · \(r.quarantinedPath)\n") }
+        }
+        exit(0)
+    default:
+        fail("未知 supplychain 子命令: \(sub)")
+    }
+}
+
 let parsedArguments = parseHiveArgs()
 switch parsedArguments.command {
 case "run":
@@ -474,6 +624,8 @@ case "serve":
     await serveCommand(parsedArguments)
 case "capsule":
     capsuleCommand(parsedArguments)
+case "supplychain":
+    supplyChainCommand(parsedArguments)
 default:
     fail("未知命令: \(parsedArguments.command)\n\n\(hiveUsage())")
 }

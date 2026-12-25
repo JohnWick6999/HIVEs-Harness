@@ -33,6 +33,7 @@
 | 💰 成本 Governor（N10a） | 价格表+JSONL 账本+每日/月/累计报表;运行前预算门禁;运行中达到预算暂停;设置→成本面板 | ✅ |
 | 🧪 Eval 2.0（N10b） | `rerun` 真实重跑、pass@k/pass^k、A/B 对比、LLM judge、失败→回归、CI 门禁 | ✅ |
 | 📦 产物台账 / Handoff（N11a） | 独立产物索引(版本/hash/blob/保留期/恢复);DSH 兼容 Capsule 导出/导入;`hive capsule` CLI | ✅ |
+| 🛡️ 供应链安全（N11b） | `.hive-supplychain.json` 权限/哈希清单;Ed25519 签名+信任库;篡改检测/审计;隔离/恢复;`hive supplychain` CLI | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -300,6 +301,17 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - 运行事件新增 `cost`(成本预算/模型成本/成本预算暂停)；成功后写 CostRecord(`run_id/model/tokens/cost_usd/priced`)
 - 默认关闭预算保护；关闭时不记账、不限制
 - 详细定价/周期/限制：[docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)
+## 🛡️ 供应链安全（N11b）
+
+- `.hive-supplychain.json`:每文件 SHA-256 + contentHash、权限清单(network/filesystem/MCP/hooks/commands/executesCode=false/autoExecute=false)、risk、可选 Ed25519 签名
+- 设置 → **供应链**:计数摘要(valid/unsigned/unstamped/tampered/untrusted/high-risk)、逐项权限 notes/问题、隔离/恢复、隔离区列表
+- 签名:本地 Keychain key `supplychain.signing_key`;信任库 `supplychain/trusted_keys.json`;`valid` 仅当 hash 匹配 + 签名有效 + key 受信任
+- 篡改(修改/新增/缺失文件)标 `tampered` 并指出文件;未签名/未盖章/未信任分开展示
+- 隔离:目录移入 `supplychain/quarantine/items/` + 记录;可恢复(冲突需 `--force`);技能版本回滚沿用 `_versions`
+- 保持声明式:HIVE 不执行插件 TypeScript/handler/hooks/commands;MCP 由 MCPRegistry 单独管理/不自动启动
+- CLI:`hive supplychain audit|stamp|verify|trust|quarantine|restore|list-quarantine`
+- 文档:[SUPPLY_CHAIN.md](docs/SUPPLY_CHAIN.md) · 限制:安装未自动盖章、无 PKI/吊销、本地 TOFU 信任
+
 ## 📦 产物台账 / Handoff Capsule（N11a）
 
 - **产物台账**:`ArtifactLedger` 独立于会话/工作区;`artifacts/index.jsonl` + `blobs/<sha256>`;记录 path/kind/size/sha256/run/thread/tool/version/expiresAt;同 path 版本递增;默认保留 30 天;`prune` 清过期+无引用 blob;`restore(recordID:to:)` 恢复旧版
@@ -744,7 +756,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 374 tests in 74 suites passed
+# 378 tests in 75 suites passed
 ```
 
 ## 🔄 与旧版的关系

@@ -91,6 +91,10 @@ final class AppState {
     /// N11a: 产物台账(设置→产物台账)
     var artifactRecords: [ArtifactRecord] = []
     var artifactLedgerMessage: String?
+    /// N11b: 供应链审计
+    var supplyChainReport: SupplyChainAuditReport?
+    var supplyChainQuarantine: [SupplyChainQuarantineRecord] = []
+    var supplyChainMessage: String?
     var automationError: String?
     var automationRunningID: String?
     @ObservationIgnored private var automationLoopTask: Task<Void, Never>?
@@ -1644,6 +1648,42 @@ final class AppState {
         let result = ArtifactLedger(directory: ArtifactLedger.defaultDirectory).prune(now: Date())
         artifactLedgerMessage = "已清理过期产物记录 \(result.removedRecords) 条 / blob \(result.removedBlobs) 个"
         refreshArtifacts()
+    }
+
+    func refreshSupplyChain() {
+        let service = SupplyChainService()
+        let plugins = workspace.appendingPathComponent("plugin-studio", isDirectory: true)
+        supplyChainReport = service.audit(skillsDirectory: skillsDirectory, pluginsDirectory: plugins)
+        supplyChainQuarantine = service.quarantineRecords()
+    }
+
+    func quarantineSupplyChainItem(_ item: SupplyChainItem) {
+        let service = SupplyChainService()
+        do {
+            let record = try service.quarantine(
+                directory: URL(fileURLWithPath: item.directory),
+                reason: "用户手动隔离(供应链审计)",
+                kind: item.kind
+            )
+            supplyChainMessage = "已隔离 \(item.name) → \(record.quarantinedPath)"
+            skillStore.reload()
+            skills = skillStore.all()
+            refreshSupplyChain()
+        } catch {
+            supplyChainMessage = "隔离失败: \(error.localizedDescription)"
+        }
+    }
+
+    func restoreSupplyChainQuarantine(_ record: SupplyChainQuarantineRecord) {
+        do {
+            let url = try SupplyChainService().restoreQuarantine(recordID: record.id)
+            supplyChainMessage = "已恢复隔离项 → \(url.path)"
+            skillStore.reload()
+            skills = skillStore.all()
+            refreshSupplyChain()
+        } catch {
+            supplyChainMessage = "恢复失败: \(error.localizedDescription)"
+        }
     }
 
     func resetUsageStats() {
