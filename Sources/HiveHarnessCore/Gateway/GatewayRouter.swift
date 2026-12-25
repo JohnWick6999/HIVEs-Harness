@@ -119,7 +119,10 @@ public struct GatewayRouter: Sendable {
     }
 
     private func authorized(_ request: HTTPRequest) -> Bool {
-        guard let token, !token.isEmpty else { return true }
+        // 空 Token 不再表示开放网关;必须显式配置 Bearer Token 才能通过鉴权。
+        guard let token = token?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty else {
+            return false
+        }
         let header = request.headers["authorization"] ?? ""
         return header == "Bearer \(token)"
     }

@@ -113,6 +113,8 @@ public actor AgentLoop {
     private let clientFactory: (@Sendable (ResolvedModel) -> any LLMClient)?
     /// 额外工具(MCP 适配器等),随内置工具一起注册
     private let extraTools: [any Tool]
+    /// 可选工具白名单;本地网关用它强制只读工具集。
+    private let allowedToolNames: Set<String>?
     /// 已启用技能的渐进披露索引(name + description),注入 system prompt
     private let skillCatalog: String
 
@@ -133,6 +135,7 @@ public actor AgentLoop {
         clarificationMode: ClarificationMode = .balanced,
         clientFactory: (@Sendable (ResolvedModel) -> any LLMClient)? = nil,
         extraTools: [any Tool] = [],
+        allowedToolNames: Set<String>? = nil,
         skillCatalog: String = ""
     ) {
         self.store = store
@@ -147,6 +150,7 @@ public actor AgentLoop {
         self.clarificationMode = clarificationMode
         self.clientFactory = clientFactory
         self.extraTools = extraTools
+        self.allowedToolNames = allowedToolNames
         self.skillCatalog = skillCatalog
     }
 
@@ -480,14 +484,17 @@ public actor AgentLoop {
 
     private func makeToolRegistry(session: Session) -> (ToolRegistry, [ToolSpec]) {
         let tools = toolsOverride ?? buildDefaultTools(session: session)
+        // 同时应用工作模式与可选白名单;未允许的工具根本不注册,防止模型幻觉调用。
+        let allowedTools = tools.filter { tool in
+            config.agent.workMode.allows(tool: tool.name)
+                && (allowedToolNames?.contains(tool.name) ?? true)
+        }
         let registry = ToolRegistry()
-        for tool in tools {
+        for tool in allowedTools {
             registry.register(tool)
         }
         // 只把当前模式允许、且与问题相关的工具暴露给模型;执行阶段还会再校验一次
-        let allowedSpecs = tools
-            .filter { config.agent.workMode.allows(tool: $0.name) }
-            .map(\.spec)
+        let allowedSpecs = allowedTools.map(\.spec)
         let selectorQuery = session.history
             .filter { $0.role == .user }
             .map(\.content.plainText)

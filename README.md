@@ -40,7 +40,7 @@
 | 🔁 技能版本 | 覆盖前自动备份、历史版本、一键回滚、`_ledger.jsonl` | ✅ |
 | 🏪 插件市场 | 43 个内置卡片 + GitHub + 魔搭;展开/批量安装/校验/更新 | ✅ |
 | 🧠 长期记忆 | 来源、置信度、检索次数可审计;可编辑与调整 | ✅ |
-| 🌐 本地网关 | OpenAI 兼容 `/v1/models`、`/v1/chat/completions`(SSE) | ✅ |
+| 🌐 本地网关 | Bearer Token 强制、只读工具白名单、独立会话;OpenAI 兼容 `/v1/models`、`/v1/chat/completions`(SSE) | ✅ |
 | 💻 工作台 | 文件浏览、Git status/diff、Shell(完全控制 + 确认) | ✅ |
 | 🔒 本地优先 | 数据在本地 SQLite / Documents;API Key 在钥匙串 | ✅ |
 
@@ -164,12 +164,21 @@ Agent 内置 `http_get`(受审批保护的 HTTP GET):
 - 可查询天气、公共 API、网页与文档
 - 示例:`https://wttr.in/Yingkou?format=%l:+%c+%t+%w+%h`
 - 仅完全控制模式可用,执行前会请求审批
-- 只允许公开 `http/https`;本机/私网地址会被拒绝
+- 只允许公开 `http/https`;本机/私网地址、DNS 解析到私网、十进制/十六进制/IPv6 绕过与重定向到私网均会被拒绝
+- 禁止 `Authorization`、`Cookie`、`Host` 等敏感请求头默认外发
 - 响应最多 16k 字符,避免撑爆上下文
 
 所以“查询营口天气”会走真实联网请求,而不是先尝试本机 CLI 或声称无法联网。
 
 
+
+## 🌐 本地网关安全
+
+- 必须设置 Bearer Token;空 Token 不再允许启动网关
+- 网关使用独立 `gateway_` 线程前缀,不能通过 `thread_id/user` 指向主会话
+- 网关固定 chat 模式 + 只读工具白名单:`read_file`、`list_dir`、`glob`、`grep`、`read_pdf`、`search_memory`、`list_skills`、`run_skill`
+- 不继承写文件、记忆写入、任务面板写入、子代理、MCP 或插件创建工具
+- 流式与非流式使用同一只读配置与拒绝审批兜底
 
 ## 🔐 API Key 与安全
 
@@ -506,7 +515,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 252 tests in 50 suites passed
+# 257 tests in 50 suites passed
 ```
 
 ## 🔄 与旧版的关系

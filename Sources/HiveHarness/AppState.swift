@@ -1666,9 +1666,15 @@ final class AppState {
         let normalized = config.normalized()
         let modelIDs = normalized.models.keys.sorted()
         let token = normalized.gateway.token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else {
+            gatewayError = "本地网关必须设置 Bearer Token 才能启动;请在设置中填写。"
+            gatewayRunning = false
+            gatewayPort = nil
+            return
+        }
         let router = GatewayRouter(
             models: { modelIDs },
-            token: token.isEmpty ? nil : token,
+            token: token,
             chat: { [weak self] request in
                 guard let self else {
                     return GatewayChatResult(reply: "App 已退出", model: "unavailable")
@@ -1719,6 +1725,23 @@ final class AppState {
         saveConfig()
     }
 
+    /// 网关专用 AgentLoop:固定 chat 模式 + 只读工具白名单,不继承 MCP/技能外部工具/子代理。
+    private func makeGatewayLoop() -> AgentLoop {
+        var gatewayConfig = config
+        gatewayConfig.agent.workMode = .chat
+        return AgentLoop(
+            store: store,
+            config: gatewayConfig,
+            keychain: keychain,
+            personas: personas,
+            workspace: workspace,
+            approvalHandler: { _ in .reject },
+            extraTools: [],
+            allowedToolNames: WorkMode.gatewayReadOnlyTools,
+            skillCatalog: ""
+        )
+    }
+
     /// 网关流式请求:逐 token 产出,结束携带用量。
     private func gatewayStream(
         _ request: GatewayChatRequest
@@ -1730,18 +1753,9 @@ final class AppState {
                     return
                 }
                 let persona = request.persona ?? self.config.gateway.defaultPersona
-                let thread = request.threadID ?? ("gateway_" + UUID().uuidString.lowercased())
-                let mcpTools = await self.loadMCPTools()
-                let loop = AgentLoop(
-                    store: self.store,
-                    config: self.config,
-                    keychain: self.keychain,
-                    personas: self.personas,
-                    workspace: self.workspace,
-                    approvalHandler: { _ in .reject },
-                    extraTools: mcpTools + self.skillTools,
-                    skillCatalog: self.skillCatalogText
-                )
+                // 网关永远使用独立前缀,不能通过 thread_id/user 指向主会话。
+                let thread = "gateway_" + (request.threadID ?? UUID().uuidString.lowercased())
+                let loop = self.makeGatewayLoop()
                 do {
                     var model = self.config.llm.model
                     for try await event in await loop.stream(
@@ -1779,19 +1793,9 @@ final class AppState {
     /// 网关请求:独立会话,外部写入/执行一律拒绝审批。
     private func handleGatewayChat(_ request: GatewayChatRequest) async -> GatewayChatResult {
         let persona = request.persona ?? config.gateway.defaultPersona
-        let thread = request.threadID ?? ("gateway_" + UUID().uuidString.lowercased())
-        let mcpTools = await loadMCPTools()
-        let subagentTools = makeSubagentTools()
-        let loop = AgentLoop(
-            store: store,
-            config: config,
-            keychain: keychain,
-            personas: personas,
-            workspace: workspace,
-            approvalHandler: { _ in .reject },
-            extraTools: mcpTools + skillTools + subagentTools + [CreatePluginTool(service: pluginStudio)],
-            skillCatalog: skillCatalogText
-        )
+        // 网关永远使用独立前缀,不能通过 thread_id/user 指向主会话。
+        let thread = "gateway_" + (request.threadID ?? UUID().uuidString.lowercased())
+        let loop = makeGatewayLoop()
         do {
             let result = try await loop.invoke(
                 message: request.message,

@@ -16,7 +16,8 @@
 | 预测任务面板迭代 3b：上下移动排序、优先级菜单、显式「保留我的/采用最新」冲突选择 | ✅ | `f8999d4` |
 | 预测任务面板迭代 3c：批量完成/取消、rev 来源标识、非流式/Gateway 共用计划滚动 | ✅ | `3ad7287` |
 | P0-1a 运行恢复：失败轮次用户/部分输出持久化、running→interrupted、恢复全文 checkpoint | ✅ | `8af0fd2` |
-| P0-1b 工具轨迹：tool calls/results/reasoning 进入持久历史；运行事件逐条落盘 | ✅ | 本轮 |
+| P0-1b 工具轨迹：tool calls/results/reasoning 进入持久历史；运行事件逐条落盘 | ✅ | `79a074b` |
+| P0-2a SSRF 与网关：DNS/数字 IP/IPv6/重定向校验、敏感 headers 拒绝、强制 Token、只读工具白名单、gateway 前缀隔离 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -56,9 +57,10 @@
 - README/帮助与真实行为一致
 
 **验收**
-- 私网 host、重定向到私网、IPv6、十进制 IP 全部拒绝
-- 空 Token 网关默认不可用；外部请求不能写工作区/记忆/起子代理
-- 网关安全测试与文档更新
+- ✅ 私网 host、重定向到私网、IPv6、十进制/十六进制 IP 全部拒绝
+- ✅ 空 Token 网关默认不可用；外部请求不能写工作区/记忆/子代理/MCP
+- ✅ 网关安全测试与文档更新
+- ⏳ 进一步：DNS rebinding/连接目标 pinning；gateway token 迁入 Keychain；`http_get` 读取不可信内容后的 taint 防外泄
 
 ### P0-3 运行中审批与网关一致性（审计残留）
 - 取消/重试重叠已有 attempts 防重；继续补齐后台任务并发/费用上限、不可见 `subagent_*` 线程清理

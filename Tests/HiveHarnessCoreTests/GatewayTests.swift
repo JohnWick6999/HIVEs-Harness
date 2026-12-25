@@ -55,9 +55,10 @@ struct GatewayTests {
 
     @Test("路由:/v1/models 与 chat/completions")
     func routes() async {
+        let auth = ["authorization": "Bearer test-token"]
         let router = GatewayRouter(
             models: { ["model-a", "model-b"] },
-            token: nil,
+            token: "test-token",
             chat: { request in
                 GatewayChatResult(
                     reply: "echo:\(request.message)",
@@ -69,7 +70,7 @@ struct GatewayTests {
         )
 
         let modelsResponse = await router.route(
-            HTTPRequest(method: "GET", path: "/v1/models")
+            HTTPRequest(method: "GET", path: "/v1/models", headers: auth)
         )
         #expect(modelsResponse.status == 200)
         let modelsJSON = decodedJSON(modelsResponse)
@@ -84,7 +85,7 @@ struct GatewayTests {
             "stream": false,
         ])
         let chatResponse = await router.route(
-            HTTPRequest(method: "POST", path: "/v1/chat/completions", body: body)
+            HTTPRequest(method: "POST", path: "/v1/chat/completions", headers: auth, body: body)
         )
         #expect(chatResponse.status == 200)
         let chatJSON = decodedJSON(chatResponse)
@@ -118,11 +119,30 @@ struct GatewayTests {
         #expect(authorized.status == 200)
     }
 
+    @Test("空 Token 默认拒绝所有受保护路由")
+    func emptyTokenDenied() async {
+        let router = GatewayRouter(
+            models: { ["m"] },
+            token: "",
+            chat: { _ in GatewayChatResult(reply: "should-not-run", model: "m") }
+        )
+        let models = await router.route(HTTPRequest(method: "GET", path: "/v1/models"))
+        #expect(models.status == 401)
+        let chat = await router.route(HTTPRequest(
+            method: "POST",
+            path: "/v1/chat/completions",
+            body: jsonBody(["messages": [["role": "user", "content": "hi"]]])
+        ))
+        #expect(chat.status == 401)
+        let health = await router.route(HTTPRequest(method: "GET", path: "/health"))
+        #expect(health.status == 200)
+    }
+
     @Test("SSE 流式:增量 chunk 以 data: 行输出")
     func streamingRoute() async throws {
         let router = GatewayRouter(
             models: { ["model-a"] },
-            token: nil,
+            token: "test-token",
             chat: { _ in GatewayChatResult(reply: "fallback", model: "model-a") },
             streamChat: { _ in
                 AsyncThrowingStream { continuation in
@@ -143,7 +163,7 @@ struct GatewayTests {
             "messages": [["role": "user", "content": "hi"]],
         ])
         let route = await router.routeStream(
-            HTTPRequest(method: "POST", path: "/v1/chat/completions", body: body)
+            HTTPRequest(method: "POST", path: "/v1/chat/completions", headers: ["authorization": "Bearer test-token"], body: body)
         )
         guard case let .stream(status, headers, stream) = route else {
             Issue.record("expected SSE stream")
@@ -165,20 +185,21 @@ struct GatewayTests {
     func rejections() async {
         let router = GatewayRouter(
             models: { [] },
-            token: nil,
+            token: "test-token",
             chat: { _ in GatewayChatResult(reply: "", model: "") }
         )
+        let auth = ["authorization": "Bearer test-token"]
         let streamBody = jsonBody([
             "stream": true,
             "messages": [["role": "user", "content": "hi"]],
         ])
         let streamResponse = await router.route(
-            HTTPRequest(method: "POST", path: "/v1/chat/completions", body: streamBody)
+            HTTPRequest(method: "POST", path: "/v1/chat/completions", headers: auth, body: streamBody)
         )
         #expect(streamResponse.status == 400)
 
         let notFound = await router.route(
-            HTTPRequest(method: "GET", path: "/nope")
+            HTTPRequest(method: "GET", path: "/nope", headers: auth)
         )
         #expect(notFound.status == 404)
     }
@@ -187,7 +208,7 @@ struct GatewayTests {
     func listenerStreaming() async throws {
         let router = GatewayRouter(
             models: { ["m"] },
-            token: nil,
+            token: "test-token",
             chat: { _ in GatewayChatResult(reply: "fallback", model: "m") },
             streamChat: { _ in
                 AsyncThrowingStream { continuation in
@@ -203,6 +224,7 @@ struct GatewayTests {
         var request = URLRequest(url: try #require(URL(string: "http://127.0.0.1:\(port)/v1/chat/completions")))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer test-token", forHTTPHeaderField: "Authorization")
         request.httpBody = jsonBody([
             "stream": true,
             "messages": [["role": "user", "content": "hi"]],
@@ -223,7 +245,7 @@ struct GatewayTests {
     func listenerHealth() async throws {
         let router = GatewayRouter(
             models: { ["m"] },
-            token: nil,
+            token: "test-token",
             chat: { _ in GatewayChatResult(reply: "ok", model: "m") }
         )
         let gateway = LocalGateway(router: router)

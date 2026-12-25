@@ -30,8 +30,13 @@ struct GatewaySettingsView: View {
                         .disabled(state.gatewayRunning)
                     Text("仅监听 127.0.0.1").font(.caption).foregroundStyle(.secondary)
                 }
-                SecureField("Bearer Token(留空表示不校验)", text: $state.config.gateway.token)
+                SecureField("Bearer Token(必填)", text: $state.config.gateway.token)
                     .textFieldStyle(.roundedBorder)
+                if state.config.gateway.token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("启动前必须设置 Bearer Token;空 Token 不再开放网关。")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
                 Picker("默认人格", selection: $state.config.gateway.defaultPersona) {
                     ForEach(state.availablePersonas) { persona in
                         Text("\(persona.meta.name) (\(persona.id))").tag(persona.id)
@@ -77,7 +82,7 @@ struct GatewaySettingsView: View {
                 .font(.system(.caption, design: .monospaced))
                 .textSelection(.enabled)
 
-                Text("支持非流式与 SSE 流式(stream=true)。网关请求默认拒绝外部写入与执行审批;需要工具时请在主窗口操作。")
+                Text("支持非流式与 SSE 流式(stream=true)。网关使用独立只读工具集与独立会话前缀,不继承写文件、记忆、任务面板写入、子代理或 MCP 工具;需要这些能力请在主窗口操作。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

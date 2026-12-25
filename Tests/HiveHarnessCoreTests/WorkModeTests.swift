@@ -208,4 +208,16 @@ struct WorkModeTests {
         #expect(recorder.requests.first?.kind == .toolExecution)
         #expect(result.trace.first?.result.contains("用户拒绝执行工具") == true)
     }
+    @Test("网关只读白名单排除写入/记忆/子代理/MCP")
+    func gatewayToolAllowlist() {
+        #expect(WorkMode.gatewayReadOnlyTools.contains("read_file"))
+        #expect(!WorkMode.gatewayReadOnlyTools.contains("write_file"))
+        #expect(!WorkMode.gatewayReadOnlyTools.contains("shell"))
+        #expect(!WorkMode.gatewayReadOnlyTools.contains("add_memory"))
+        #expect(!WorkMode.gatewayReadOnlyTools.contains("todowrite"))
+        #expect(!WorkMode.gatewayReadOnlyTools.contains("run_subagent"))
+        #expect(!WorkMode.gatewayReadOnlyTools.contains("mcp__server__tool"))
+        #expect(WorkMode.gatewayReadOnlyTools.isSubset(of: WorkMode.readOnlyTools))
+    }
+
 }

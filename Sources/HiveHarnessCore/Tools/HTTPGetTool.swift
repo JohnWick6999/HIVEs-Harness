@@ -30,9 +30,24 @@ public struct HTTPGetTool: Tool {
     )
 
     private let session: URLSession
+    private let redirectGuard: HTTPRedirectGuard
+    private let dnsResolver: URLSafety.Resolver
 
-    public init(session: URLSession = .shared) {
-        self.session = session
+    /// 默认使用带重定向守卫的新 URLSession;测试可传入带 URLProtocol 的 session,
+    /// 但仍会继承相同的重定向守卫与 DNS 校验。
+    public init(
+        session: URLSession? = nil,
+        dnsResolver: @escaping URLSafety.Resolver = URLSafety.systemResolver
+    ) {
+        let guardDelegate = HTTPRedirectGuard()
+        self.redirectGuard = guardDelegate
+        self.dnsResolver = dnsResolver
+        let configuration = session?.configuration ?? .ephemeral
+        self.session = URLSession(
+            configuration: configuration,
+            delegate: guardDelegate,
+            delegateQueue: nil
+        )
     }
 
     public func run(arguments: [String: AnyCodable]) async throws -> ToolResult {
@@ -46,9 +61,7 @@ public struct HTTPGetTool: Tool {
         else {
             throw ToolError.invalidArguments("http_get 需要完整的 http/https URL")
         }
-        guard !Self.isPrivateHost(host) else {
-            throw ToolError.permissionDenied("http_get 不允许访问本机或私网地址: \(host)")
-        }
+        try await URLSafety.validate(url, dnsResolver: dnsResolver)
 
         let method = (arguments["method"]?.value as? String ?? "GET").uppercased()
         guard ["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method) else {
@@ -61,6 +74,9 @@ public struct HTTPGetTool: Tool {
         request.setValue("text/plain, text/html;q=0.9, application/json;q=0.9, */*;q=0.5", forHTTPHeaderField: "Accept")
         if let headers = arguments["headers"]?.value as? [String: Any] {
             for (key, value) in headers.prefix(20) {
+                guard !Self.blockedHeaders.contains(key.lowercased()) else {
+                    throw ToolError.invalidArguments("http_get 不允许携带敏感请求头: \(key)")
+                }
                 if let text = value as? String {
                     request.setValue(text, forHTTPHeaderField: key)
                 }
@@ -91,16 +107,9 @@ public struct HTTPGetTool: Tool {
         return ToolResult(text: "HTTP \(http.statusCode) \(method) \(url.absoluteString)\n\n\(capped)")
     }
 
-    private static func isPrivateHost(_ host: String) -> Bool {
-        if host == "localhost" || host.hasSuffix(".local") || host == "::1" {
-            return true
-        }
-        let parts = host.split(separator: ".").compactMap { Int($0) }
-        guard parts.count == 4 else { return false }
-        if parts[0] == 127 || parts[0] == 10 { return true }
-        if parts[0] == 192 && parts[1] == 168 { return true }
-        if parts[0] == 172 && (16...31).contains(parts[1]) { return true }
-        if parts[0] == 169 && parts[1] == 254 { return true }
-        return false
-    }
+    /// 这些请求头可能携带凭据/伪造源站,默认禁止 http_get 外发。
+    private static let blockedHeaders: Set<String> = [
+        "authorization", "proxy-authorization", "cookie", "set-cookie",
+        "host", "forwarded", "x-forwarded-for", "x-forwarded-host", "x-real-ip",
+    ]
 }

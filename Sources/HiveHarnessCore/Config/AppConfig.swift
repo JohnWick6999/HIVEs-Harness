@@ -154,7 +154,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         public var enabled: Bool
         /// 监听端口(仅 127.0.0.1)
         public var port: Int
-        /// 可选 Bearer Token;空表示不校验
+        /// 必填 Bearer Token;空值不允许启动本地网关
         public var token: String
         /// 未指定 persona 时使用
         public var defaultPersona: String

@@ -63,6 +63,12 @@ public enum WorkMode: String, Codable, Sendable, Equatable, CaseIterable {
         "run_subagent", "run_subagent_cluster", "spawn_background_task",
     ]
 
+    /// 本地网关只读白名单:不写文件、不写记忆/任务面板、不启动子代理、不调用外部执行。
+    public static let gatewayReadOnlyTools: Set<String> = [
+        "read_file", "list_dir", "glob", "grep", "read_pdf",
+        "search_memory", "list_skills", "run_skill",
+    ]
+
     public static let externalExecutionTools: Set<String> = [
         "run_local_agent", "call_mcp", "shell", "http_get", "web_search",
         "office_read", "office_create", "office_export_pdf",
