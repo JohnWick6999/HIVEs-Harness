@@ -113,6 +113,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         public var reasoningEffort: ReasoningEffort
         /// 是否自动加载工作区项目规则(HIVE.md/AGENTS.md/CLAUDE.md/.hive/rules)。
         public var projectRulesEnabled: Bool
+        /// 文件级 Checkpoint 保留轮数(默认 100;超出后清理旧 manifest 与无引用 blob)。
+        public var checkpointRetentionLimit: Int
 
         public init(
             maxRounds: Int = 12,
@@ -122,7 +124,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
             autoEvolveSkills: Bool = true,
             clarificationMode: ClarificationMode = .balanced,
             reasoningEffort: ReasoningEffort = .medium,
-            projectRulesEnabled: Bool = true
+            projectRulesEnabled: Bool = true,
+            checkpointRetentionLimit: Int = 100
         ) {
             self.maxRounds = maxRounds
             self.systemPrompt = systemPrompt
@@ -132,11 +135,12 @@ public struct AppConfig: Codable, Sendable, Equatable {
             self.clarificationMode = clarificationMode
             self.reasoningEffort = reasoningEffort
             self.projectRulesEnabled = projectRulesEnabled
+            self.checkpointRetentionLimit = checkpointRetentionLimit
         }
 
         private enum CodingKeys: String, CodingKey {
             case maxRounds, systemPrompt, defaultPersona, workMode, autoEvolveSkills, clarificationMode, reasoningEffort
-            case projectRulesEnabled
+            case projectRulesEnabled, checkpointRetentionLimit
         }
 
         /// 兼容旧配置文件:workMode 缺失时按安全模式处理。
@@ -152,6 +156,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
             clarificationMode = try container.decodeIfPresent(ClarificationMode.self, forKey: .clarificationMode) ?? .balanced
             reasoningEffort = try container.decodeIfPresent(ReasoningEffort.self, forKey: .reasoningEffort) ?? .medium
             projectRulesEnabled = try container.decodeIfPresent(Bool.self, forKey: .projectRulesEnabled) ?? true
+            checkpointRetentionLimit = try container.decodeIfPresent(Int.self, forKey: .checkpointRetentionLimit) ?? 100
         }
     }
 

@@ -849,6 +849,7 @@ final class AppState {
             },
             clarificationMode: config.agent.clarificationMode,
             extraTools: mcpTools + skillTools + subagentTools + [CreatePluginTool(service: pluginStudio)],
+            workspaceCheckpointStore: WorkspaceCheckpointStore(retentionLimit: config.agent.checkpointRetentionLimit),
             skillCatalog: skillCatalogText
         )
         do {
@@ -955,6 +956,7 @@ final class AppState {
             },
             clarificationMode: config.agent.clarificationMode,
             extraTools: mcpTools + skillTools + subagentTools + [CreatePluginTool(service: pluginStudio)],
+            workspaceCheckpointStore: WorkspaceCheckpointStore(retentionLimit: config.agent.checkpointRetentionLimit),
             skillCatalog: skillCatalogText
         )
         do {

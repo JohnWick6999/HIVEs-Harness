@@ -11,10 +11,23 @@ struct RunHistoryView: View {
     @State private var isPlaying = false
     @State private var playTask: Task<Void, Never>?
     @State private var timelineTab: TimelineTab = .events
+    @State private var checkpoint: WorkspaceCheckpoint?
+    @State private var checkpointMessage: String?
+    @State private var checkpointError: String?
+    @State private var pendingRestore: CheckpointRestoreRequest?
 
     private enum TimelineTab: Hashable {
         case events
         case qa
+        case files
+    }
+
+    private struct CheckpointRestoreRequest: Identifiable {
+        let id = UUID()
+        let runID: String
+        let isTurn: Bool
+        let path: String?
+        let title: String
     }
 
     private var selected: RunRecord? {
@@ -37,6 +50,7 @@ struct RunHistoryView: View {
                     if let first = state.runs.first {
                         selectedID = first.id
                         replay = RunReplay(run: first, cursor: first.events.count)
+                        loadCheckpoint(for: first)
                     }
                 }
                 Button("关闭") { dismiss() }
@@ -100,20 +114,60 @@ struct RunHistoryView: View {
             if let first = state.runs.first {
                 selectedID = first.id
                 replay = RunReplay(run: first, cursor: first.events.count)
+                loadCheckpoint(for: first)
             }
         }
         .onChange(of: selectedID) { _, _ in
             stop()
             timelineTab = .events
+            checkpointMessage = nil
+            checkpointError = nil
             if let run = selected {
                 replay = RunReplay(run: run, cursor: run.events.count)
+                loadCheckpoint(for: run)
             } else {
                 replay = nil
+                checkpoint = nil
             }
         }
         .onDisappear {
             stop()
         }
+        .confirmationDialog(
+            pendingRestore?.title ?? "恢复检查点?",
+            isPresented: Binding(
+                get: { pendingRestore != nil },
+                set: { if !$0 { pendingRestore = nil } }
+            ),
+            presenting: pendingRestore
+        ) { request in
+            Button("恢复") { performRestore(request, force: false) }
+            Button("强制恢复(覆盖之后修改)", role: .destructive) { performRestore(request, force: true) }
+            Button("取消", role: .cancel) {}
+        } message: { request in
+            Text("将把工作区文件回退到本轮执行前。默认会校验文件当前内容;若本轮之后已被修改,恢复会被拒绝。强制恢复会覆盖这些后续修改。")
+        }
+    }
+
+    private func loadCheckpoint(for run: RunRecord) {
+        let store = WorkspaceCheckpointStore()
+        checkpoint = try? store.loadCheckpoint(runID: run.id)
+    }
+
+    private func performRestore(_ request: CheckpointRestoreRequest, force: Bool) {
+        let store = WorkspaceCheckpointStore()
+        do {
+            let report = request.isTurn
+                ? try store.restoreTurn(runID: request.runID, force: force)
+                : try store.restoreFile(runID: request.runID, relativePath: request.path ?? "", force: force)
+            checkpointMessage = "已恢复 \(report.restored.count) 个文件,删除 \(report.deleted.count) 个本轮新增文件" + (force ? "（强制）" : "")
+            checkpointError = nil
+            checkpoint = try? store.loadCheckpoint(runID: request.runID)
+        } catch {
+            checkpointError = error.localizedDescription
+            checkpointMessage = nil
+        }
+        pendingRestore = nil
     }
 
     private func replay(for run: RunRecord) -> RunReplay {
@@ -215,14 +269,15 @@ struct RunHistoryView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 Spacer()
-                if !qa.isEmpty {
+                if !qa.isEmpty || checkpoint != nil {
                     Picker("视图", selection: $timelineTab) {
                         Text("事件").tag(TimelineTab.events)
-                        Text("问答 \(qa.count)").tag(TimelineTab.qa)
+                        if !qa.isEmpty { Text("问答 \(qa.count)").tag(TimelineTab.qa) }
+                        if let checkpoint { Text("文件 \(checkpoint.entries.count)").tag(TimelineTab.files) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 150)
+                    .frame(width: 240)
                 }
             }
             .buttonStyle(.borderless)
@@ -230,7 +285,9 @@ struct RunHistoryView: View {
             .padding(.bottom, 8)
 
             Divider()
-            if !qa.isEmpty, timelineTab == .qa {
+            if timelineTab == .files, let checkpoint {
+                checkpointList(run, checkpoint: checkpoint)
+            } else if !qa.isEmpty, timelineTab == .qa {
                 qaList(qa)
             } else {
                 ScrollView {
@@ -244,6 +301,109 @@ struct RunHistoryView: View {
             }
         }
         .frame(minWidth: 520)
+    }
+
+    private func checkpointList(_ run: RunRecord, checkpoint: WorkspaceCheckpoint) -> some View {
+        let store = WorkspaceCheckpointStore()
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("文件检查点")
+                            .font(.caption.weight(.semibold))
+                        Text("本轮共 \(checkpoint.entries.count) 个文件变更 · 快照 \(checkpoint.manifestFileCount) 个文件 · \(checkpoint.completedAt.formatted(date: .omitted, time: .standard))")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !checkpoint.entries.isEmpty {
+                        Button("恢复整轮") {
+                            pendingRestore = CheckpointRestoreRequest(
+                                runID: run.id, isTurn: true, path: nil,
+                                title: "恢复本轮全部 \(checkpoint.entries.count) 个文件变更?"
+                            )
+                        }
+                        .disabled(checkpoint.truncated)
+                        .help(checkpoint.truncated ? "快照不完整,不能整轮恢复" : "恢复到本轮执行前;默认拒绝覆盖之后被修改的文件")
+                    }
+                    Button("刷新") { loadCheckpoint(for: run) }
+                }
+                if checkpoint.truncated {
+                    Text("本轮快照因文件数量/大小/二进制限制不完整;不建议整轮恢复,可逐文件审查。")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+                if let checkpointMessage {
+                    Text(checkpointMessage).font(.caption).foregroundStyle(.green)
+                }
+                if let checkpointError {
+                    Text(checkpointError).font(.caption).foregroundStyle(.red).textSelection(.enabled)
+                }
+                if checkpoint.entries.isEmpty {
+                    Text("本轮没有捕获到工作区文本文件变更。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                } else {
+                    ForEach(checkpoint.entries) { entry in
+                        checkpointEntry(entry, store: store, runID: run.id)
+                    }
+                }
+            }
+            .padding(12)
+        }
+    }
+
+    private func checkpointEntry(_ entry: WorkspaceCheckpointEntry, store: WorkspaceCheckpointStore, runID: String) -> some View {
+        let before = store.content(hash: entry.beforeHash) ?? ""
+        let after = store.content(hash: entry.afterHash) ?? ""
+        let change = FileChange(path: entry.relativePath, oldText: entry.beforeHash == nil ? nil : before, newText: after, language: URL(fileURLWithPath: entry.relativePath).pathExtension)
+        let diff = change.diff
+        let visibleDiff = Array(diff.prefix(40))
+        let kindColor: Color = entry.isAdded ? .green : (entry.isDeleted ? .red : .orange)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 7) {
+                Text(entry.changeKind)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(kindColor)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(kindColor.opacity(0.12), in: Capsule())
+                Text(entry.relativePath)
+                    .font(.caption.monospaced())
+                    .lineLimit(1)
+                Spacer()
+                if !entry.isAdded { Text("+\(change.addedLines)").font(.caption2).foregroundStyle(.green) }
+                if !entry.isDeleted { Text("−\(change.removedLines)").font(.caption2).foregroundStyle(.red) }
+                Button("恢复此文件") {
+                    pendingRestore = CheckpointRestoreRequest(
+                        runID: runID, isTurn: false, path: entry.relativePath,
+                        title: "恢复 \(entry.relativePath) 到本轮执行前?"
+                    )
+                }
+                .controlSize(.small)
+            }
+            if !visibleDiff.isEmpty {
+                VStack(alignment: .leading, spacing: 1) {
+                    ForEach(visibleDiff) { line in
+                        Text((line.kind == .added ? "+ " : line.kind == .removed ? "− " : "  ") + line.text)
+                            .font(.system(.caption2, design: .monospaced))
+                            .foregroundStyle(line.kind == .added ? .green : (line.kind == .removed ? .red : .secondary))
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if diff.count > visibleDiff.count {
+                        Text("… 其余 \(diff.count - visibleDiff.count) 行 diff")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .padding(7)
+                .background(.quaternary.opacity(0.2), in: RoundedRectangle(cornerRadius: 7))
+            }
+        }
+        .padding(9)
+        .hiveCard(padding: 0, corner: 10)
     }
 
     private func qaList(_ items: [RunQuestionAnswer]) -> some View {

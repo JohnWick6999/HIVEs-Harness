@@ -115,6 +115,8 @@ public actor AgentLoop {
     private let extraTools: [any Tool]
     /// 可选工具白名单;本地网关用它强制只读工具集。
     private let allowedToolNames: Set<String>?
+    /// 文件级 Checkpoint 存储;nil 表示不启用(测试/只读路径可关闭)。
+    private let workspaceCheckpointStore: WorkspaceCheckpointStore?
     /// 已启用技能的渐进披露索引(name + description),注入 system prompt
     private let skillCatalog: String
 
@@ -136,6 +138,7 @@ public actor AgentLoop {
         clientFactory: (@Sendable (ResolvedModel) -> any LLMClient)? = nil,
         extraTools: [any Tool] = [],
         allowedToolNames: Set<String>? = nil,
+        workspaceCheckpointStore: WorkspaceCheckpointStore? = nil,
         skillCatalog: String = ""
     ) {
         self.store = store
@@ -151,6 +154,7 @@ public actor AgentLoop {
         self.clientFactory = clientFactory
         self.extraTools = extraTools
         self.allowedToolNames = allowedToolNames
+        self.workspaceCheckpointStore = workspaceCheckpointStore
         self.skillCatalog = skillCatalog
     }
 
@@ -854,6 +858,23 @@ public actor AgentLoop {
             throw LLMError.invalidResponse
         }
         let streaming = yield != nil
+
+        // N3:本轮工具执行前快照工作区文本文件,结束时 diff 落盘;失败/中断也尽量 finalize。
+        var checkpointRecorder: WorkspaceCheckpointRecorder?
+        if let workspaceCheckpointStore,
+           let recorder = try? workspaceCheckpointStore.begin(
+            runID: recorder.id,
+            threadID: session.threadID,
+            persona: session.persona,
+            workspace: workspace
+           ) {
+            checkpointRecorder = recorder
+        }
+        defer {
+            if let checkpointRecorder {
+                _ = try? checkpointRecorder.finalize(status: "completed")
+            }
+        }
         var messages: [ChatMessage] = [.text(.system, session.systemPrompt)]
         if !session.dynamicContext.isEmpty,
            let lastUser = session.history.lastIndex(where: { $0.role == .user }) {

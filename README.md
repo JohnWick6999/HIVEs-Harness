@@ -20,6 +20,7 @@
 | 🛠️ 工具与审批 | 底部权限切换、按问题选工具、多工具并行、默认 12 轮 | ✅ |
 | 🛡️ 工作区命令沙箱 | sandbox 模式可在 Seatbelt 内运行白名单测试/构建命令;网络默认关闭、敏感读取/越界写/危险命令拦截、审批与运行台账 | ✅ |
 | 📜 项目规则 | 自动加载 `HIVE.md`/`AGENTS.md`/`CLAUDE.md`/`.hive/rules`;目录越深越优先;Context Bill 来源/条数;设置页查看/开关 | ✅ |
+| 🧷 文件检查点 | 每轮自动快照文本文件;运行日志「文件」页签看 diff;恢复单文件/整轮;hash 冲突保护、force、保留/GC | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -273,6 +274,19 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🧷 文件级 Checkpoint / Rewind（N3）
+
+每一轮 run 自动记录工作区文件变更，独立于 Git:
+
+- run 开始快照文本文件(内容寻址 blob)，结束 diff 出 `added` / `modified` / `deleted`
+- 运行日志 → 选中 run →「文件 N」页签查看行级 diff
+- 「恢复此文件」「恢复整轮」;默认校验当前 hash,如果文件在本轮之后又被修改,会拒绝恢复;确认框可显式强制覆盖
+- 整轮恢复先预检所有文件,有冲突不写入任何文件;截断快照禁用整轮恢复
+- 非 Git 工作区可用;自动覆盖 write/edit/run_command/shell 对文本文件的修改
+- 保留最近 100 轮(可配置 `checkpointRetentionLimit`),自动清理旧 manifest 与无引用 blob
+- 跳过隐藏文件、构建/依赖目录、symlink、二进制与 >1MB 文件;快照上限 3000 文件/8M 字符
+- 详细语义、限制与恢复流程:[docs/FILE_CHECKPOINTS.md](docs/FILE_CHECKPOINTS.md)
 
 ## 📜 项目规则层级（N2）
 
@@ -613,7 +627,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 298 tests in 59 suites passed
+# 304 tests in 60 suites passed
 ```
 
 ## 🔄 与旧版的关系
