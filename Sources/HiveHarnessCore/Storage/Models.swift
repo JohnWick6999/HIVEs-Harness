@@ -21,6 +21,8 @@ public struct ChatRecord: Codable, Sendable, Equatable, Identifiable {
 public enum MemoryStatus: String, Codable, Sendable, Equatable, CaseIterable {
     case active
     case pending
+    /// 已归档:不参与检索/上下文,但可恢复,不占用待复核收件箱。
+    case archived
 }
 
 /// 长期记忆条目,对齐原版 memories 表。

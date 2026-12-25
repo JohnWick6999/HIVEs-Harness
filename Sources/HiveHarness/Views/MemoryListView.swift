@@ -6,6 +6,7 @@ struct MemoryListView: View {
     @Environment(AppState.self) private var state
     @State private var newMemory = ""
     @State private var editing: MemoryItem?
+    @State private var showArchived = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -62,7 +63,7 @@ struct MemoryListView: View {
                 }
             }
 
-            if state.memories.isEmpty && state.pendingMemories.isEmpty {
+            if state.memories.isEmpty && state.pendingMemories.isEmpty && state.archivedMemories.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "brain")
                         .font(.system(size: 28))
@@ -118,6 +119,14 @@ struct MemoryListView: View {
                             .buttonStyle(.plain)
                             .help("编辑这条记忆")
                             Button {
+                                state.archiveMemory(memory)
+                            } label: {
+                                Image(systemName: "archivebox")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .help("归档记忆:不删除,不再参与检索/上下文,可恢复")
+                            Button {
                                 state.deleteMemory(memory)
                             } label: {
                                 Image(systemName: "trash")
@@ -127,6 +136,52 @@ struct MemoryListView: View {
                             .help("删除这条记忆")
                         }
                         .padding(.vertical, 2)
+                    }
+                }
+            }
+
+            if !state.archivedMemories.isEmpty {
+                DisclosureGroup(isExpanded: $showArchived) {
+                    ForEach(state.archivedMemories) { memory in
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(memory.content)
+                                    .font(.caption)
+                                    .textSelection(.enabled)
+                                HStack(spacing: 8) {
+                                    Text(sourceLabel(memory.sourceKind))
+                                    Text("置信 \(Int(memory.confidence * 100))%")
+                                    if memory.useCount > 0 { Text("检索 \(memory.useCount) 次") }
+                                }
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                            }
+                            Spacer(minLength: 4)
+                            Button("恢复") { state.restoreMemory(memory) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .help("恢复为 active,重新参与检索")
+                            Button {
+                                state.deleteMemory(memory)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .foregroundStyle(.red.opacity(0.7))
+                            }
+                            .buttonStyle(.plain)
+                            .help("彻底删除这条记忆")
+                        }
+                        .padding(.vertical, 2)
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "archivebox")
+                            .foregroundStyle(.secondary)
+                        Text("已归档 \(state.archivedMemories.count)")
+                            .font(.caption.weight(.semibold))
+                        Spacer()
+                        Text("不参与检索/上下文,可恢复")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }

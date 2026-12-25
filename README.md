@@ -189,6 +189,9 @@ Agent 内置 `http_get`(受审批保护的 HTTP GET):
 - 同 persona/kind 的规范化正文自动去重;手动添加相同内容可将 pending 提升为 active
 - `search_memory` / 上下文注入只读取 active 记忆
 - 手动添加与 `add_memory` 工具写入默认 active
+- 检索排序:词法命中 + 字符向量 + 置信度 + 时间衰减(30 天半衰期,最近使用优先) + 使用次数微加权
+- 记忆可「归档」:不删除、不参与检索/上下文;在「已归档」中可恢复或彻底删除
+- 检索 API 支持 `offset` 分页
 
 ## 🧾 Context Bill
 
@@ -562,7 +565,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 271 tests in 54 suites passed
+# 274 tests in 54 suites passed
 ```
 
 ## 🔄 与旧版的关系

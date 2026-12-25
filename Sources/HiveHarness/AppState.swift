@@ -1876,6 +1876,8 @@ final class AppState {
     var memories: [MemoryItem] = []
     /// 自动捕获、尚未复核的记忆;不会进入模型上下文。
     var pendingMemories: [MemoryItem] = []
+    /// 已归档记忆:不参与检索/上下文,可在设置中恢复。
+    var archivedMemories: [MemoryItem] = []
 
     func loadMemories() {
         memories = (try? store.listMemories(
@@ -1884,6 +1886,20 @@ final class AppState {
         pendingMemories = (try? store.listMemories(
             persona: selectedPersona, kind: "long_term", status: .pending, limit: 100
         )) ?? []
+        archivedMemories = (try? store.listMemories(
+            persona: selectedPersona, kind: "long_term", status: .archived, limit: 200
+        )) ?? []
+    }
+
+    /// 无损归档:不再参与检索/上下文,可从已归档恢复。
+    func archiveMemory(_ memory: MemoryItem) {
+        _ = try? store.archiveMemory(id: memory.id)
+        loadMemories()
+    }
+
+    func restoreMemory(_ memory: MemoryItem) {
+        _ = try? store.restoreMemory(id: memory.id)
+        loadMemories()
     }
 
     /// 采纳待复核记忆:进入 active,之后才参与检索注入。

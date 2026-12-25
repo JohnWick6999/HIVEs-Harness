@@ -23,6 +23,7 @@
 | P1-4b Memory v2a：待复核收件箱、采纳/忽略、规范化去重、自动记忆不直接注入 | ✅ | `cf33f29` |
 | P1-4c Memory v2b：FTS5 trigram 索引/触发器、active-only 混合检索、置信度微加权 | ✅ | `b057e2d` |
 | P1-4d Memory v2c：记忆注入收据（id/预览/检索分/置信度/来源）写入 Context Bill 并展示 | ✅ | `b80af6d` |
+| P1-4e Memory v2d：时间衰减/使用权重排序、无损归档/恢复、搜索 offset 分页 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -102,7 +103,10 @@
 - ⏳ Context Bill 发送前预览（当前显示最近一次请求）；文件内容来源与本地/云路由标注
 - ✅ Memory v2a：自动捕获进入待复核收件箱；采纳后才参与检索/上下文；同内容规范化去重；手动 active 可提升 pending
 - ✅ FTS5 trigram + 字符向量混合检索（FTS 命中加权、置信度微加权；FTS 不可用回退）
-- ⏳ Memory v2 剩余：重要性/时间衰减、搜索分页、过期/归档、删除会话时的记忆级联策略
+- ✅ 时间衰减（30 天半衰期，优先最近使用/创建）+ 使用次数微加权
+- ✅ 无损归档/恢复：archived 不参与检索/上下文，设置页可恢复或删除
+- ✅ `searchMemories` 支持 `offset` 分页
+- ⏳ Memory v2 剩余：自动过期策略、删除会话时的记忆级联/孤儿清理、管理页搜索框
 - ⏳ 会话 Handoff：把 DSH 的 Capsule 思路迁到 HIVE 会话续接 + DSH 式安全网（当前 HIVE 已有上下文压缩摘要）
 - ⏳ 工具轨迹索引：与 P0-1 台账共用存储，供检索与审计
 

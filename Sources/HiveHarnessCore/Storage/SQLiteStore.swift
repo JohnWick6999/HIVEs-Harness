@@ -383,7 +383,8 @@ public final class SQLiteStore: @unchecked Sendable {
         sourceThread: String? = nil,
         sourceKind: String = "manual",
         confidence: Double = 0.6,
-        status: MemoryStatus = .active
+        status: MemoryStatus = .active,
+        createdAt: Date? = nil
     ) throws -> Int64 {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return 0 }
@@ -391,6 +392,7 @@ public final class SQLiteStore: @unchecked Sendable {
         let embedding = TextEmbedding.hashVector(trimmed)
         let embeddingJSON = try encodeJSON(embedding)
         let metadataJSON = try encodeJSON(metadata ?? [:])
+        let createdTimestamp = createdAt.map { ISO8601DateFormatter().string(from: $0) } ?? now()
         lock.lock()
         defer { lock.unlock() }
         let existing = try queryLocked(
@@ -420,7 +422,7 @@ public final class SQLiteStore: @unchecked Sendable {
                 .text(trimmed),
                 .text(metadataJSON),
                 .text(embeddingJSON),
-                .text(now()),
+                .text(createdTimestamp),
                 .text(sourceThread ?? ""),
                 .text(sourceKind),
                 .real(confidence),
@@ -535,7 +537,7 @@ public final class SQLiteStore: @unchecked Sendable {
 
     /// 混合检索:FTS5 trigram 词法命中 + 字符向量余弦 + 置信度微加权。
     /// 只读取 active;pending/已忽略不参与。FTS 不可用或短查询时自动回退向量。
-    public func searchMemories(query: String, persona: String? = nil, topK: Int = 5) throws -> [MemoryItem] {
+    public func searchMemories(query: String, persona: String? = nil, topK: Int = 5, offset: Int = 0) throws -> [MemoryItem] {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let queryVector = TextEmbedding.hashVector(trimmedQuery)
         lock.lock()
@@ -567,8 +569,13 @@ public final class SQLiteStore: @unchecked Sendable {
             let stored = decodeJSONArray(raw) ?? []
             let cosine = stored.isEmpty ? 0 : TextEmbedding.cosine(queryVector, stored)
             let confidence = (row["confidence"] as? Double) ?? 0.6
-            // 词法命中权重 + 置信度微加权;分数用于排序,不代表概率。
-            let score = cosine + (lexicalMatch ? 0.35 : 0) + max(0, confidence - 0.5) * 0.1
+            let created = textValue(row["created_at"] ?? "")
+            let lastUsed = textValue(row["last_used_at"] ?? "")
+            let useCount = Int(intValue(row["use_count"] ?? 0))
+            // 词法命中 + 置信度 + 时间衰减(30 天半衰期)+ 使用次数微加权;分数用于排序,不代表概率。
+            let recency = Self.recencyWeight(createdAt: created, lastUsedAt: lastUsed.isEmpty ? nil : lastUsed)
+            let usageBoost = min(0.08, log1p(Double(useCount)) * 0.03)
+            let score = cosine + (lexicalMatch ? 0.35 : 0) + max(0, confidence - 0.5) * 0.1 + recency * 0.12 + usageBoost
             return MemoryItem(
                 id: intValue(row["id"] ?? 0),
                 persona: textValue(row["persona"] ?? ""),
@@ -585,7 +592,8 @@ public final class SQLiteStore: @unchecked Sendable {
                 status: MemoryStatus(rawValue: textValue(row["status"] ?? "active")) ?? .active
             )
         }
-        let result = scored.sorted { ($0.score ?? 0) > ($1.score ?? 0) }.prefix(topK).map { $0 }
+        let sorted = scored.sorted { ($0.score ?? 0) > ($1.score ?? 0) }
+        let result = Array(sorted.dropFirst(max(0, offset)).prefix(max(0, topK)))
         let timestamp = now()
         for item in result {
             _ = try? executeLocked(
@@ -594,6 +602,25 @@ public final class SQLiteStore: @unchecked Sendable {
             )
         }
         return result
+    }
+
+    /// 记忆新鲜度:最近使用优先,否则按创建时间;30 天半衰期。
+    static func recencyWeight(createdAt: String, lastUsedAt: String?) -> Double {
+        let formatter = ISO8601DateFormatter()
+        guard let date = formatter.date(from: lastUsedAt ?? createdAt) else { return 0.5 }
+        let ageDays = max(0, Date().timeIntervalSince(date) / 86_400)
+        return pow(0.5, ageDays / 30.0)
+    }
+
+    /// 归档记忆(不删除,不参与检索);恢复时回到 active。
+    @discardableResult
+    public func archiveMemory(id: Int64) throws -> Bool {
+        try setMemoryStatus(id: id, status: .archived)
+    }
+
+    @discardableResult
+    public func restoreMemory(id: Int64) throws -> Bool {
+        try setMemoryStatus(id: id, status: .active)
     }
 
     // MARK: - 检查点
