@@ -6,7 +6,7 @@
 
 项目前身为 Python 版 [ShizukuAgent](https://github.com/windbreake/ShizukuAgent),本仓库是 Swift 原生重写;内部代码名统一为 `HiveHarness`,产品展示名为 **HIVE's Harness**。
 
-> 后续研发、安全审计与评测路线见 [ROADMAP.md](ROADMAP.md)。
+> 后续研发、安全审计与评测路线见 [ROADMAP.md](ROADMAP.md);主流 Agent 能力差距与下一阶段开发策划见 [docs/AGENT_GAP_ANALYSIS.md](docs/AGENT_GAP_ANALYSIS.md)。
 
 ## ✨ 功能特性
 

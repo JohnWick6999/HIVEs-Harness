@@ -1,7 +1,8 @@
 # HIVE 研发路线图
 
 > 最后更新：2026-12-26
-> 来源：HIVE 功能/安全审计（2026-12-26）、近期 Agent 领域研究、预测任务面板需求。
+> 来源：HIVE 功能/安全审计（2026-12-26）、近期 Agent 领域研究、预测任务面板需求、主流 Agent 竞品差距评估。
+> 详细竞品对照与依据见 [docs/AGENT_GAP_ANALYSIS.md](docs/AGENT_GAP_ANALYSIS.md)。
 > 所有条目默认要求：`./scripts/build.sh`、`./scripts/test.sh` 通过；提交/推送前 `./scripts/check_secrets.sh` 与 `--history` 通过；App 可启动。
 
 ## 已完成基线
@@ -145,7 +146,50 @@
 2. 用私有回放评测比较“继续压缩 / 新建续体”的任务完成质量
 3. 若 DSH 侧稳定，再评估与 HIVE Capsule 的格式互通
 
+## 下一阶段开发策划（2026-12-26 竞品差距评估）
+
+> 完整对比矩阵、竞品参考链接与逐项验收见 [docs/AGENT_GAP_ANALYSIS.md](docs/AGENT_GAP_ANALYSIS.md)。
+> 结论：HIVE 的强项是本地优先 / 可审计 / 预测任务面板 / Context Bill / Memory v2 / EvalLab / 本地模型；最大缺口是**编码执行与交付闭环**——项目规则、受控命令执行、文件级回滚、Git/PR、并行 worktree、hooks/automations、仓库索引/LSP、CLI/IDE 入口。下一阶段先补闭环，不把 HIVE 做成“又一个云端 IDE”。
+
+### M1「可信编码闭环」（下一版优先，2–3 周，4 个可提交切片）
+
+| ID | 新能力 | 关键验收 | 优先级 |
+|---|---|---|---|
+| N1 | **工作区命令沙箱 + 策略引擎**：Seatbelt 优先，容器适配可选；sandbox 模式可跑项目白名单命令；网络默认关闭/allowlist；结构化 stdout/stderr/exit/timeout 进运行台账 | sandbox 下可跑测试；越界读写/联网/危险命令被拒；事件可回放；不破坏现有 282 测试 | P0 |
+| N2 | **项目指令/规则层级**：`.hive/rules/*.md` + `HIVE.md` + `AGENTS.md` + `CLAUDE.md`，按目录就近覆盖 | 嵌套规则优先级；Context Bill 显示规则来源/token；规则只读、不自动执行 | P0 |
+| N3 | **文件级 Checkpoint / Rewind**：每轮工作区 manifest + 受影响文件内容寻址快照；diff 审查；恢复单文件/整轮 | 非 Git 工作区可用；保留/GC 可配置；不覆盖用户未提交改动；有自动测试 | P0 |
+| N4 | **Git/PR 工作流**：branch/worktree/stage/commit/PR 草稿与创建（`gh`/GitHub MCP）、PR review 摘要；push/PR 显式审批 | 临时仓库 branch/commit/diff 测试；mock `gh` PR 测试；无远端可本地完成；审计事件完整 | P0 |
+| N5 | **安全收尾**：DNS pinning、gateway token 入 Keychain、`http_get` taint/egress 约束，与 N1 网络策略复用 | 复用现有 SSRF/网关测试矩阵；新增 egress/taint/Keychain 测试 | P0 |
+
+依赖：**N1 → N2 → N3 → N4**；N5 与 N1 并行，优先网络/凭据边界。
+
+### M2「自动化与可观测」（M1 后）
+
+- **N6 Hooks + 本地 Automations**：`run.start` / `tool.before|after` / `file.write` / `test.finish` / `git.commit` 事件；定时/文件监听/Git hook；本地 scheduler；默认关闭、需授权、全审计（对标 Claude Code Hooks、OpenHands Automations）
+- **N7 仓库索引 / 符号 / LSP 诊断**：增量 repo map + 符号/引用（优先本机 SourceKit/LSP，缺省 ripgrep）；诊断回填 AgentLoop；Context Bill 新增仓库地图分项
+- **N8 受控浏览器 / Computer Use**：先做域名 allowlist + 逐动作审批 + 截图/DOM 摘要/下载隔离的浏览器工具，再接 Mac CUA（沿用 P2 安全边界）
+- **N9 CLI / Headless / IDE 桥**：`hive run --workspace --json`、`hive serve`（JSON-RPC/HTTP）、JSONL 事件流；复用 AgentLoop/台账/审批，区分只读网关与受控工作区执行
+- **N10 Eval 2.0 + 成本 Governor**：真实模型重跑/A-B、pass^k、LLM judge、失败→回归；价格表、运行前预算、超限暂停/切换、成本报表；OTel/trace 导出与 CI 门禁
+- **N11 产物台账 + Handoff + 供应链安全**：产物版本/hash/来源/保留期；HIVE Capsule 与 DSH Handoff 互通；插件/技能权限清单、哈希/签名、隔离/回滚（保持只执行声明式插件）
+- **N12 worktree 并行 Agent 团队**（M2/M3 交界）：2–4 个编码 agent 独立 worktree；共享预测任务面板为任务板；预算/并发/暂停恢复；合并审查与冲突解决
+
+### M3「平台化」（探索，不承诺时间）
+
+- 可选远程执行器（SSH/Docker/CI）、端到端加密同步、Web/移动只读控制面、团队策略包
+- Slack/飞书/企业微信/Notion/Linear/Webhook connector；声明式 connector + automations
+- 本地视觉/演示文稿/语音多模态闭环；按任务/隐私/成本路由本地与云模型
+- 可视化 workflow builder 评估后再定；**不作为近期承诺**（HIVE 差异化是本地原生、可审计、可编程、长任务）
+
+### 明确不做 / 保持差异化
+
+- 不强制云；云端是可选执行面，本地优先不变
+- 不默认开放宿主机 shell/网络；新能力一律带最小权限、审批租约、审计和可回滚
+- 不执行任意 Cordis/TS 插件；维持声明式插件 + 权限清单/签名/隔离
+- 不把“拖拽画布”当核心护城河；优先把 Agent 循环做可靠
+
 ## 推荐执行顺序
+
+已完成阶段（P0/P1/P2 基础）：
 
 ```text
 P0-1 持久运行台账  →  P0-2 SSRF/网关  →  P1-2 预测面板迭代 3
@@ -153,6 +197,20 @@ P0-1 持久运行台账  →  P0-2 SSRF/网关  →  P1-2 预测面板迭代 3
    私有评测 Lab ←—— 用 P0-1 的轨迹与失败样本
         ↓
 P1-4 上下文/记忆 → P1-5 产物 → P2 Computer Use / Governor
+```
+
+下一阶段（2026-12-26 竞品差距评估后重排）：
+
+```text
+M1 可信编码闭环:
+N1 工作区命令沙箱 → N2 项目规则 → N3 文件 Checkpoint → N4 Git/PR → N5 安全收尾
+        ↓
+M2 自动化与可观测:
+N6 Hooks/Automations → N7 仓库索引/LSP → N8 受控浏览器 → N9 CLI/IDE 桥
+→ N10 Eval 2.0/成本 Governor → N11 产物台账/Handoff/供应链安全
+        ↓
+M3 平台化:
+N12 worktree 并行 Agent 团队 → 远程/团队/多模态(可选，不强制云)
 ```
 
 每完成一项：更新本文件状态 / 提交记录 / README 验证计数 / 保留回滚点。
