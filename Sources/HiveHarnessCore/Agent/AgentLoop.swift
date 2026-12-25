@@ -548,6 +548,7 @@ public actor AgentLoop {
             SymbolSearchTool(workspace: workspace),
             DiagnosticsTool(workspace: workspace, service: diagnosticsService ?? DiagnosticsService()),
             BrowserOpenTool(workspace: workspace, globallyEnabled: config.agent.browserEnabled),
+            BrowserInteractTool(workspace: workspace, globallyEnabled: config.agent.browserEnabled),
             EditFileTool(workspace: workspace, policy: policy),
             ReadPDFTool(workspace: workspace, policy: policy),
             WebSearchTool(),
@@ -1211,6 +1212,25 @@ public actor AgentLoop {
     }
 
     /// 执行单个工具调用,统一产出轨迹与回填消息。
+    /// browser_interact 审批展示时隐藏 type 步骤的文本(可能包含密码等敏感输入)。
+    private static func redactedBrowserArguments(_ raw: String) -> String {
+        guard let data = raw.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data),
+              var dict = object as? [String: Any],
+              var steps = dict["steps"] as? [[String: Any]]
+        else { return raw }
+        for index in steps.indices {
+            if let text = steps[index]["text"] as? String {
+                steps[index]["text"] = "*** (\(text.count) chars)"
+            }
+        }
+        dict["steps"] = steps
+        guard let redacted = try? JSONSerialization.data(withJSONObject: dict, options: [.sortedKeys]),
+              let text = String(data: redacted, encoding: .utf8)
+        else { return raw }
+        return text
+    }
+
     /// N7b: 自动诊断。只记录/回填 errors/warnings;服务不可用时静默跳过,不阻塞工具流程。
     private func runAutoDiagnostics(paths: [String], recorder: RunRecorder) async -> String? {
         let urls = Array(paths.prefix(4)).map { workspace.appendingPathComponent($0) }
@@ -1357,9 +1377,12 @@ public actor AgentLoop {
             } else {
                 taintNote = ""
             }
+            let approvalArguments = call.name == "browser_interact"
+                ? Self.redactedBrowserArguments(argumentText)
+                : argumentText
             let decision = await askApproval(
                 .toolExecution,
-                detail: "\(call.name)\n\(argumentText)\(taintNote)",
+                detail: "\(call.name)\n\(approvalArguments)\(taintNote)",
                 subject: ApprovalTarget.describe(tool: call.name, arguments: call.arguments),
                 forcePrompt: forceFresh
             )

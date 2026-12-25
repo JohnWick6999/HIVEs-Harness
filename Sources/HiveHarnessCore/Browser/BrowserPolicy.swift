@@ -241,6 +241,93 @@ public struct BrowserPage: Sendable, Equatable {
     }
 }
 
+/// 浏览器交互步骤(N8b)。步骤只允许受控动作,不允许任意 JS。
+public struct BrowserStep: Codable, Sendable, Equatable {
+    public var type: String
+    public var selector: String?
+    public var text: String?
+    public var clear: Bool?
+    public var key: String?
+    public var direction: String?
+    public var amount: Int?
+    public var ms: Int?
+
+    public init(
+        type: String, selector: String? = nil, text: String? = nil, clear: Bool? = nil,
+        key: String? = nil, direction: String? = nil, amount: Int? = nil, ms: Int? = nil
+    ) {
+        self.type = type
+        self.selector = selector
+        self.text = text
+        self.clear = clear
+        self.key = key
+        self.direction = direction
+        self.amount = amount
+        self.ms = ms
+    }
+}
+
+public enum BrowserStepError: Error, LocalizedError, Equatable {
+    case invalid(String)
+    public var errorDescription: String? {
+        switch self {
+        case .invalid(let reason): return "browser_interact 步骤无效: \(reason)"
+        }
+    }
+}
+
+public enum BrowserStepValidator {
+    public static let maxSteps = 12
+    public static let allowedKeys: Set<String> = ["Enter", "Tab", "Escape", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
+
+    /// 校验并返回不含输入文本的步骤摘要(用于结果/审批展示,避免把密码写入台账)。
+    public static func validate(_ steps: [BrowserStep]) throws -> [String] {
+        guard !steps.isEmpty else { throw BrowserStepError.invalid("至少需要一个步骤") }
+        guard steps.count <= maxSteps else { throw BrowserStepError.invalid("最多 \(maxSteps) 步") }
+        var summaries: [String] = []
+        for (index, step) in steps.enumerated() {
+            let number = index + 1
+            switch step.type.lowercased() {
+            case "click":
+                let selector = (step.selector ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !selector.isEmpty, selector.count <= 300 else {
+                    throw BrowserStepError.invalid("第 \(number) 步 click 需要 selector(≤300 字符)")
+                }
+                summaries.append("click \(selector)")
+            case "type":
+                let selector = (step.selector ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !selector.isEmpty, selector.count <= 300 else {
+                    throw BrowserStepError.invalid("第 \(number) 步 type 需要 selector(≤300 字符)")
+                }
+                let text = step.text ?? ""
+                guard text.count <= 4_000 else { throw BrowserStepError.invalid("第 \(number) 步 type 文本过长(≤4000)") }
+                summaries.append("type \(selector) (\(text.count) chars)")
+            case "press":
+                let key = step.key ?? ""
+                guard allowedKeys.contains(key) else {
+                    throw BrowserStepError.invalid("第 \(number) 步 press 仅支持: \(allowedKeys.sorted().joined(separator: ", "))")
+                }
+                summaries.append("press \(key)")
+            case "wait":
+                let ms = step.ms ?? 500
+                guard (0...5_000).contains(ms) else { throw BrowserStepError.invalid("第 \(number) 步 wait ms 必须在 0...5000") }
+                summaries.append("wait \(ms)ms")
+            case "scroll":
+                let direction = (step.direction ?? "down").lowercased()
+                guard direction == "down" || direction == "up" else {
+                    throw BrowserStepError.invalid("第 \(number) 步 scroll direction 仅支持 up/down")
+                }
+                let amount = step.amount ?? 600
+                guard (0...4_000).contains(amount) else { throw BrowserStepError.invalid("第 \(number) 步 scroll amount 必须在 0...4000") }
+                summaries.append("scroll \(direction) \(amount)")
+            default:
+                throw BrowserStepError.invalid("第 \(number) 步不支持的动作: \(step.type)(可用 click/type/press/wait/scroll)")
+            }
+        }
+        return summaries
+    }
+}
+
 public enum BrowserError: Error, LocalizedError, Equatable {
     case notEnabled
     case chromeUnavailable(String)
@@ -249,6 +336,7 @@ public enum BrowserError: Error, LocalizedError, Equatable {
     case websocketFailed(String)
     case navigationFailed(String)
     case cdpError(String)
+    case actionFailed(String)
     case timeout
     case noPage
 
@@ -261,6 +349,7 @@ public enum BrowserError: Error, LocalizedError, Equatable {
         case .websocketFailed(let reason): return "Chrome DevTools WebSocket 失败: \(reason)"
         case .navigationFailed(let reason): return "浏览器导航失败: \(reason)"
         case .cdpError(let reason): return "浏览器协议错误: \(reason)"
+        case .actionFailed(let reason): return "浏览器交互失败: \(reason)"
         case .timeout: return "浏览器操作超时"
         case .noPage: return "未找到 Chrome 页面目标"
         }
@@ -275,4 +364,26 @@ public protocol BrowserDriver: Sendable {
         configuration: BrowserConfiguration,
         artifactsDirectory: URL
     ) async throws -> BrowserPage
+
+    /// 同一页面内执行多步受控交互(click/type/press/wait/scroll),返回操作后的页面摘要。
+    func interact(
+        url: URL,
+        policy: BrowserPolicy,
+        configuration: BrowserConfiguration,
+        artifactsDirectory: URL,
+        steps: [BrowserStep]
+    ) async throws -> BrowserPage
+}
+
+public extension BrowserDriver {
+    func interact(
+        url: URL,
+        policy: BrowserPolicy,
+        configuration: BrowserConfiguration,
+        artifactsDirectory: URL,
+        steps: [BrowserStep]
+    ) async throws -> BrowserPage {
+        // 测试 mock 默认沿用 open;真实 ChromeCDPDriver 覆盖。
+        try await open(url: url, policy: policy, configuration: configuration, artifactsDirectory: artifactsDirectory)
+    }
 }

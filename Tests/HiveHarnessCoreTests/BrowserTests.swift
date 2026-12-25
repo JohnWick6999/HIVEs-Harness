@@ -269,3 +269,193 @@ private final class BrowserApprovalLog: @unchecked Sendable {
     var requests: [ApprovalRequest] { lock.lock(); defer { lock.unlock() }; return _requests }
     func record(_ request: ApprovalRequest) { lock.lock(); _requests.append(request); lock.unlock() }
 }
+
+private final class InteractRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _steps: [BrowserStep] = []
+    private var _urls: [URL] = []
+    func record(url: URL, steps: [BrowserStep]) { lock.lock(); _urls.append(url); _steps.append(contentsOf: steps); lock.unlock() }
+    var steps: [BrowserStep] { lock.lock(); defer { lock.unlock() }; return _steps }
+    var urls: [URL] { lock.lock(); defer { lock.unlock() }; return _urls }
+}
+
+private struct MockInteractDriver: BrowserDriver {
+    let recorder: InteractRecorder
+    let error: BrowserError?
+    func open(url: URL, policy: BrowserPolicy, configuration: BrowserConfiguration, artifactsDirectory: URL) async throws -> BrowserPage {
+        try await interact(url: url, policy: policy, configuration: configuration, artifactsDirectory: artifactsDirectory, steps: [])
+    }
+    func interact(url: URL, policy: BrowserPolicy, configuration: BrowserConfiguration, artifactsDirectory: URL, steps: [BrowserStep]) async throws -> BrowserPage {
+        if let error { throw error }
+        try FileManager.default.createDirectory(at: artifactsDirectory, withIntermediateDirectories: true)
+        let shot = artifactsDirectory.appendingPathComponent("screenshot.png")
+        try Data([0x89, 0x50, 0x4E, 0x47]).write(to: shot)
+        recorder.record(url: url, steps: steps)
+        return BrowserPage(
+            finalURL: URL(string: "https://example.com/after")!, title: "Interacted Page",
+            text: "result text", screenshotPath: shot.path,
+            blockedRequests: ["https://evil.test/a (blocked)"]
+        )
+    }
+}
+
+@Suite("N8b 浏览器交互", .serialized)
+struct BrowserInteractTests {
+    @Test("步骤校验: click/type/press/wait/scroll; 摘要不含输入文本; 非法拒绝")
+    func stepValidation() throws {
+        let steps: [BrowserStep] = [
+            BrowserStep(type: "type", selector: "input[name=pw]", text: "super-secret", clear: true),
+            BrowserStep(type: "click", selector: "button.submit"),
+            BrowserStep(type: "press", key: "Enter"),
+            BrowserStep(type: "wait", ms: 300),
+            BrowserStep(type: "scroll", direction: "down", amount: 700),
+        ]
+        let summaries = try BrowserStepValidator.validate(steps)
+        #expect(summaries.count == 5)
+        #expect(summaries[0] == "type input[name=pw] (12 chars)")
+        #expect(summaries[1] == "click button.submit")
+        #expect(summaries[2] == "press Enter")
+        #expect(summaries[3] == "wait 300ms")
+        #expect(summaries[4] == "scroll down 700")
+        #expect(!summaries.joined().contains("super-secret"))
+
+        let invalid: [[BrowserStep]] = [
+            [],
+            Array(repeating: BrowserStep(type: "wait", ms: 10), count: 13),
+            [BrowserStep(type: "click")],
+            [BrowserStep(type: "click", selector: String(repeating: "a", count: 301))],
+            [BrowserStep(type: "type", selector: "#x", text: String(repeating: "a", count: 4_001))],
+            [BrowserStep(type: "press", key: "F12")],
+            [BrowserStep(type: "wait", ms: 6_000)],
+            [BrowserStep(type: "scroll", direction: "left")],
+            [BrowserStep(type: "scroll", amount: 9_999)],
+            [BrowserStep(type: "eval", selector: "1")],
+        ]
+        for bad in invalid {
+            #expect(throws: BrowserStepError.self) {
+                _ = try BrowserStepValidator.validate(bad)
+            }
+        }
+    }
+
+    @Test("browser_interact: 多步执行/摘要脱敏/双开关与 allowlist/错误映射")
+    func interactTool() async throws {
+        let ws = try browserWorkspace(browserConfigJSON(["example.com"]))
+        defer { try? FileManager.default.removeItem(at: ws) }
+        let artifacts = ws.appendingPathComponent("artifacts", isDirectory: true)
+        let recorder = InteractRecorder()
+        let tool = BrowserInteractTool(
+            workspace: ws, globallyEnabled: true,
+            driver: MockInteractDriver(recorder: recorder, error: nil), artifactsRoot: artifacts
+        )
+        let rawSteps: [[String: Any]] = [
+            ["type": "type", "selector": "input[name=password]", "text": "p@ssw0rd", "clear": true],
+            ["type": "click", "selector": "button.submit"],
+            ["type": "press", "key": "Enter"],
+            ["type": "wait", "ms": 100],
+            ["type": "scroll", "direction": "down", "amount": 300],
+        ]
+        let result = try await tool.run(arguments: [
+            "url": AnyCodable("https://example.com/login"),
+            "steps": AnyCodable(rawSteps),
+        ])
+        #expect(recorder.urls.map(\.absoluteString) == ["https://example.com/login"])
+        #expect(recorder.steps.map(\.type) == ["type", "click", "press", "wait", "scroll"])
+        #expect(result.text.contains("Browser: Interacted Page"))
+        #expect(result.text.contains("URL: https://example.com/after"))
+        #expect(result.text.contains("Steps: 5/5"))
+        #expect(result.text.contains("type input[name=password] (8 chars)"))
+        #expect(result.text.contains("click button.submit"))
+        #expect(result.text.contains("result text"))
+        #expect(!result.text.contains("p@ssw0rd"), "typed text must not be echoed in summary")
+        #expect(result.text.contains("Blocked requests: 1"))
+
+        // 非法 steps
+        await #expect(throws: ToolError.self) {
+            _ = try await tool.run(arguments: ["url": AnyCodable("https://example.com/"), "steps": AnyCodable([["type": "press", "key": "F12"]])])
+        }
+        await #expect(throws: ToolError.self) {
+            _ = try await tool.run(arguments: ["url": AnyCodable("https://example.com/"), "steps": AnyCodable([])])
+        }
+        // 非 allowlist / 全局关闭
+        await #expect(throws: ToolError.self) {
+            _ = try await tool.run(arguments: ["url": AnyCodable("https://evil.test/"), "steps": AnyCodable(rawSteps)])
+        }
+        let disabled = BrowserInteractTool(workspace: ws, globallyEnabled: false, driver: MockInteractDriver(recorder: recorder, error: nil), artifactsRoot: artifacts)
+        await #expect(throws: ToolError.self) {
+            _ = try await disabled.run(arguments: ["url": AnyCodable("https://example.com/"), "steps": AnyCodable(rawSteps)])
+        }
+        // driver 错误
+        let failing = BrowserInteractTool(workspace: ws, globallyEnabled: true, driver: MockInteractDriver(recorder: recorder, error: .actionFailed("步骤 1 click 失败: selector not found")), artifactsRoot: artifacts)
+        await #expect(throws: ToolError.self) {
+            _ = try await failing.run(arguments: ["url": AnyCodable("https://example.com/"), "steps": AnyCodable(rawSteps)])
+        }
+
+        #expect(WorkMode.full.allows(tool: "browser_interact"))
+        #expect(!WorkMode.sandbox.allows(tool: "browser_interact"))
+        #expect(WorkMode.requiresExecutionApproval(for: "browser_interact"))
+        #expect(EgressGuard.alwaysRequiresFreshApproval(tool: "browser_interact"))
+        let specs = [ToolSpec(name: "browser_interact", description: "b"), ToolSpec(name: "read_file", description: "r")]
+        #expect(ToolSelector.select(specs: specs, query: "用浏览器输入并点击", mode: .full).map(\.name).contains("browser_interact"))
+    }
+
+    @Test("AgentLoop: browser_interact 逐动作审批且审批 detail 隐藏输入文本")
+    func approvalRedaction() async throws {
+        var config = AppConfig.default
+        config.agent.workMode = .full
+        let log = BrowserApprovalLog()
+        let fixture = try makeAgentFixture(
+            responses: [
+                LLMResponse(content: "", toolCalls: [ToolCall(
+                    name: "browser_interact",
+                    arguments: ##"{"url":"https://example.com/login","steps":[{"type":"type","selector":"#pw","text":"secret123"},{"type":"click","selector":"#go"}]}"##
+                )]),
+                LLMResponse(content: "完成"),
+            ],
+            config: config,
+            approvalHandler: { request in log.record(request); return .once },
+            toolsOverride: [BrowserFakeTool(name: "browser_interact", payload: "done")]
+        )
+        let result = try await fixture.loop.invoke(message: "用浏览器输入并点击")
+        #expect(result.reply == "完成")
+        #expect(log.requests.count == 1)
+        let request = try #require(log.requests.first)
+        #expect(request.forcePrompt)
+        #expect(request.detail.contains("[browser policy]"))
+        #expect(request.detail.contains("*** (9 chars)"))
+        #expect(!request.detail.contains("secret123"), "approval detail must not leak typed text")
+        let events = try fixture.store.listRuns(persona: "assistant", limit: 5).first?.events ?? []
+        let approval = try #require(events.first { $0.kind == .approval })
+        #expect(approval.metadata["policy"] == "browser_each_action")
+    }
+
+    @Test(
+        "真实 Chrome 交互: httpbin 表单 type/click/submit",
+        .enabled(if: ProcessInfo.processInfo.environment["HIVE_BROWSER_LIVE"] == "1")
+    )
+    func liveInteract() async throws {
+        let ws = try browserWorkspace(browserConfigJSON(["httpbin.org"]))
+        defer { try? FileManager.default.removeItem(at: ws) }
+        let artifacts = ws.appendingPathComponent("artifacts", isDirectory: true)
+        let tool = BrowserInteractTool(workspace: ws, globallyEnabled: true, artifactsRoot: artifacts)
+        let steps: [[String: Any]] = [
+            ["type": "type", "selector": "input[name=\"custname\"]", "text": "HIVE Browser", "clear": true],
+            ["type": "click", "selector": "input[name=\"size\"][value=\"medium\"]"],
+            ["type": "click", "selector": "button"],
+            ["type": "wait", "ms": 1000],
+        ]
+        let result = try await tool.run(arguments: [
+            "url": AnyCodable("https://httpbin.org/forms/post"),
+            "steps": AnyCodable(steps),
+        ])
+        print("BROWSER_INTERACT_LIVE_RESULT: \(result.text.prefix(600))")
+        #expect(result.text.contains("Steps: 4/4"))
+        #expect(result.text.contains("https://httpbin.org/post"))
+        #expect(result.text.contains("HIVE Browser"))
+        let marker = "Screenshot: "
+        let line = result.text.split(separator: "\n").first { $0.hasPrefix(marker) }.map(String.init) ?? ""
+        let path = String(line.dropFirst(marker.count))
+        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+        #expect(Array(data.prefix(4)) == [0x89, 0x50, 0x4E, 0x47])
+    }
+}

@@ -28,6 +28,7 @@
 | 🗺️ 仓库地图（N7a） | 增量符号索引、repo map 注入上下文/Context Bill、repo_map/symbol_search 只读工具 | ✅ |
 | 🩺 诊断 / LSP（N7b） | SourceKit-LSP 真实诊断、`diagnostics` 工具、写后自动诊断回填 AgentLoop、diagnostic 台账事件 | ✅ |
 | 🌐 受控浏览器（N8a） | Chrome headless + CDP;双开关+域名 allowlist;逐动作强制审批;Fetch 拦截全部请求;隔离 profile/禁下载;DOM 摘要+截图 | ✅ |
+| 🖱️ 浏览器交互（N8b） | `browser_interact` click/type/press/wait/scroll 多步;步骤校验;输入文本审批脱敏;真实 httpbin 表单提交 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -288,9 +289,10 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - 仅完全控制模式;`browser_open` 每次动作强制审批(不复用租约);浏览器内容标记 taint,后续联网需新鲜审批
 - Chrome headless + CDP:导航预检(allowlist+公网)、`Fetch.enable` 拦截**所有**导航/重定向/子请求(非 allowlist/localhost/私网/IP 直连一律 failRequest)、初始 host IP pin、独立临时 profile、禁止下载
 - 返回标题/可见文本/最终 URL/PNG 截图路径/被拦截请求;不返回原始 HTML/cookie;截图在应用支持目录 `browser/artifacts/<uuid>/`
-- 真实 Chrome 验收:`HIVE_BROWSER_LIVE=1 ./scripts/test.sh --filter BrowserTests` → example.com `Example Domain` + PNG ~1.7s
+- `browser_interact`:同一页面内最多 12 步 click/type/press/wait/scroll;仅声明式动作,不执行任意 JS;步骤摘要/审批 detail 隐藏输入文本(但 tool trace 仍记原始参数,勿输入真实密钥)
+- 真实 Chrome 验收:`HIVE_BROWSER_LIVE=1 ./scripts/test.sh --filter Browser` → example.com `Example Domain` + PNG(~1.7s) + httpbin 表单提交 `/post`(~4.1s),9/9
 - 示例:[browser.example.json](docs/browser.example.json);完整安全边界/限制:[docs/BROWSER.md](docs/BROWSER.md)
-- ⏳ N8b 交互动作(click/type)/多步会话/隔离下载/Mac CUA 待续
+- 待续:跨调用持久会话/隔离下载/Mac CUA
 
 ## 🩺 诊断 / SourceKit-LSP（N7b）
 
@@ -706,7 +708,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 348 tests in 69 suites passed
+# 352 tests in 70 suites passed
 ```
 
 ## 🔄 与旧版的关系

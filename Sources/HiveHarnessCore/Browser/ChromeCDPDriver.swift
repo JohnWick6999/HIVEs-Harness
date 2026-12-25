@@ -256,6 +256,33 @@ public struct ChromeCDPDriver: BrowserDriver {
         configuration: BrowserConfiguration,
         artifactsDirectory: URL
     ) async throws -> BrowserPage {
+        try await perform(
+            url: url, policy: policy, configuration: configuration,
+            artifactsDirectory: artifactsDirectory, steps: []
+        )
+    }
+
+    public func interact(
+        url: URL,
+        policy: BrowserPolicy,
+        configuration: BrowserConfiguration,
+        artifactsDirectory: URL,
+        steps: [BrowserStep]
+    ) async throws -> BrowserPage {
+        try await perform(
+            url: url, policy: policy, configuration: configuration,
+            artifactsDirectory: artifactsDirectory, steps: steps
+        )
+    }
+
+    private func perform(
+        url: URL,
+        policy: BrowserPolicy,
+        configuration: BrowserConfiguration,
+        artifactsDirectory: URL,
+        steps: [BrowserStep]
+    ) async throws -> BrowserPage {
+        if !steps.isEmpty { _ = try BrowserStepValidator.validate(steps) }
         guard FileManager.default.isExecutableFile(atPath: chromePath) else {
             throw BrowserError.chromeUnavailable(chromePath)
         }
@@ -362,6 +389,14 @@ public struct ChromeCDPDriver: BrowserDriver {
             // 给异步 DOM 更新一点时间(仍受总超时约束)。
             try? await Task.sleep(nanoseconds: 250_000_000)
 
+            // N8b: 在已加载页面内执行受控交互步骤(同一隔离 profile/同一页面)。
+            for (index, step) in steps.enumerated() {
+                try await performStep(step, index: index, client: client)
+            }
+            if !steps.isEmpty {
+                try? await Task.sleep(nanoseconds: 600_000_000)
+            }
+
             let script = """
             (() => ({
               title: document.title || '',
@@ -409,6 +444,98 @@ public struct ChromeCDPDriver: BrowserDriver {
         } catch {
             await client.close()
             throw error
+        }
+    }
+
+    // MARK: - N8b 受控交互步骤
+
+    private func actionExpression(step: BrowserStep) throws -> String {
+        let payload: [String: Any] = [
+            "kind": step.type.lowercased(),
+            "selector": step.selector ?? "",
+            "text": step.text ?? "",
+            "clear": step.clear ?? true,
+            "amount": step.amount ?? 600,
+        ]
+        let data = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
+        let json = String(data: data, encoding: .utf8) ?? "{}"
+        return """
+        (() => { try {
+          const p = \(json);
+          if (p.kind === 'scroll') { window.scrollBy(0, p.amount); return {ok:true}; }
+          const el = document.querySelector(p.selector);
+          if (!el) return {ok:false, error:'selector not found'};
+          if (typeof el.scrollIntoView === 'function') el.scrollIntoView({block:'center'});
+          if (p.kind === 'click') {
+            if (el.disabled) return {ok:false, error:'element disabled'};
+            if (typeof el.focus === 'function') el.focus();
+            el.click();
+            return {ok:true};
+          }
+          if (p.kind === 'type') {
+            if (typeof el.focus === 'function') el.focus();
+            const value = p.clear ? p.text : ((el.value || '') + p.text);
+            const proto = Object.getPrototypeOf(el);
+            const desc = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
+            if (desc && desc.set) desc.set.call(el, value); else el.value = value;
+            el.dispatchEvent(new Event('input', {bubbles:true}));
+            el.dispatchEvent(new Event('change', {bubbles:true}));
+            return {ok:true};
+          }
+          return {ok:false, error:'unsupported action'};
+        } catch (e) { return {ok:false, error:String(e)}; } })()
+        """
+    }
+
+    private func performStep(_ step: BrowserStep, index: Int, client: CDPClient) async throws {
+        let number = index + 1
+        switch step.type.lowercased() {
+        case "wait":
+            let ms = min(5_000, max(0, step.ms ?? 500))
+            try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
+        case "press":
+            let key = step.key ?? "Enter"
+            let mapping: [String: (code: String, vk: Int, text: String?)] = [
+                "Enter": ("Enter", 13, "\r"),
+                "Tab": ("Tab", 9, nil),
+                "Escape": ("Escape", 27, nil),
+                "Backspace": ("Backspace", 8, nil),
+                "ArrowUp": ("ArrowUp", 38, nil),
+                "ArrowDown": ("ArrowDown", 40, nil),
+                "ArrowLeft": ("ArrowLeft", 37, nil),
+                "ArrowRight": ("ArrowRight", 39, nil),
+            ]
+            guard let mapped = mapping[key] else {
+                throw BrowserError.actionFailed("步骤 \(number) press 不支持按键 \(key)")
+            }
+            var down: [String: Any] = [
+                "type": "keyDown", "key": key, "code": mapped.code,
+                "windowsVirtualKeyCode": mapped.vk, "nativeVirtualKeyCode": mapped.vk,
+            ]
+            if let text = mapped.text { down["text"] = text }
+            _ = try? await client.send("Input.dispatchKeyEvent", params: down)
+            _ = try? await client.send("Input.dispatchKeyEvent", params: [
+                "type": "keyUp", "key": key, "code": mapped.code,
+                "windowsVirtualKeyCode": mapped.vk, "nativeVirtualKeyCode": mapped.vk,
+            ])
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        default:
+            let expression = try actionExpression(step: step)
+            let evaluated = try await client.send("Runtime.evaluate", params: [
+                "expression": expression, "returnByValue": true, "awaitPromise": false,
+            ])
+            if let details = evaluated.value["exceptionDetails"] as? [String: Any] {
+                throw BrowserError.actionFailed("步骤 \(number) \(step.type) 脚本异常: \(details["text"] as? String ?? "unknown")")
+            }
+            guard let remote = evaluated.value["result"] as? [String: Any],
+                  let value = remote["value"] as? [String: Any]
+            else {
+                throw BrowserError.actionFailed("步骤 \(number) \(step.type) 无返回")
+            }
+            if (value["ok"] as? Bool) != true {
+                throw BrowserError.actionFailed("步骤 \(number) \(step.type) 失败: \(value["error"] as? String ?? "unknown")")
+            }
+            try? await Task.sleep(nanoseconds: 250_000_000)
         }
     }
 

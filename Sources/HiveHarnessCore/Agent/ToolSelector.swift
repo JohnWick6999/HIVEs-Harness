@@ -54,6 +54,7 @@ public enum ToolSelector {
             names.insert("http_get")
             names.insert("web_search")
             names.insert("browser_open")
+            names.insert("browser_interact")
         }
         if hasCLI {
             names.insert("run_local_agent")

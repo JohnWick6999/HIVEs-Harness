@@ -3,11 +3,11 @@ import Foundation
 /// N5: 读取不可信外部内容后的外发守卫策略。
 public enum EgressGuard {
     /// 会获取不可信外部内容的工具。
-    public static let untrustedWebTools: Set<String> = ["http_get", "web_search", "browser_open"]
+    public static let untrustedWebTools: Set<String> = ["http_get", "web_search", "browser_open", "browser_interact"]
     /// 外发联网工具;taint 后需要重新审批(不复用租约)。
-    public static let outboundWebTools: Set<String> = ["http_get", "web_search", "browser_open"]
+    public static let outboundWebTools: Set<String> = ["http_get", "web_search", "browser_open", "browser_interact"]
     /// 每次动作都必须新鲜审批、永远不复用租约的工具(受控浏览器)。
-    public static let alwaysFreshApprovalTools: Set<String> = ["browser_open"]
+    public static let alwaysFreshApprovalTools: Set<String> = ["browser_open", "browser_interact"]
 
     public static func alwaysRequiresFreshApproval(tool: String) -> Bool {
         alwaysFreshApprovalTools.contains(tool)

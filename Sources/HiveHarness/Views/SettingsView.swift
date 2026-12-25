@@ -436,7 +436,7 @@ private struct AgentSettingsView: View {
             Section("受控浏览器（N8）") {
                 Toggle("启用受控浏览器（browser_open）", isOn: $state.config.agent.browserEnabled)
                 Text("""
-                默认关闭。还需工作区 .hive/browser.json 设置 "enabled": true 与 allowed_domains。仅完全控制模式可用;每次 browser_open 都重新审批(不复用租约);只访问 allowlist 内公网地址,所有导航/重定向/子请求经 CDP Fetch 拦截,localhost/私网/非白名单域名一律阻断;独立临时 Chrome profile;禁止下载;截图保存在应用支持目录 browser/artifacts。
+                默认关闭。还需工作区 .hive/browser.json 设置 "enabled": true 与 allowed_domains。仅完全控制模式可用;每次 browser_open / browser_interact 都重新审批(不复用租约);只访问 allowlist 内公网地址,所有导航/重定向/子请求经 CDP Fetch 拦截,localhost/私网/非白名单域名一律阻断;独立临时 Chrome profile;禁止下载;截图保存在应用支持目录 browser/artifacts。browser_interact 支持 click/type/press/wait/scroll 多步交互,审批展示会隐藏输入文本。
                 """)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
