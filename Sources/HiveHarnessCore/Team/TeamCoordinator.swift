@@ -462,6 +462,39 @@ public actor TeamCoordinator {
     }
 }
 
+/// N12b: 将团队任务状态同步到当前会话的预测任务面板(按任务标题匹配既有 TaskPlan 条目;
+/// 不改动其它条目/用户内容;只更新匹配项状态与 running/runID)。
+public enum TeamTaskPlanSync {
+    public static func apply(_ session: TeamSession, to plan: inout TaskPlan) -> Bool {
+        var changed = false
+        for index in plan.items.indices {
+            guard let task = session.tasks.first(where: { $0.title == plan.items[index].content }) else { continue }
+            let status: TaskStatus
+            switch task.status {
+            case .queued, .failed, .skippedBudget: status = .pending
+            case .running: status = .inProgress
+            case .completed: status = .completed
+            case .cancelled: status = .cancelled
+            }
+            if plan.items[index].status != status {
+                plan.items[index].status = status
+                changed = true
+            }
+        }
+        let active = session.status == .running || session.status == .prepared || session.status == .paused
+        if plan.running != active {
+            plan.running = active
+            changed = true
+        }
+        if active, plan.runID != session.id {
+            plan.runID = session.id
+            changed = true
+        }
+        if changed { plan.lastEditedBy = .agent }
+        return changed
+    }
+}
+
 // MARK: - Merge review / conflict handling
 
 public enum TeamMergeStrategy: String, Codable, Sendable, CaseIterable {

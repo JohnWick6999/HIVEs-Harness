@@ -95,6 +95,12 @@ final class AppState {
     var supplyChainReport: SupplyChainAuditReport?
     var supplyChainQuarantine: [SupplyChainQuarantineRecord] = []
     var supplyChainMessage: String?
+    /// N12b: worktree 并行团队
+    var teamSessions: [TeamSession] = []
+    var teamMessage: String?
+    var teamRunningIDs: Set<String> = []
+    @ObservationIgnored private var teamCoordinators: [String: TeamCoordinator] = [:]
+    @ObservationIgnored private var teamJobs: [String: Task<Void, Never>] = [:]
     var automationError: String?
     var automationRunningID: String?
     @ObservationIgnored private var automationLoopTask: Task<Void, Never>?
@@ -2098,6 +2104,162 @@ final class AppState {
                 detail: error.localizedDescription
             )
             scheduler.recordRun(record)
+        }
+    }
+
+    // MARK: - worktree 并行团队 (N12b)
+
+    func refreshTeams() async {
+        teamSessions = await TeamCoordinator().list()
+    }
+
+    private func upsertTeam(_ session: TeamSession) {
+        if let index = teamSessions.firstIndex(where: { $0.id == session.id }) {
+            teamSessions[index] = session
+        } else {
+            teamSessions.insert(session, at: 0)
+        }
+    }
+
+    private func teamCoordinator(for id: String) -> TeamCoordinator {
+        if let existing = teamCoordinators[id] { return existing }
+        let created = TeamCoordinator()
+        teamCoordinators[id] = created
+        return created
+    }
+
+    var isTeamWorkspaceGitRepo: Bool {
+        (try? GitWorkflowService(root: workspace).status().isRepository) ?? false
+    }
+
+    var teamPlanCandidates: [TaskItem] {
+        taskPlan.items.filter { $0.status != .completed && $0.status != .cancelled }
+    }
+
+    var teamDefaultGoal: String {
+        let text = messages.last(where: { $0.role == .user })?.content.plainText ?? ""
+        return String(text.prefix(500))
+    }
+
+    /// 用当前会话预测任务面板(未完成项,最多 4 个)创建团队;每个任务独立 worktree。
+    func startTeamFromPlan(goal: String, maxConcurrency: Int, budgetUSD: Double?) async {
+        guard isBusy == false else {
+            teamMessage = "当前会话正在运行,请等待本轮结束再创建团队。"
+            return
+        }
+        guard isTeamWorkspaceGitRepo else {
+            teamMessage = "当前工作区不是 Git 仓库,无法创建 worktree 团队;请先 git init/使用 Git 工作区。"
+            return
+        }
+        let items = Array(teamPlanCandidates.prefix(4))
+        guard !items.isEmpty else {
+            teamMessage = "当前预测任务面板没有未完成任务;请先在任务面板添加任务。"
+            return
+        }
+        let goalText = goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? teamDefaultGoal : goal.trimmingCharacters(in: .whitespacesAndNewlines)
+        let effectiveGoal = goalText.isEmpty ? "完成当前任务计划" : goalText
+        let inputs = items.map { item in
+            TeamTaskInput(
+                title: item.content,
+                prompt: "团队目标: \(effectiveGoal)\n\n子任务: \(item.content)\n请只完成这个子任务,并在结束时简要总结改动与验证结果。"
+            )
+        }
+        let coordinator = TeamCoordinator()
+        do {
+            let session = try await coordinator.prepare(
+                workspace: workspace, tasks: inputs, maxConcurrency: min(4, max(2, maxConcurrency)),
+                budgetUSD: budgetUSD
+            )
+            teamCoordinators[session.id] = coordinator
+            upsertTeam(session)
+            syncTeamToTaskPlan(session)
+            teamMessage = "已创建团队 \(session.id)(\(items.count) 个 worktree agent)"
+            startTeamRun(teamID: session.id)
+        } catch {
+            teamMessage = "创建团队失败: \(error.localizedDescription)"
+        }
+    }
+
+    private func startTeamRun(teamID: String) {
+        guard teamJobs[teamID] == nil else { return }
+        let coordinator = teamCoordinator(for: teamID)
+        let executor = TeamCoordinator.makeProductionExecutor()
+        teamRunningIDs.insert(teamID)
+        teamJobs[teamID] = Task { [weak self] in
+            guard let self else { return }
+            let runTask = Task { await coordinator.run(teamID: teamID, executor: executor) }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                if let snap = await coordinator.session(teamID: teamID) {
+                    self.upsertTeam(snap)
+                    self.syncTeamToTaskPlan(snap)
+                    if [.completed, .failed, .cancelled, .budgetExhausted].contains(snap.status) { break }
+                }
+                if runTask.isCancelled { break }
+            }
+            let final = await runTask.value
+            self.upsertTeam(final)
+            self.syncTeamToTaskPlan(final)
+            self.teamRunningIDs.remove(teamID)
+            self.teamJobs[teamID] = nil
+            self.teamMessage = "团队 \(teamID) 结束: \(final.status.rawValue) · \(final.completedCount)/\(final.tasks.count) 完成"
+            await self.refreshTeams()
+        }
+    }
+
+    func pauseTeam(_ id: String) async {
+        let coordinator = teamCoordinator(for: id)
+        await coordinator.pause(teamID: id)
+        if let snap = await coordinator.session(teamID: id) { upsertTeam(snap) }
+        teamMessage = "团队 \(id) 已暂停(运行中的任务会完成;不启动新任务)"
+    }
+
+    func resumeTeam(_ id: String) async {
+        let coordinator = teamCoordinator(for: id)
+        await coordinator.resume(teamID: id)
+        if let snap = await coordinator.session(teamID: id) { upsertTeam(snap) }
+        teamMessage = "团队 \(id) 已恢复"
+    }
+
+    func cancelTeam(_ id: String) async {
+        let coordinator = teamCoordinator(for: id)
+        await coordinator.cancel(teamID: id)
+        if let snap = await coordinator.session(teamID: id) { upsertTeam(snap) }
+        teamMessage = "已取消团队 \(id) 的排队任务"
+    }
+
+    func teamReviews(for session: TeamSession) -> [TeamMergeReview] {
+        TeamMergeService(workspace: URL(fileURLWithPath: session.workspace)).review(team: session)
+    }
+
+    func mergeTeamTask(teamID: String, taskID: String, strategy: TeamMergeStrategy) async {
+        var found = teamSessions.first(where: { $0.id == teamID })
+        if found == nil { found = await TeamCoordinator().session(teamID: teamID) }
+        guard let session = found else {
+            teamMessage = "找不到团队会话 \(teamID)"
+            return
+        }
+        let result = TeamMergeService(workspace: URL(fileURLWithPath: session.workspace))
+            .merge(team: session, taskID: taskID, strategy: strategy)
+        var message = "合并 \(result.status): \(result.message)"
+        if !result.conflictFiles.isEmpty { message += " · 冲突: \(result.conflictFiles.joined(separator: ", "))" }
+        teamMessage = message
+        await refreshTeams()
+    }
+
+    private func syncTeamToTaskPlan(_ session: TeamSession) {
+        let sessionPath = URL(fileURLWithPath: session.workspace).resolvingSymlinksInPath().standardizedFileURL.path
+        let workspacePath = workspace.resolvingSymlinksInPath().standardizedFileURL.path
+        guard sessionPath == workspacePath else { return }
+        let thread = currentThreadID
+        let persona = selectedPersona
+        guard let loaded = try? store.loadTaskPlan(threadID: thread, persona: persona) else { return }
+        var probe = loaded
+        guard TeamTaskPlanSync.apply(session, to: &probe) else { return }
+        if let updated = try? store.updateTaskPlan(threadID: thread, persona: persona, expectedRevision: nil, transform: { plan in
+            _ = TeamTaskPlanSync.apply(session, to: &plan)
+        }) {
+            if thread == currentThreadID, persona == selectedPersona { taskPlan = updated }
         }
     }
 

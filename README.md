@@ -35,6 +35,7 @@
 | 📦 产物台账 / Handoff（N11a） | 独立产物索引(版本/hash/blob/保留期/恢复);DSH 兼容 Capsule 导出/导入;`hive capsule` CLI | ✅ |
 | 🛡️ 供应链安全（N11b） | `.hive-supplychain.json` 权限/哈希清单;Ed25519 签名+信任库;篡改检测/审计;隔离/恢复;`hive supplychain` CLI | ✅ |
 | 🧑‍💻 worktree 团队（N12a） | 每任务独立 worktree/分支;并发 2–4;暂停/恢复/取消;软预算;自动提交;合并审查/冲突策略;`hive team` CLI | ✅ |
+| 👥 团队面板（N12b） | 设置→团队:用预测任务面板创建团队;任务状态回写 TaskPlan;暂停/恢复/取消;审查/合并;进度实时刷新 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -310,8 +311,8 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - 自动提交 worktree 改动;不自动合并/推送;每 agent 独立 DB(`team-runs/<task-id>`)避免并发 SQLite 冲突
 - `TeamMergeService`:合并前只读 review(diff/commits/merge-tree 冲突预检);merge 默认冲突 abort 恢复工作区;可选 `prefer-branch`/`prefer-base` 显式覆盖
 - 状态持久化 `teams/<team-id>.json`;CLI:`hive team run|list|review|merge`
-- 文档:[TEAM_WORKTREES.md](docs/TEAM_WORKTREES.md)
-- ⏳ N12b 待续:App 团队面板 + TaskPlan 预测任务面板联动
+- **App 团队面板(N12b)**:设置 → 团队;用当前预测任务面板未完成项创建团队(最多 4 个);任务状态回写 TaskPlan(排队/运行/完成/失败/取消,保留用户条目);暂停/恢复/取消;审查/合并菜单;每 250ms 刷新进度
+- 文档:[TEAM_WORKTREES.md](docs/TEAM_WORKTREES.md) · M2 验收:[M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md)
 
 ## 🛡️ 供应链安全（N11b）
 
@@ -768,7 +769,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 382 tests in 76 suites passed
+# 383 tests in 76 suites passed
 ```
 
 ## 🔄 与旧版的关系

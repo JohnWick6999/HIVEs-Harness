@@ -44,7 +44,8 @@
 | N10b Eval 2.0：真实重跑、pass@k/pass^k、A/B、LLM judge、失败→回归、CI 门禁 | ✅ | `d877b11` |
 | N11a 产物台账 + Handoff：ArtifactLedger(版本/hash/blob/保留期/恢复)、DSH 兼容 Capsule 导出/导入、`hive capsule` CLI/UI | ✅ | `c306640` |
 | N11b 供应链安全：`.hive-supplychain.json` 权限/哈希清单、Ed25519 签名+信任库、篡改检测/审计、隔离/恢复、CLI/UI | ✅ | `b005416` |
-| N12a worktree 团队核心：独立 worktree/分支、并发 2–4、暂停/恢复/取消、软预算、自动提交、合并审查/冲突策略、`hive team` CLI | ✅ | 本轮 |
+| N12a worktree 团队核心：独立 worktree/分支、并发 2–4、暂停/恢复/取消、软预算、自动提交、合并审查/冲突策略、`hive team` CLI | ✅ | `c6613d3` |
+| N12b App 团队面板：用预测任务面板创建团队、状态回写 TaskPlan、暂停恢复取消、审查/合并、进度刷新 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -196,7 +197,8 @@
 - **N11a ✅ 产物台账 + Handoff Capsule**：独立产物台账(版本/hash/来源/保留期/blob 恢复/清理)、设置→产物台账;DSH Handoff 兼容 Markdown + 同名同结构控制面 JSON;`hive capsule export/import/preview/list`;导入生成新 HIVE 线程;凭据脱敏;文档 [docs/ARTIFACTS_HANDOFF.md](docs/ARTIFACTS_HANDOFF.md)（DSH 侧自动发现未接线;阈值自动保存/HANDOFF 条未实现）
 - **N11b ✅ 插件/技能供应链安全**：`.hive-supplychain.json`(per-file SHA-256/contentHash/权限清单/risk)、Ed25519 签名 + 本地信任库、tampered/untrusted/unsigned/unstamped 审计、隔离/恢复、设置→供应链、`hive supplychain audit|stamp|verify|trust|quarantine|restore|list-quarantine`;文档 [docs/SUPPLY_CHAIN.md](docs/SUPPLY_CHAIN.md)（安装未自动盖章、无 PKI/吊销）
 - **N12a ✅ worktree 并行 Agent 团队核心**：每任务独立 worktree/分支 + sandbox Agent;并发 2–4;pause/resume/cancel;团队软预算;自动提交;合并前 review + merge-tree 冲突预检;abort/prefer 策略;`hive team run|list|review|merge`;状态持久化;文档 [docs/TEAM_WORKTREES.md](docs/TEAM_WORKTREES.md)（每 agent 独立 DB 避免 SQLite 并发冲突）
-- **N12b ⏳ App 团队面板 + TaskPlan 联动**：让共享预测任务面板作为团队任务板、团队进度/审查/合并/暂停恢复在 App 内可见可操作；M2 整体验收
+- **N12b ✅ App 团队面板 + TaskPlan 联动**：设置→团队;从未完成任务创建团队;`TeamTaskPlanSync` 状态回写/保留用户条目;暂停/恢复/取消;审查/合并菜单;每 250ms 刷新;文档 [docs/TEAM_WORKTREES.md](docs/TEAM_WORKTREES.md)
+- **M2 状态：N6–N12 全部交付**;验收汇总 [docs/M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md);后续可选增强:Mac CUA、OTel/自动模型切换、DSH 自动发现、安装自动盖章、worktree 自动清理/CI 门禁
 
 ### M3「平台化」（探索，不承诺时间）
 
@@ -242,10 +244,10 @@ N12 worktree 并行 Agent 团队 → 远程/团队/多模态(可选，不强制�
 
 ## 当前验收基线（第 16 轮）
 
-- HIVE:`Build complete`;`382 tests in 76 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- HIVE:`Build complete`;`383 tests in 76 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
 - N1 工作区命令沙箱:`HIVE_SANDBOX_LIVE=1 ./scripts/test.sh --filter WorkspaceCommandLiveTests` → 默认策略下临时 Swift 包 `swift test` 通过(约 7.3s,网络 denied,executed 1 test);Seatbelt 越界写/敏感读/联网拒绝与审批/台账测试通过
 - 本地模型 live smoke:`HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests` → flint 经 AgentLoop 回复「本地接入成功。」(约 14s, engine=tool-loop)
 - Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
 - DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
-- 最近提交:`d877b11`(N10b) → `c306640`(N11a) → `b005416`(N11b) → 本轮(N12a worktree 团队核心)
-- **M1 完成；M2 已交付 N6–N11、N12a**;下一步:N12b App 团队面板/TaskPlan 联动 → M2 整体验收（Mac CUA、OTel/自动模型切换作后续独立项）
+- 最近提交:`c306640`(N11a) → `b005416`(N11b) → `c6613d3`(N12a) → 本轮(N12b 团队面板)
+- **M1 完成；M2（N6–N12）全部交付**;验收汇总 [docs/M2_ACCEPTANCE.md](docs/M2_ACCEPTANCE.md)（Mac CUA、OTel/自动模型切换等列为后续增强）

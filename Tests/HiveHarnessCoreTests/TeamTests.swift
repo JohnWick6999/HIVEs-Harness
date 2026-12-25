@@ -295,4 +295,41 @@ struct TeamTests {
         let unknown = merge.merge(team: session, taskID: "missing")
         #expect(unknown.status == "failed")
     }
+    @Test("TaskPlan 联动: 团队任务标题匹配计划条目, 状态映射/保留用户条目/running+runID")
+    func taskPlanSync() throws {
+        var plan = TaskPlan(items: [
+            TaskItem(content: "A", status: .pending, priority: .high, round: 1, origin: .user),
+            TaskItem(content: "B", status: .pending, priority: .medium, round: 2, origin: .agent),
+            TaskItem(content: "手动任务", status: .inProgress, priority: .low, round: 1, origin: .user),
+        ], running: false, runID: "", revision: 7)
+        let session = TeamSession(
+            id: "team-sync", workspace: "/tmp", baseBranch: "main", createdAt: Date(), updatedAt: Date(),
+            maxConcurrency: 2, budgetUSD: nil, spentUSD: 0, status: .running, paused: false,
+            budgetExhausted: false,
+            tasks: [
+                TeamTask(id: "t1", title: "A", prompt: "p", status: .completed, agentID: "agent-1", branch: "b1", worktreePath: "/tmp/w1"),
+                TeamTask(id: "t2", title: "B", prompt: "p", status: .running, agentID: "agent-2", branch: "b2", worktreePath: "/tmp/w2"),
+            ]
+        )
+        let changed = TeamTaskPlanSync.apply(session, to: &plan)
+        #expect(changed)
+        #expect(plan.items[0].status == .completed)
+        #expect(plan.items[0].origin == .user, "user origin preserved")
+        #expect(plan.items[1].status == .inProgress)
+        #expect(plan.items[2].status == .inProgress, "unmatched item untouched")
+        #expect(plan.items[2].origin == .user)
+        #expect(plan.running == true)
+        #expect(plan.runID == "team-sync")
+        #expect(plan.lastEditedBy == .agent)
+        #expect(plan.revision == 7, "pure mapping does not bump revision")
+        // 幂等:再次 apply 无变化
+        #expect(TeamTaskPlanSync.apply(session, to: &plan) == false)
+        // 完成态:running false
+        var finished = session
+        finished.status = .completed
+        finished.tasks[1].status = .completed
+        #expect(TeamTaskPlanSync.apply(finished, to: &plan) == true)
+        #expect(plan.running == false)
+        #expect(plan.items[1].status == .completed)
+    }
 }

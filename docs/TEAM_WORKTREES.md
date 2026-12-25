@@ -1,8 +1,8 @@
-# worktree 并行 Agent 团队（N12a）
+# worktree 并行 Agent 团队（N12a + N12b）
 
 > 实现：`Sources/HiveHarnessCore/Team/TeamCoordinator.swift`、`Sources/HiveHarnessCLI/main.swift`、`HeadlessRunner`/`GitWorkflowService`
 > 测试：`Tests/HiveHarnessCoreTests/TeamTests.swift`
-> 路线图：M2 / N12a（N12b App 团队面板/TaskPlan 联动待续）
+> 路线图：M2 / N12（N12a 核心 + N12b App 团队面板/TaskPlan 联动）
 
 ## 能力
 
@@ -54,6 +54,26 @@
 - 消息含 `[团队任务 agent-N]` 与 worktree/branch 约束（只改本 worktree,不切换/合并/推送）
 - 没有审批回调：外部写入/full-only 工具拒绝;`run_command` 仍按 `.hive/policy.json` + Seatbelt
 - 成本账本/产物台账在各自 `team-runs/<task.id>` 下;团队总花费由协调器按结果估算
+
+## App 团队面板 + TaskPlan 联动（N12b）
+
+设置 → **团队**:
+
+- **用当前任务计划创建团队**:取当前会话预测任务面板中未完成项(最多 4 个);任务标题 = 计划条目内容
+  - 目标:可选输入;默认当前会话最近一条用户消息(≤500 字)
+  - 并发 2/3/4;软预算 USD 可选;要求当前工作区是 Git 仓库且无运行中的团队/会话 run
+  - 每个任务 prompt:`团队目标… 子任务: <item> …`;创建 worktree/分支(TeamCoordinator.prepare)后后台运行
+- **TaskPlan 回写**:`TeamTaskPlanSync.apply(session,to:&plan)`(Core,测试覆盖)按任务标题匹配计划条目:
+  - `queued/failed/skippedBudget → pending`;`running → inProgress`;`completed → completed`;`cancelled → cancelled`
+  - 只改匹配条目;其它条目/用户内容不变;`origin=.user` 保留;同步 `plan.running`(running/prepared/paused 为 true)与 `plan.runID=teamID`
+  - App 每 250ms 轮询 `coordinator.session`,更新 `teamSessions` 并 `store.updateTaskPlan` 写回(revision++);当前会话的 `taskPlan` 立即刷新
+  - 预测任务面板与团队面板显示同一任务状态;用户手动编辑的未匹配任务不会被覆盖
+- **团队面板**:按会话列出 tasks / status / branch / commit / cost / 摘要 / 错误;实时显示 review(ahead commits、files、冲突文件)
+  - 按钮:暂停 / 恢复 / 取消(仅针对本 App 进程内启动的团队;`teamRunningIDs`);完成后审查、`合并` 菜单(默认 / 分支优先 / base 优先)
+  - 合并结果/冲突提示写入 `teamMessage`;刷新团队会话
+- 仅当工作区为 Git 仓库才可创建;UI 会提示;任务/工位持久化在 `teams/`;刷新后可看到 CLI/历史团队(只读/审查;暂停恢复仅活动团队)
+- 团队执行仍复用 `TeamCoordinator.makeProductionExecutor`(每 agent sandbox + 独立 DB);创建团队不占用当前会话 `isBusy`,但会阻止同时启动第二个团队(按钮禁用)
+- 测试:新增 `TeamTests.taskPlanSync`(状态映射、用户 origin/未匹配条目保留、running/runID、幂等、完成态)
 
 ## 暂停/恢复/取消（Core API）
 
@@ -132,10 +152,13 @@ hive team merge <team> <task> → noChanges, exit 0
 
 全量:`382 tests in 76 suites passed`(构建/secret scan 见提交前记录)。
 
-## 已知限制 / N12b 待续
+## 已知限制 / 后续
 
-- **未接入 App UI / TaskPlan 面板**:团队任务板为 `TeamSession` JSON + CLI/Core API;N12b 计划加 App 团队面板、任务预览/审核、与预测任务面板联动
-- pause/resume/cancel 仅 Core actor API;CLI one-shot 不支持跨进程控制;App 面板接入后可用
+- App 团队面板要求当前工作区是 Git 仓库;CLI/历史团队在 UI 中可查看/审查,但 pause/resume 仅本进程启动的活动团队;CLI one-shot 不支持跨进程 pause/resume
+- 团队任务从预测任务面板创建时取**未完成项**;不会自动为团队任务新建 TaskPlan 条目(需先有计划);提示词/并发/预算创建后不可在 UI 修改
+- 面板每 250ms 轮询磁盘状态(非事件推送);关闭 App 后运行中团队不会自动恢复(worktree/状态保留);需重新创建或手工处理
+- 合并后不自动运行测试/CI;不自动清理 worktree/分支;不自动 push/PR
+- 团队总成本仅为按价格表估算的 `spentUSD`;每 agent 独立 DB/成本账本,未与 App 成本报表聚合
 - 预算为软上限:只在启动新任务前检查;并发中的任务可超出;不自动降级/切换模型
 - 任务独立 worktree 均从同一 base 创建;完成后需按序审查合并;后续分支之间可能冲突;冲突解决目前是 abort/prefer 策略或手工,无自动三方合并
 - worktree 创建失败回滚/自动提交失败只记录(commitHash 可能为 nil);worktree 不自动清理;不自动 push/PR
