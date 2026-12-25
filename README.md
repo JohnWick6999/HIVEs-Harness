@@ -39,7 +39,7 @@
 | 🧬 Skills 自进化 | 轨迹反思、patch 优先、风险扫描、使用遥测、30 天归档 | ✅ |
 | 🔁 技能版本 | 覆盖前自动备份、历史版本、一键回滚、`_ledger.jsonl` | ✅ |
 | 🏪 插件市场 | 43 个内置卡片 + GitHub + 魔搭;展开/批量安装/校验/更新 | ✅ |
-| 🧠 长期记忆 | 来源、置信度、检索次数可审计;可编辑与调整 | ✅ |
+| 🧠 长期记忆 | 待复核收件箱、采纳/忽略、规范化去重、来源/置信度/检索次数可审计 | ✅ |
 | 🌐 本地网关 | Bearer Token 强制、只读工具白名单、独立会话;OpenAI 兼容 `/v1/models`、`/v1/chat/completions`(SSE) | ✅ |
 | 💻 工作台 | 文件浏览、Git status/diff、Shell(完全控制 + 确认) | ✅ |
 | 🔒 本地优先 | 数据在本地 SQLite / Documents;API Key 在钥匙串 | ✅ |
@@ -179,6 +179,15 @@ Agent 内置 `http_get`(受审批保护的 HTTP GET):
 - 网关固定 chat 模式 + 只读工具白名单:`read_file`、`list_dir`、`glob`、`grep`、`read_pdf`、`search_memory`、`list_skills`、`run_skill`
 - 不继承写文件、记忆写入、任务面板写入、子代理、MCP 或插件创建工具
 - 流式与非流式使用同一只读配置与拒绝审批兜底
+
+## 🧠 记忆 v2：待复核收件箱
+
+- 自动捕获的长期记忆先进入「待复核」,不会立刻参与检索/注入模型上下文
+- 设置 → 记忆 顶部显示待复核条目:可选择「采纳」或「忽略」
+- 采纳后变为 active,并提升置信度;忽略会删除该条
+- 同 persona/kind 的规范化正文自动去重;手动添加相同内容可将 pending 提升为 active
+- `search_memory` / 上下文注入只读取 active 记忆
+- 手动添加与 `add_memory` 工具写入默认 active
 
 ## 🧾 Context Bill
 
@@ -552,7 +561,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 264 tests in 52 suites passed
+# 267 tests in 53 suites passed
 ```
 
 ## 🔄 与旧版的关系

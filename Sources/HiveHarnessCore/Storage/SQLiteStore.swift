@@ -78,7 +78,8 @@ public final class SQLiteStore: @unchecked Sendable {
                 source_kind TEXT NOT NULL DEFAULT 'manual',
                 confidence REAL NOT NULL DEFAULT 0.6,
                 use_count INTEGER NOT NULL DEFAULT 0,
-                last_used_at TEXT
+                last_used_at TEXT,
+                status TEXT NOT NULL DEFAULT 'active'
             );
             CREATE TABLE IF NOT EXISTS checkpoints (
                 thread_id TEXT NOT NULL,
@@ -149,6 +150,7 @@ public final class SQLiteStore: @unchecked Sendable {
             ("confidence", "REAL NOT NULL DEFAULT 0.6"),
             ("use_count", "INTEGER NOT NULL DEFAULT 0"),
             ("last_used_at", "TEXT"),
+            ("status", "TEXT NOT NULL DEFAULT 'active'"),
         ]
         for (name, definition) in additions where !memoryNames.contains(name) {
             try execLocked("ALTER TABLE memories ADD COLUMN \(name) \(definition)")
@@ -342,6 +344,15 @@ public final class SQLiteStore: @unchecked Sendable {
 
     // MARK: - 记忆
 
+    /// 规范化记忆正文用于去重(大小写/空白折叠)。
+    static func normalizeMemory(_ text: String) -> String {
+        text.lowercased()
+            .split(whereSeparator: { $0.isWhitespace || $0.isNewline })
+            .joined(separator: " ")
+    }
+
+    /// 写入记忆。自动捕获传 status=.pending,进入复核收件箱;active 才参与检索。
+    /// 同 persona/kind 的规范化正文去重:重复写入返回已有 id;手动 active 可提升 pending。
     public func addMemory(
         persona: String,
         content: String,
@@ -349,38 +360,62 @@ public final class SQLiteStore: @unchecked Sendable {
         metadata: [String: AnyCodable]? = nil,
         sourceThread: String? = nil,
         sourceKind: String = "manual",
-        confidence: Double = 0.6
+        confidence: Double = 0.6,
+        status: MemoryStatus = .active
     ) throws -> Int64 {
-        let embedding = TextEmbedding.hashVector(content)
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return 0 }
+        let normalized = Self.normalizeMemory(trimmed)
+        let embedding = TextEmbedding.hashVector(trimmed)
         let embeddingJSON = try encodeJSON(embedding)
         let metadataJSON = try encodeJSON(metadata ?? [:])
         lock.lock()
         defer { lock.unlock() }
+        let existing = try queryLocked(
+            "SELECT id, content, status, confidence FROM memories WHERE persona = ? AND kind = ? AND status IN ('active','pending')",
+            [.text(persona), .text(kind)]
+        )
+        for row in existing where Self.normalizeMemory(textValue(row["content"] ?? "")) == normalized {
+            let existingID = intValue(row["id"] ?? 0)
+            if status == .active, textValue(row["status"] ?? "") == MemoryStatus.pending.rawValue {
+                _ = try executeLocked(
+                    "UPDATE memories SET status = 'active', confidence = MAX(confidence, ?), source_thread = CASE WHEN source_thread IS NULL OR source_thread = '' THEN ? ELSE source_thread END WHERE id = ?",
+                    [.real(confidence), .text(sourceThread ?? ""), .integer(existingID)]
+                )
+            }
+            return existingID
+        }
         return try executeLocked(
             """
             INSERT INTO memories(
                 persona, kind, content, metadata, embedding, created_at,
-                source_thread, source_kind, confidence, use_count, last_used_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL)
+                source_thread, source_kind, confidence, use_count, last_used_at, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?)
             """,
             [
                 .text(persona),
                 .text(kind),
-                .text(content),
+                .text(trimmed),
                 .text(metadataJSON),
                 .text(embeddingJSON),
                 .text(now()),
                 .text(sourceThread ?? ""),
                 .text(sourceKind),
                 .real(confidence),
+                .text(status.rawValue),
             ]
         )
     }
 
-    public func listMemories(persona: String? = nil, kind: String? = nil, limit: Int = 50) throws -> [MemoryItem] {
+    public func listMemories(
+        persona: String? = nil,
+        kind: String? = nil,
+        status: MemoryStatus? = nil,
+        limit: Int = 50
+    ) throws -> [MemoryItem] {
         lock.lock()
         defer { lock.unlock() }
-        var sql = "SELECT id, persona, kind, content, metadata, created_at, source_thread, source_kind, confidence, use_count, last_used_at FROM memories"
+        var sql = "SELECT id, persona, kind, content, metadata, created_at, source_thread, source_kind, confidence, use_count, last_used_at, status FROM memories"
         var values: [SQLiteValue] = []
         var conditions: [String] = []
         if let persona {
@@ -390,6 +425,10 @@ public final class SQLiteStore: @unchecked Sendable {
         if let kind {
             conditions.append("kind = ?")
             values.append(.text(kind))
+        }
+        if let status {
+            conditions.append("status = ?")
+            values.append(.text(status.rawValue))
         }
         if !conditions.isEmpty {
             sql += " WHERE " + conditions.joined(separator: " AND ")
@@ -410,9 +449,33 @@ public final class SQLiteStore: @unchecked Sendable {
                 sourceKind: textValue(row["source_kind"] ?? "manual"),
                 confidence: (row["confidence"] as? Double) ?? 0.6,
                 useCount: Int(intValue(row["use_count"] ?? 0)),
-                lastUsedAt: textValue(row["last_used_at"] ?? "").isEmpty ? nil : textValue(row["last_used_at"] ?? "")
+                lastUsedAt: textValue(row["last_used_at"] ?? "").isEmpty ? nil : textValue(row["last_used_at"] ?? ""),
+                status: MemoryStatus(rawValue: textValue(row["status"] ?? "active")) ?? .active
             )
         }
+    }
+
+    /// 复核收件箱:采纳(pending→active,提高置信度)或忽略(删除)。
+    @discardableResult
+    public func approveMemory(id: Int64, minimumConfidence: Double = 0.65) throws -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        _ = try executeLocked(
+            "UPDATE memories SET status = 'active', confidence = MAX(confidence, ?) WHERE id = ?",
+            [.real(minimumConfidence), .integer(id)]
+        )
+        return sqlite3_changes(db) > 0
+    }
+
+    @discardableResult
+    public func setMemoryStatus(id: Int64, status: MemoryStatus) throws -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        _ = try executeLocked(
+            "UPDATE memories SET status = ? WHERE id = ?",
+            [.text(status.rawValue), .integer(id)]
+        )
+        return sqlite3_changes(db) > 0
     }
 
     /// 更新记忆正文与置信度;正文变化时重算嵌入。
@@ -453,10 +516,10 @@ public final class SQLiteStore: @unchecked Sendable {
         let queryVector = TextEmbedding.hashVector(query)
         lock.lock()
         defer { lock.unlock() }
-        var sql = "SELECT id, persona, kind, content, metadata, embedding, created_at, source_thread, source_kind, confidence, use_count, last_used_at FROM memories"
+        var sql = "SELECT id, persona, kind, content, metadata, embedding, created_at, source_thread, source_kind, confidence, use_count, last_used_at, status FROM memories WHERE status = 'active'"
         var values: [SQLiteValue] = []
         if let persona {
-            sql += " WHERE persona = ?"
+            sql += " AND persona = ?"
             values.append(.text(persona))
         }
         let rows = try queryLocked(sql, values)
@@ -479,7 +542,8 @@ public final class SQLiteStore: @unchecked Sendable {
                 sourceKind: textValue(row["source_kind"] ?? "manual"),
                 confidence: (row["confidence"] as? Double) ?? 0.6,
                 useCount: Int(intValue(row["use_count"] ?? 0)),
-                lastUsedAt: textValue(row["last_used_at"] ?? "").isEmpty ? nil : textValue(row["last_used_at"] ?? "")
+                lastUsedAt: textValue(row["last_used_at"] ?? "").isEmpty ? nil : textValue(row["last_used_at"] ?? ""),
+                status: MemoryStatus(rawValue: textValue(row["status"] ?? "active")) ?? .active
             )
         }
         let result = scored.sorted { ($0.score ?? 0) > ($1.score ?? 0) }.prefix(topK).map { $0 }

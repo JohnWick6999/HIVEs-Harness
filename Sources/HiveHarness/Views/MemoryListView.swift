@@ -17,19 +17,70 @@ struct MemoryListView: View {
                     .disabled(newMemory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
 
-            if state.memories.isEmpty {
+            if !state.pendingMemories.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "tray.and.arrow.down")
+                            .foregroundStyle(.orange)
+                        Text("待复核 \(state.pendingMemories.count)")
+                            .font(.caption.weight(.semibold))
+                        Spacer()
+                        Text("自动捕获不会进入上下文,采纳后才生效")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(state.pendingMemories) { memory in
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(memory.content)
+                                    .font(.caption)
+                                    .textSelection(.enabled)
+                                HStack(spacing: 8) {
+                                    Text(sourceLabel(memory.sourceKind))
+                                    if let thread = memory.sourceThread, !thread.isEmpty {
+                                        Text("会话 \(thread.prefix(12))")
+                                    }
+                                    Text("置信 \(Int(memory.confidence * 100))%")
+                                }
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                            }
+                            Spacer(minLength: 4)
+                            Button("采纳") { state.approveMemory(memory) }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                                .help("采纳后才参与模型检索注入")
+                            Button("忽略") { state.rejectMemory(memory) }
+                                .buttonStyle(.plain)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .help("删除这条待复核记忆")
+                        }
+                        .padding(8)
+                        .hiveCard(padding: 0, corner: 8)
+                    }
+                }
+            }
+
+            if state.memories.isEmpty && state.pendingMemories.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "brain")
                         .font(.system(size: 28))
                         .foregroundStyle(.secondary)
                     Text("暂无长期记忆")
                         .font(.headline)
-                    Text("聊天时超过 12 字的消息会自动记录,也可以手动添加。")
+                    Text("聊天时超过 12 字的消息会先进入待复核,也可以手动添加已启用记忆。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if state.memories.isEmpty {
+                Text("暂无已采纳记忆;采纳上方条目后才会注入上下文。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
             } else {
                 List {
                     ForEach(state.memories) { memory in

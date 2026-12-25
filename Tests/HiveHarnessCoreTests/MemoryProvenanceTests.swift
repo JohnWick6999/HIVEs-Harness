@@ -75,6 +75,7 @@ struct MemoryProvenanceTests {
         #expect(memory.sourceKind == "auto")
         #expect(memory.sourceThread == "persona:assistant")
         #expect(memory.confidence == 0.5)
+        #expect(memory.status == .pending)
     }
 
     @Test("add_memory 工具带会话来源")

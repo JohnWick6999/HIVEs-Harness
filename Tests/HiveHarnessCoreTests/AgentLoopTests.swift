@@ -178,6 +178,11 @@ struct AgentLoopTests {
         let longMessage = "用户喜欢喝冰美式咖啡每天一杯不加糖"
         _ = try await fixture.loop.invoke(message: longMessage)
 
+        // v2:自动捕获先进入待复核,不直接进入检索/上下文;采纳后才生效。
+        let pending = try fixture.store.listMemories(persona: "assistant", status: .pending)
+        let memory = try #require(pending.first { $0.content == longMessage })
+        #expect(try fixture.store.searchMemories(query: "冰美式", persona: "assistant", topK: 3).isEmpty)
+        #expect(try fixture.store.approveMemory(id: memory.id))
         let results = try fixture.store.searchMemories(query: "冰美式", persona: "assistant", topK: 3)
         #expect(results.contains { $0.content == longMessage })
     }

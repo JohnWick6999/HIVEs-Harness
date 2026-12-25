@@ -1278,7 +1278,8 @@ public actor AgentLoop {
                 kind: "long_term",
                 sourceThread: session.threadID,
                 sourceKind: "auto",
-                confidence: 0.5
+                confidence: 0.5,
+                status: .pending
             )
         }
     }

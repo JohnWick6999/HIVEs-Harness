@@ -1874,9 +1874,28 @@ final class AppState {
     // MARK: - 记忆管理
 
     var memories: [MemoryItem] = []
+    /// 自动捕获、尚未复核的记忆;不会进入模型上下文。
+    var pendingMemories: [MemoryItem] = []
 
     func loadMemories() {
-        memories = (try? store.listMemories(persona: selectedPersona, kind: "long_term")) ?? []
+        memories = (try? store.listMemories(
+            persona: selectedPersona, kind: "long_term", status: .active, limit: 200
+        )) ?? []
+        pendingMemories = (try? store.listMemories(
+            persona: selectedPersona, kind: "long_term", status: .pending, limit: 100
+        )) ?? []
+    }
+
+    /// 采纳待复核记忆:进入 active,之后才参与检索注入。
+    func approveMemory(_ memory: MemoryItem) {
+        _ = try? store.approveMemory(id: memory.id)
+        loadMemories()
+    }
+
+    /// 忽略待复核记忆(从收件箱删除,不进入上下文)。
+    func rejectMemory(_ memory: MemoryItem) {
+        _ = try? store.deleteMemory(id: memory.id)
+        loadMemories()
     }
 
     func updateMemory(_ memory: MemoryItem, content: String, confidence: Double) {

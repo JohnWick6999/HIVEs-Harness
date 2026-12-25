@@ -17,6 +17,12 @@ public struct ChatRecord: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
+/// 记忆生命周期:自动捕获先进入复核收件箱,采纳后才注入模型上下文。
+public enum MemoryStatus: String, Codable, Sendable, Equatable, CaseIterable {
+    case active
+    case pending
+}
+
 /// 长期记忆条目,对齐原版 memories 表。
 public struct MemoryItem: Codable, Sendable, Equatable, Identifiable {
     public let id: Int64
@@ -37,6 +43,8 @@ public struct MemoryItem: Codable, Sendable, Equatable, Identifiable {
     public let useCount: Int
     /// 最近一次被检索的时间
     public let lastUsedAt: String?
+    /// active=进入上下文;pending=待复核(自动捕获不会直接注入)。
+    public let status: MemoryStatus
 
     public init(
         id: Int64,
@@ -50,7 +58,8 @@ public struct MemoryItem: Codable, Sendable, Equatable, Identifiable {
         sourceKind: String = "manual",
         confidence: Double = 0.6,
         useCount: Int = 0,
-        lastUsedAt: String? = nil
+        lastUsedAt: String? = nil,
+        status: MemoryStatus = .active
     ) {
         self.id = id
         self.persona = persona
@@ -64,6 +73,7 @@ public struct MemoryItem: Codable, Sendable, Equatable, Identifiable {
         self.confidence = confidence
         self.useCount = useCount
         self.lastUsedAt = lastUsedAt
+        self.status = status
     }
 }
 
