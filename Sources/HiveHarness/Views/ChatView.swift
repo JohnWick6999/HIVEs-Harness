@@ -478,6 +478,56 @@ struct ChatView: View {
                     .foregroundStyle(.secondary)
             }
 
+            if let bill = state.contextState.bill {
+                Divider()
+                HStack(spacing: 6) {
+                    Text("Context Bill")
+                        .font(.caption.weight(.semibold))
+                    Spacer()
+                    Text("\(bill.totalTokens.formatted()) tokens")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(bill.sections) { section in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Image(systemName: section.symbol)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 14)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    HStack(spacing: 4) {
+                                        Text(section.title)
+                                            .font(.caption)
+                                        if section.count > 0 {
+                                            Text("\(section.count)")
+                                                .font(.caption2.monospacedDigit())
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    if !section.detail.isEmpty {
+                                        Text(section.detail)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                Spacer(minLength: 4)
+                                Text("\(section.tokens.formatted())")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: 220)
+                Text("最近一次请求的模型可见上下文账单;本地估算,用于解释模型为何看到这些内容。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Divider()
 
             if state.contextState.hasCompaction {

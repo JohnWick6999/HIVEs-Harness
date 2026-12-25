@@ -46,6 +46,8 @@ public struct SessionContextState: Codable, Sendable, Equatable {
     public var actualPromptTokens: Int?
     /// 最近一次模型返回的真实 completion token
     public var actualCompletionTokens: Int?
+    /// 最近一次请求的 Context Bill(模型可见来源与估算成本);旧记录可为 nil。
+    public var bill: ContextBill?
 
     public init(
         summary: String = "",
@@ -59,7 +61,8 @@ public struct SessionContextState: Codable, Sendable, Equatable {
         prunedTools: Int = 0,
         model: String = "",
         actualPromptTokens: Int? = nil,
-        actualCompletionTokens: Int? = nil
+        actualCompletionTokens: Int? = nil,
+        bill: ContextBill? = nil
     ) {
         self.summary = summary
         self.coveredCount = coveredCount
@@ -73,6 +76,7 @@ public struct SessionContextState: Codable, Sendable, Equatable {
         self.model = model
         self.actualPromptTokens = actualPromptTokens
         self.actualCompletionTokens = actualCompletionTokens
+        self.bill = bill
     }
 
     public static let empty = SessionContextState()
@@ -246,6 +250,16 @@ public struct ContextManager: Sendable {
         // 新一次请求的估算值先显示;模型返回后由 AgentResult.lastUsage 覆盖为真实值。
         state.actualPromptTokens = nil
         state.actualCompletionTokens = nil
+        state.bill = ContextBill.make(
+            view: view,
+            tools: tools,
+            model: model,
+            totalTokens: tokens,
+            contextLimit: limit,
+            budget: budget,
+            compacted: state.hasCompaction,
+            coveredCount: state.coveredCount
+        )
         try? store.saveContextState(state, threadID: threadID, persona: persona)
 
         if tokens > budget {

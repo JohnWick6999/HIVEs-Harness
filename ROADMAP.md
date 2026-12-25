@@ -18,7 +18,8 @@
 | P0-1a 运行恢复：失败轮次用户/部分输出持久化、running→interrupted、恢复全文 checkpoint | ✅ | `8af0fd2` |
 | P0-1b 工具轨迹：tool calls/results/reasoning 进入持久历史；运行事件逐条落盘 | ✅ | `79a074b` |
 | P0-2a SSRF 与网关：DNS/数字 IP/IPv6/重定向校验、敏感 headers 拒绝、强制 Token、只读工具白名单、gateway 前缀隔离 | ✅ | `5bf1e8a` |
-| P1-3a 私有回放评测 Lab：真实运行捕获 golden case、离线确定性评分、CLI 报告 | ✅ | 本轮 |
+| P1-3a 私有回放评测 Lab：真实运行捕获 golden case、离线确定性评分、CLI 报告 | ✅ | `debf96a` |
+| P1-4a Context Bill：请求来源分项/估算 token/压缩摘要/工具定义账单并持久化展示 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -94,11 +95,11 @@
 - ⏳ 从真实失败任务批量生成/脱敏 20–50 个回归用例
 
 ### P1-4 上下文与记忆
-- **Context Bill**：发送前展示本轮将携带的 memory/file/skill 与 token 估算（本地 vs 云）
-- Memory v2：复核收件箱、去重/合并、FTS5 + 混合检索、来源引用、过期/撤回、级联删除
-- 会话 Handoff：把 DSH 的 Capsule 思路迁到 HIVE 会话续接 +
-  DSH 式安全网（当前 HIVE 已有上下文压缩摘要）
-- 工具轨迹索引：与 P0-1 台账共用存储，供检索与审计
+- ✅ **Context Bill（第一版）**：最近一次请求的模型可见来源分项（系统提示/记忆/技能索引/任务面板/摘要/历史/工具结果/工具定义/开销），估算 token 与上下文状态一起持久化，上下文弹层可查看
+- ⏳ Context Bill 发送前预览（当前显示最近一次请求）；文件内容来源与本地/云路由标注
+- ⏳ Memory v2：复核收件箱、去重/合并、FTS5 + 混合检索、来源引用、过期/撤回、级联删除
+- ⏳ 会话 Handoff：把 DSH 的 Capsule 思路迁到 HIVE 会话续接 + DSH 式安全网（当前 HIVE 已有上下文压缩摘要）
+- ⏳ 工具轨迹索引：与 P0-1 台账共用存储，供检索与审计
 
 ### P1-5 产物与审计
 - 独立产物台账：run/tool/来源、hash、版本、保留期
