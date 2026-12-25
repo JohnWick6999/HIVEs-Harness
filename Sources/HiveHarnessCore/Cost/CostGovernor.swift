@@ -342,10 +342,14 @@ public struct CostGovernor: Sendable {
         return true
     }
 
-    public func spentUSD(now: Date = Date()) -> Double {
+    public func periodRecords(now: Date = Date()) -> [CostRecord] {
         ledger.loadRecords()
             .filter { inCurrentPeriod($0, now: now) }
-            .reduce(0) { $0 + $1.costUSD }
+            .sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    public func spentUSD(now: Date = Date()) -> Double {
+        periodRecords(now: now).reduce(0) { $0 + $1.costUSD }
     }
 
     /// 有上限时返回剩余预算;未启用/未设上限返回 nil。

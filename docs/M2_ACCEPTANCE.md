@@ -64,6 +64,11 @@
 
 - **UX-1 自适应任务面板**：无任务/全部完成空闲时隐藏；有任务仅右上角小胶囊，不占顶部；点击展开紧凑悬浮卡片（336pt，宽高有上限，>2 项内部滚动）；header 快速添加任务；`TaskPanelPolicyTests` 3 个；详见 [TASK_PANEL_UX.md](TASK_PANEL_UX.md)。
 
+## 后续 UX / OBS 跟进（2026-12-26）
+
+- **UX-1** 自适应任务面板（`ea68ac1`）；**入口图标修复**（`c4c98d4`：`checklist.badge.plus` 不存在 → `checklist` + 任务）
+- **OBS-1** 可观测性/CI：trace OTLP/JSONL 导出 + 成本门禁；详见 [OBSERVABILITY.md](OBSERVABILITY.md)
+
 ## 复核入口
 
 - 代码:`Sources/HiveHarnessCore/{Agent,Browser,CLI,Cost,Eval,Artifacts,SupplyChain,Team,...}`、`Sources/HiveHarnessCLI`、`Sources/HiveHarnessEval`

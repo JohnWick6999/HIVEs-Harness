@@ -14,6 +14,8 @@ func hiveUsage() -> String {
       hive capsule export|import|preview|list [options]   Handoff Capsule / DSH interchange
       hive supplychain audit|stamp|verify|trust|quarantine|restore|list-quarantine [options]
       hive team run|list|review|merge [options]          N12 worktree 并行 Agent 团队
+      hive trace export|list [options]                   OBS-1 运行 trace → OTLP JSON / JSONL
+      hive cost report|gate [options]                    OBS-1 成本报表 / CI 门禁
       hive version | help
 
     Run options:
@@ -68,6 +70,16 @@ func hiveUsage() -> String {
       run creates one git worktree+branch per task, runs sandbox agents (no approval; external tools denied),
       auto-commits each worktree; does NOT auto-merge. review is read-only; merge requires clean base branch.
       pause/resume/cancel are available through TeamCoordinator API (tests); CLI run is one-shot.
+
+    Observability / CI options (OBS-1):
+      trace list [--persona assistant] [--limit 20] [--data-dir PATH] [--json]
+      trace export (--run RUN_ID | --thread THREAD_ID) [--persona assistant]
+                   [--format otlp|jsonl] [--out PATH] [--data-dir PATH] [--json]
+      cost report [--period daily|monthly|total] [--data-dir PATH] [--json]
+      cost gate [--period daily|monthly|total] [--max-spent-usd USD]
+                [--max-single-run-usd USD] [--max-unpriced N] [--data-dir PATH] [--json]
+      trace export reads RunRecord + cost ledger; no network export (write file and ship to your collector).
+      cost gate exit 0 only if all specified thresholds pass; period defaults to config cost.period / daily.
 
     Serve endpoints (loopback only):
       GET  /health
@@ -173,6 +185,10 @@ func allowedKeys(_ command: String) -> Set<String> {
         return ["skills", "plugins", "kind", "reason", "source", "data-dir", "keychain-service", "public-key"]
     case "team":
         return ["workspace", "task", "concurrency", "budget", "model", "data-dir", "keychain-service", "strategy"]
+    case "trace":
+        return ["run", "thread", "persona", "format", "out", "data-dir", "limit"]
+    case "cost":
+        return ["data-dir", "period", "max-spent-usd", "max-single-run-usd", "max-unpriced"]
     default:
         return []
     }
@@ -750,6 +766,146 @@ func teamCommand(_ parsed: ParsedHiveArgs) async {
     }
 }
 
+func observabilityCommand(_ parsed: ParsedHiveArgs) -> Bool {
+    let dataDir = resolveDataDirectory(parsed.options["data-dir"])
+    let jsonFlag = parsed.flags.contains("json")
+    func jsonOut(_ object: [String: Any]) {
+        if let text = jsonString(object, pretty: true) { writeStdout(text + "\n") }
+    }
+    func encodeISO<T: Encodable>(_ value: T) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(value), let text = String(data: data, encoding: .utf8) else { return "{}" }
+        return text
+    }
+    switch parsed.command {
+    case "trace":
+        guard let sub = parsed.positional.first else { fail("trace 需要子命令: export | list") }
+        let store: SQLiteStore
+        do { store = try SQLiteStore(path: dataDir.appendingPathComponent("agent.db").path) } catch { fail(error.localizedDescription, code: 1) }
+        switch sub {
+        case "list":
+            let persona = parsed.options["persona"] ?? "assistant"
+            let limit = max(1, Int(parsed.options["limit"] ?? "20") ?? 20)
+            do {
+                let runs = try store.listRuns(persona: persona, limit: limit)
+                if jsonFlag {
+                    let encoder = JSONEncoder()
+                    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                    encoder.dateEncodingStrategy = .iso8601
+                    if let data = try? encoder.encode(runs), let text = String(data: data, encoding: .utf8) { writeStdout(text + "\n") }
+                } else {
+                    for run in runs {
+                        writeStdout("\(run.id) · \(run.status.rawValue) · \(run.model) · \(run.persona) · \(run.startedAt.formatted(date: .numeric, time: .standard))\n")
+                    }
+                }
+                exit(0)
+            } catch { fail(error.localizedDescription, code: 1) }
+        case "export":
+            let runID = parsed.options["run"]
+            var run: RunRecord?
+            do {
+                if let runID {
+                    run = try store.loadRun(id: runID)
+                } else if let thread = parsed.options["thread"], !thread.isEmpty {
+                    let persona = parsed.options["persona"] ?? "assistant"
+                    run = try store.listRuns(threadID: thread, persona: persona, limit: 1).first
+                }
+            } catch { fail(error.localizedDescription, code: 1) }
+            guard let run else { fail("找不到运行;请提供 --run RUN_ID 或 --thread THREAD_ID") }
+            let costs = CostLedger(directory: dataDir.appendingPathComponent("costs", isDirectory: true)).loadRecords().filter { $0.runID == run.id }
+            let format = (parsed.options["format"] ?? "otlp").lowercased()
+            let content: String
+            switch format {
+            case "otlp", "otlp-json", "json":
+                guard let text = RunTraceExporter.otlpJSONString(runs: [run], costs: costs) else { fail("trace 生成失败", code: 1) }
+                content = text + "\n"
+            case "jsonl", "ndjson":
+                content = RunTraceExporter.jsonl(run: run, costs: costs)
+            default:
+                fail("--format 仅支持 otlp | jsonl")
+            }
+            if let rawOut = parsed.options["out"], !rawOut.isEmpty {
+                let out = URL(fileURLWithPath: (rawOut as NSString).expandingTildeInPath).standardizedFileURL
+                do {
+                    try FileManager.default.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try content.write(to: out, atomically: true, encoding: .utf8)
+                } catch { fail("写入失败: \(error.localizedDescription)", code: 1) }
+                if jsonFlag {
+                    let object: [String: Any] = [
+                        "type": "trace_export", "run_id": run.id, "trace_id": RunTraceExporter.traceID(runID: run.id),
+                        "format": format, "out": out.path, "chars": content.count,
+                        "spans": RunTraceExporter.spanCount(run: run),
+                    ]
+                    jsonOut(object)
+                } else {
+                    writeStdout("trace: \(out.path) · run \(run.id) · format \(format) · \(content.count) chars\n")
+                }
+            } else {
+                writeStdout(content)
+            }
+            exit(0)
+        default:
+            fail("未知 trace 子命令: \(sub)")
+        }
+    case "cost":
+        guard let sub = parsed.positional.first else { fail("cost 需要子命令: report | gate") }
+        let config = ConfigStore(fileURL: dataDir.appendingPathComponent("config.json")).load().normalized()
+        var period = parsed.options["period"] ?? config.cost.period
+        if !CostGovernor.periods.contains(period) { fail("--period 仅支持 daily | monthly | total") }
+        var costConfig = config.cost
+        costConfig.period = period
+        let governor = CostGovernor(configuration: costConfig, ledgerDirectory: dataDir.appendingPathComponent("costs", isDirectory: true))
+        let records = governor.periodRecords(now: Date())
+        switch sub {
+        case "report":
+            let report = governor.report(now: Date())
+            if jsonFlag {
+                writeStdout(encodeISO(report) + "\n")
+            } else {
+                writeStdout("成本报表(\(report.periodLabel)): \(report.summary)\n")
+                for item in report.byModel {
+                    writeStdout(String(format: "  [%@] %d runs · %d tokens · $%.4f%@", item.model, item.runs, item.promptTokens + item.completionTokens, item.costUSD, item.unpricedRuns > 0 ? " · unpriced \(item.unpricedRuns)" : "") + "\n")
+                }
+                writeStdout("ledger: \(governor.ledger.fileURL.path)\n")
+            }
+            exit(0)
+        case "gate":
+            func parseOpt(_ key: String) -> Double? {
+                guard let raw = parsed.options[key] else { return nil }
+                guard let value = Double(raw), value >= 0 else { fail("--\(key) 需要 >=0 的数字") }
+                return value
+            }
+            var policy = CostGatePolicy()
+            policy.maxSpentUSD = parseOpt("max-spent-usd")
+            policy.maxSingleRunUSD = parseOpt("max-single-run-usd")
+            if let raw = parsed.options["max-unpriced"] {
+                guard let value = Int(raw), value >= 0 else { fail("--max-unpriced 需要 >=0 整数") }
+                policy.maxUnpricedRuns = value
+            }
+            if policy.maxSpentUSD == nil && policy.maxSingleRunUSD == nil && policy.maxUnpricedRuns == nil {
+                fail("cost gate 需要至少一个门禁: --max-spent-usd / --max-single-run-usd / --max-unpriced")
+            }
+            let result = CostGate.evaluate(records: records, policy: policy)
+            if jsonFlag {
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                if let data = try? encoder.encode(result), let text = String(data: data, encoding: .utf8) { writeStdout(text + "\n") }
+            } else {
+                writeStdout("cost gate: \(result.passed ? "PASS" : "FAIL") · \(result.checkedRuns) runs · spent $\(String(format: "%.4f", result.spentUSD)) · max-run $\(String(format: "%.4f", result.maxSingleRunUSD)) · unpriced \(result.unpricedRuns)\n")
+                for failure in result.failures { writeStdout("  - \(failure)\n") }
+            }
+            exit(result.passed ? 0 : 1)
+        default:
+            fail("未知 cost 子命令: \(sub)")
+        }
+    default:
+        return false
+    }
+    return true
+}
+
 let parsedArguments = parseHiveArgs()
 switch parsedArguments.command {
 case "run":
@@ -762,6 +918,8 @@ case "supplychain":
     supplyChainCommand(parsedArguments)
 case "team":
     await teamCommand(parsedArguments)
+case "trace", "cost":
+    _ = observabilityCommand(parsedArguments)
 default:
     fail("未知命令: \(parsedArguments.command)\n\n\(hiveUsage())")
 }

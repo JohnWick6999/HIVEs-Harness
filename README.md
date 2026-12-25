@@ -37,6 +37,7 @@
 | 🧑‍💻 worktree 团队（N12a） | 每任务独立 worktree/分支;并发 2–4;暂停/恢复/取消;软预算;自动提交;合并审查/冲突策略;`hive team` CLI | ✅ |
 | 👥 团队面板（N12b） | 设置→团队:用预测任务面板创建团队;任务状态回写 TaskPlan;暂停/恢复/取消;审查/合并;进度实时刷新 | ✅ |
 | 🪟 自适应任务面板（UX-1） | 无任务隐藏;有任务右上角小胶囊;点击展开紧凑卡片(336pt/滚动);header 快速添加任务 | ✅ |
+| 📈 可观测性 / CI（OBS-1） | `hive trace export` OTLP JSON/JSONL(gen_ai/tool/cost/approval、脱敏);`hive cost report|gate` 成本 CI 门禁 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -304,6 +305,15 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - 运行事件新增 `cost`(成本预算/模型成本/成本预算暂停)；成功后写 CostRecord(`run_id/model/tokens/cost_usd/priced`)
 - 默认关闭预算保护；关闭时不记账、不限制
 - 详细定价/周期/限制：[docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)
+## 📈 可观测性与 CI（OBS-1）
+
+- `hive trace export (--run ID | --thread ID)`：把 RunRecord+成本账本导出为 **OTLP JSON**（resourceSpans/scopeSpans，确定性 trace/span ID，root `hive.run` + `gen_ai.chat`/`hive.tool`/`hive.approval`/`hive.diagnostic`/`hive.cost` 子 span，gen_ai token/model、cost 属性）或 **JSONL**
+- 字符串属性脱敏（`CapsuleRedactor`）、detail 截断；不联网发送、不导出完整 prompt/工具参数
+- `hive trace list` 查看运行；`--out` 写文件；`--json` 输出导出元数据（`spans` 正确计数）
+- `hive cost report` / `hive cost gate --max-spent-usd --max-single-run-usd --max-unpriced`：周期成本报表与 CI 门禁；失败 exit 1；`--json` 可接 CI
+- 文档:[OBSERVABILITY.md](docs/OBSERVABILITY.md) · 限制:无 OTLP 推送/collector/UI viewer；成本门禁依赖已启用账本
+- 后续:自动模型切换/降级、OTel metrics/logs
+
 ## 🧑‍💻 worktree 并行 Agent 团队（N12a）
 
 - `TeamCoordinator`:每任务一个独立 git worktree + 分支(`hive/<team>/agent-N` → `.hive/worktrees/...`),sandbox Agent(HeadlessRunner/AgentLoop)执行
@@ -772,7 +782,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 386 tests in 77 suites passed
+# 390 tests in 78 suites passed
 ```
 
 ## 🔄 与旧版的关系

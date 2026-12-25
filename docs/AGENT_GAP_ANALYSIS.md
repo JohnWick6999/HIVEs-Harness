@@ -181,3 +181,7 @@ _本文是策划输入，不改变当前已完成/已验收基线；实现时每
 ## 用户反馈跟进（2026-12-26）
 
 - **UX-1 ✅ 自适应任务面板**：任务面板不常驻；无任务/全部完成空闲时隐藏，有任务时右上角小胶囊（不占顶部布局），点击展开 336pt 紧凑卡片（>2 项内部滚动）；header 快速添加任务；详见 [TASK_PANEL_UX.md](TASK_PANEL_UX.md)。规划为 P0 UX 修复，不改变 TaskPlan/团队联动数据语义。
+
+## 后续增强（2026-12-26）
+
+- **OBS-1 ✅ 可观测性 / CI**：`RunTraceExporter` OTLP JSON/JSONL（确定性 trace/span；gen_ai/tool/approval/diagnostic/cost 属性；脱敏/截断）；`hive trace export|list`；`CostGate` + `hive cost report|gate`（max-spent/max-single-run/max-unpriced 门禁）；详见 [OBSERVABILITY.md](OBSERVABILITY.md)。未做：OTLP HTTP 推送/collector、UI viewer、自动模型切换/降级。
