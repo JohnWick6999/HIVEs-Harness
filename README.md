@@ -34,6 +34,7 @@
 | 🧪 Eval 2.0（N10b） | `rerun` 真实重跑、pass@k/pass^k、A/B 对比、LLM judge、失败→回归、CI 门禁 | ✅ |
 | 📦 产物台账 / Handoff（N11a） | 独立产物索引(版本/hash/blob/保留期/恢复);DSH 兼容 Capsule 导出/导入;`hive capsule` CLI | ✅ |
 | 🛡️ 供应链安全（N11b） | `.hive-supplychain.json` 权限/哈希清单;Ed25519 签名+信任库;篡改检测/审计;隔离/恢复;`hive supplychain` CLI | ✅ |
+| 🧑‍💻 worktree 团队（N12a） | 每任务独立 worktree/分支;并发 2–4;暂停/恢复/取消;软预算;自动提交;合并审查/冲突策略;`hive team` CLI | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -301,6 +302,17 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - 运行事件新增 `cost`(成本预算/模型成本/成本预算暂停)；成功后写 CostRecord(`run_id/model/tokens/cost_usd/priced`)
 - 默认关闭预算保护；关闭时不记账、不限制
 - 详细定价/周期/限制：[docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)
+## 🧑‍💻 worktree 并行 Agent 团队（N12a）
+
+- `TeamCoordinator`:每任务一个独立 git worktree + 分支(`hive/<team>/agent-N` → `.hive/worktrees/...`),sandbox Agent(HeadlessRunner/AgentLoop)执行
+- 并发上限 2...4;`pause` 只停新任务(运行中完成)、`resume` 继续、`cancel` 取消排队(核心测试覆盖)
+- 团队软预算:启动前检查已花费,达到后剩余 queued → `skippedBudget`(不中断运行中)
+- 自动提交 worktree 改动;不自动合并/推送;每 agent 独立 DB(`team-runs/<task-id>`)避免并发 SQLite 冲突
+- `TeamMergeService`:合并前只读 review(diff/commits/merge-tree 冲突预检);merge 默认冲突 abort 恢复工作区;可选 `prefer-branch`/`prefer-base` 显式覆盖
+- 状态持久化 `teams/<team-id>.json`;CLI:`hive team run|list|review|merge`
+- 文档:[TEAM_WORKTREES.md](docs/TEAM_WORKTREES.md)
+- ⏳ N12b 待续:App 团队面板 + TaskPlan 预测任务面板联动
+
 ## 🛡️ 供应链安全（N11b）
 
 - `.hive-supplychain.json`:每文件 SHA-256 + contentHash、权限清单(network/filesystem/MCP/hooks/commands/executesCode=false/autoExecute=false)、risk、可选 Ed25519 签名
@@ -756,7 +768,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 378 tests in 75 suites passed
+# 382 tests in 76 suites passed
 ```
 
 ## 🔄 与旧版的关系

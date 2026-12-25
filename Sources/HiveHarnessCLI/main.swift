@@ -13,6 +13,7 @@ func hiveUsage() -> String {
       hive serve   [options]      Start loopback HTTP bridge (chat read-only by default)
       hive capsule export|import|preview|list [options]   Handoff Capsule / DSH interchange
       hive supplychain audit|stamp|verify|trust|quarantine|restore|list-quarantine [options]
+      hive team run|list|review|merge [options]          N12 worktree 并行 Agent 团队
       hive version | help
 
     Run options:
@@ -57,6 +58,16 @@ func hiveUsage() -> String {
       list-quarantine [--data-dir PATH] [--json]
       stamp writes .hive-supplychain.json (hashes + permission manifest); --sign uses Ed25519 key in Keychain
       and trusts its public key locally. HIVE only executes declarative skills/MCP; not hooks/commands/TS code.
+
+    Team options (N12, worktree parallel agents):
+      run --workspace DIR --task "Title: prompt" [--task ...] [--concurrency 2..4] [--budget USD]
+          [--model ID] [--data-dir PATH] [--keychain-service NAME] [--json]
+      list [--data-dir PATH] [--json]
+      review <team-id> [--data-dir PATH] [--json]
+      merge <team-id> <task-id> [--strategy abort|prefer-branch|prefer-base] [--data-dir PATH] [--json]
+      run creates one git worktree+branch per task, runs sandbox agents (no approval; external tools denied),
+      auto-commits each worktree; does NOT auto-merge. review is read-only; merge requires clean base branch.
+      pause/resume/cancel are available through TeamCoordinator API (tests); CLI run is one-shot.
 
     Serve endpoints (loopback only):
       GET  /health
@@ -160,6 +171,8 @@ func allowedKeys(_ command: String) -> Set<String> {
         return ["workspace", "thread", "persona", "goal", "plan", "decision", "artifact", "data-dir", "dsh-dir"]
     case "supplychain":
         return ["skills", "plugins", "kind", "reason", "source", "data-dir", "keychain-service", "public-key"]
+    case "team":
+        return ["workspace", "task", "concurrency", "budget", "model", "data-dir", "keychain-service", "strategy"]
     default:
         return []
     }
@@ -616,6 +629,127 @@ func supplyChainCommand(_ parsed: ParsedHiveArgs) {
     }
 }
 
+func teamCommand(_ parsed: ParsedHiveArgs) async {
+    if parsed.flags.contains("help") { print(hiveUsage()); exit(0) }
+    let allowed = allowedKeys("team")
+    for key in parsed.options.keys where !allowed.contains(key) { fail("team: unknown option --\(key)") }
+    guard let sub = parsed.positional.first else { fail("team 需要子命令: run | list | review | merge") }
+    let dataDir = resolveDataDirectory(parsed.options["data-dir"])
+    let coordinator = TeamCoordinator(dataDirectory: dataDir)
+    let jsonFlag = parsed.flags.contains("json")
+    func sessionJSON(_ session: TeamSession) -> [String: Any] {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        var object = (try? JSONSerialization.jsonObject(with: encoder.encode(session))) as? [String: Any] ?? [:]
+        object["summary"] = session.summary
+        object["completedCount"] = session.completedCount
+        object["failedCount"] = session.failedCount
+        object["queuedCount"] = session.queuedCount
+        object["runningCount"] = session.runningCount
+        object["skippedCount"] = session.skippedCount
+        return object
+    }
+    switch sub {
+    case "run":
+        let ws = resolveWorkspace(parsed.options["workspace"])
+        let rawTasks = parsed.multi["task"] ?? []
+        guard !rawTasks.isEmpty else { fail("team run 需要至少一个 --task \"Title: prompt\"") }
+        let inputs: [TeamTaskInput] = rawTasks.enumerated().map { index, raw in
+            if let colon = raw.firstIndex(of: ":") {
+                let title = String(raw[..<colon]).trimmingCharacters(in: .whitespacesAndNewlines)
+                let prompt = String(raw[raw.index(after: colon)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !prompt.isEmpty { return TeamTaskInput(title: title.isEmpty ? "task-\(index + 1)" : title, prompt: prompt) }
+            }
+            return TeamTaskInput(title: "task-\(index + 1)", prompt: raw)
+        }
+        let concurrency = Int(parsed.options["concurrency"] ?? "2") ?? 2
+        guard (1...4).contains(concurrency) else { fail("--concurrency 必须在 1...4(团队推荐 2...4)") }
+        var budget: Double?
+        if let raw = parsed.options["budget"] {
+            guard let value = Double(raw), value >= 0 else { fail("--budget 必须是 >=0 的 USD 数字") }
+            budget = value
+        }
+        do {
+            let session = try await coordinator.prepare(
+                workspace: ws, tasks: inputs, maxConcurrency: concurrency,
+                budgetUSD: budget
+            )
+            let executor = TeamCoordinator.makeProductionExecutor(
+                dataDirectory: dataDir,
+                keychainService: parsed.options["keychain-service"] ?? "com.hiveharness.app",
+                modelOverride: parsed.options["model"]
+            )
+            let finished = await coordinator.run(teamID: session.id, executor: executor)
+            if jsonFlag {
+                if let text = jsonString(sessionJSON(finished), pretty: true) { writeStdout(text + "\n") }
+            } else {
+                writeStdout("Team: \(finished.summary)\n")
+                for task in finished.tasks {
+                    writeStdout("- \(task.agentID) [\(task.status.rawValue)] \(task.title) branch=\(task.branch) commit=\(task.commitHash?.prefix(8) ?? "-")\n")
+                    if let error = task.error { writeStdout("    ! \(error)\n") }
+                }
+                writeStdout("next: hive team review \(finished.id) · hive team merge \(finished.id) <task-id>\n")
+            }
+            exit(finished.status == .completed && finished.failedCount == 0 ? 0 : 1)
+        } catch {
+            fail(error.localizedDescription, code: 1)
+        }
+    case "list":
+        let sessions = await coordinator.list()
+        if jsonFlag {
+            if let text = jsonString(["sessions": sessions.map(sessionJSON)], pretty: true) { writeStdout(text + "\n") }
+        } else if sessions.isEmpty {
+            writeStdout("还没有团队会话。\n")
+        } else {
+            for session in sessions { writeStdout(session.summary + " · \(session.workspace)\n") }
+        }
+        exit(0)
+    case "review":
+        guard parsed.positional.count >= 2 else { fail("team review 需要 <team-id>") }
+        guard let session = await coordinator.session(teamID: parsed.positional[1]) else {
+            fail("找不到团队会话: \(parsed.positional[1])", code: 1)
+        }
+        let reviews = TeamMergeService(workspace: URL(fileURLWithPath: session.workspace)).review(team: session)
+        if jsonFlag {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? encoder.encode(reviews), let text = String(data: data, encoding: .utf8) { writeStdout(text + "\n") }
+        } else {
+            for review in reviews {
+                writeStdout("[\(review.agentID)] \(review.title) · branch \(review.branch) · ahead \(review.aheadCommits) · files: \(review.changedFiles.joined(separator: ", ")) · conflicts: \(review.hasConflicts ? review.conflictFiles.joined(separator: ", ") : "none")")
+                writeStdout("\n")
+            }
+        }
+        exit(0)
+    case "merge":
+        guard parsed.positional.count >= 3 else { fail("team merge 需要 <team-id> <task-id>") }
+        guard let session = await coordinator.session(teamID: parsed.positional[1]) else {
+            fail("找不到团队会话: \(parsed.positional[1])", code: 1)
+        }
+        let strategyRaw = (parsed.options["strategy"] ?? "abort").lowercased()
+        let strategy: TeamMergeStrategy
+        switch strategyRaw {
+        case "abort": strategy = .abort
+        case "prefer-branch", "preferbranch", "theirs": strategy = .preferBranch
+        case "prefer-base", "preferbase", "ours": strategy = .preferBase
+        default: fail("--strategy 仅支持 abort | prefer-branch | prefer-base")
+        }
+        let result = TeamMergeService(workspace: URL(fileURLWithPath: session.workspace))
+            .merge(team: session, taskID: parsed.positional[2], strategy: strategy)
+        if jsonFlag {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? encoder.encode(result), let text = String(data: data, encoding: .utf8) { writeStdout(text + "\n") }
+        } else {
+            writeStdout("merge: \(result.status) · \(result.message)\n")
+            if !result.conflictFiles.isEmpty { writeStdout("conflicts: \(result.conflictFiles.joined(separator: ", "))\n") }
+        }
+        exit(result.status == "merged" || result.status == "noChanges" ? 0 : 1)
+    default:
+        fail("未知 team 子命令: \(sub)")
+    }
+}
+
 let parsedArguments = parseHiveArgs()
 switch parsedArguments.command {
 case "run":
@@ -626,6 +760,8 @@ case "capsule":
     capsuleCommand(parsedArguments)
 case "supplychain":
     supplyChainCommand(parsedArguments)
+case "team":
+    await teamCommand(parsedArguments)
 default:
     fail("未知命令: \(parsedArguments.command)\n\n\(hiveUsage())")
 }
