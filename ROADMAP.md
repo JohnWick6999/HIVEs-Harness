@@ -34,7 +34,8 @@
 | N4 Git/PR 工作流：只读 review、branch/stage/commit/worktree、push/PR 强制审批、mock gh 测试、Workbench Git 面板 | ✅ | `9a40137` |
 | N5 安全收尾：网关 Token 入 Keychain、`http_get` DNS pinning(--resolve + 逐跳复检)、taint 后联网强制重审 | ✅ | `ce0affa` |
 | N6a 本地 Hooks：`.hive/hooks.json` 双开关、run/tool/file/git 事件、受控命令+审批+`hook` 台账事件 | ✅ | `ece65e3` |
-| N6b 本地 Automations：cron/文件/Git HEAD 触发、本地 15s 轮询、只读执行、state/audit 持久化、设置页 | ✅ | 本轮 |
+| N6b 本地 Automations：cron/文件/Git HEAD 触发、本地 15s 轮询、只读执行、state/audit 持久化、设置页 | ✅ | `8f26935` |
+| N7a 仓库地图/符号索引：增量缓存、repo map、repo_map/symbol_search 工具、Context Bill repoMap 分项 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -176,7 +177,8 @@
 
 - **N6a ✅ 本地 Hooks**：`run.start` / `run.finish` / `run.error` / `tool.after` / `file.write` / `git.commit` 事件；`.hive/hooks.json` + 全局 `hooksEnabled` 双重默认关闭；受控 `run_command` + 审批 + `hook` 台账事件；文档 [docs/HOOKS.md](docs/HOOKS.md)
 - **N6b ✅ 本地 Automations**：cron 定时/文件监听/Git post-commit(HEAD) 触发；本地 15s 轮询、默认关闭、只读执行、run ledger + state/audit.jsonl；设置→自动化 UI；文档 [docs/AUTOMATIONS.md](docs/AUTOMATIONS.md)
-- **N7 仓库索引 / 符号 / LSP 诊断**：增量 repo map + 符号/引用（优先本机 SourceKit/LSP，缺省 ripgrep）；诊断回填 AgentLoop；Context Bill 新增仓库地图分项
+- **N7a ✅ 仓库地图/符号索引**：增量 repo map + 符号提取（Swift/Python/TS/Go/Rust/…；启发式正则，非 AST）；`repo_map`/`symbol_search` 只读工具；Context Bill `repoMap` 分项；文档 [docs/REPO_INDEX.md](docs/REPO_INDEX.md)
+- **N7b ⏳ 诊断/LSP 适配**：优先本机 SourceKit-LSP/clangd 或命令型诊断（`swiftc -typecheck`/`tsc --noEmit`/`pyright`）；诊断回填 AgentLoop/评审；引用查找
 - **N8 受控浏览器 / Computer Use**：先做域名 allowlist + 逐动作审批 + 截图/DOM 摘要/下载隔离的浏览器工具，再接 Mac CUA（沿用 P2 安全边界）
 - **N9 CLI / Headless / IDE 桥**：`hive run --workspace --json`、`hive serve`（JSON-RPC/HTTP）、JSONL 事件流；复用 AgentLoop/台账/审批，区分只读网关与受控工作区执行
 - **N10 Eval 2.0 + 成本 Governor**：真实模型重跑/A-B、pass^k、LLM judge、失败→回归；价格表、运行前预算、超限暂停/切换、成本报表；OTel/trace 导出与 CI 门禁
@@ -227,10 +229,10 @@ N12 worktree 并行 Agent 团队 → 远程/团队/多模态(可选，不强制�
 
 ## 当前验收基线（第 16 轮）
 
-- HIVE:`Build complete`;`333 tests in 66 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- HIVE:`Build complete`;`337 tests in 67 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
 - N1 工作区命令沙箱:`HIVE_SANDBOX_LIVE=1 ./scripts/test.sh --filter WorkspaceCommandLiveTests` → 默认策略下临时 Swift 包 `swift test` 通过(约 7.3s,网络 denied,executed 1 test);Seatbelt 越界写/敏感读/联网拒绝与审批/台账测试通过
 - 本地模型 live smoke:`HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests` → flint 经 AgentLoop 回复「本地接入成功。」(约 14s, engine=tool-loop)
 - Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
 - DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
-- 最近提交:`9a40137`(N4) → `ce0affa`(N5) → `ece65e3`(N6a Hooks) → 本轮(N6b Automations)
-- **M1「可信编码闭环」N1–N5 全部完成；M2 已交付 N6 Hooks+Automations**;下一步:N7 仓库索引/LSP → N8 受控浏览器 → N9 CLI/IDE 桥 → N10 Eval 2.0/成本 Governor → N11 产物台账/Handoff/供应链安全 → N12 worktree 并行 Agent 团队
+- 最近提交:`ce0affa`(N5) → `ece65e3`(N6a Hooks) → `8f26935`(N6b Automations) → 本轮(N7a 仓库地图/符号索引)
+- **M1 完成；M2 已交付 N6、N7a**;下一步:N7b 诊断/LSP → N8 受控浏览器 → N9 CLI/IDE 桥 → N10 Eval 2.0/成本 Governor → N11 产物台账/Handoff/供应链安全 → N12 worktree 并行 Agent 团队

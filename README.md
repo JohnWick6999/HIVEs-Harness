@@ -25,6 +25,7 @@
 | 🔐 安全收尾（N5） | 网关 Token 入 Keychain;`http_get` 固定 DNS IP + 逐跳重校验;读取不可信网页后再联网强制重审 | ✅ |
 | ⚡ 本地 Hooks（N6a） | `.hive/hooks.json` + 全局显式开关;run/tool/file/git 事件触发受控命令;审批与运行台账 | ✅ |
 | ⏰ 本地 Automations（N6b） | cron 定时/文件监听/Git HEAD 触发只读 Agent;默认关闭、状态/审计持久化、设置页立即运行 | ✅ |
+| 🗺️ 仓库地图（N7a） | 增量符号索引、repo map 注入上下文/Context Bill、repo_map/symbol_search 只读工具 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -278,6 +279,16 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🗺️ 仓库地图与符号索引（N7a）
+
+- 增量扫描工作区源码(Swift/Python/TS/JS/Go/Rust/Java/Kotlin/C#/Ruby/PHP/C/C++ 等),提取类型/函数符号与行号
+- 动态上下文注入 `[仓库地图]`:语言统计、主要目录、关键符号(类型优先;4000 字符/60 符号预算)
+- Context Bill 新增「仓库地图」分项(文件数/token/预览)
+- 只读工具 `repo_map`、`symbol_search`(chat/sandbox/full 与 gateway 只读白名单)
+- 进程内增量缓存(workspace + 文件 SHA-256);跳过构建/依赖/隐藏/symlink/二进制/大文件;最多 3000 文件
+- 启发式正则提取(非 AST/LSP);完整语义/限制与 N7b 计划:[docs/REPO_INDEX.md](docs/REPO_INDEX.md)
+- ⏳ N7b 诊断/LSP(SourceKit-LSP/clangd 或命令诊断)待续
 
 ## ⏰ 本地 Automations（N6b）
 
@@ -673,7 +684,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 333 tests in 66 suites passed
+# 337 tests in 67 suites passed
 ```
 
 ## 🔄 与旧版的关系

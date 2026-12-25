@@ -265,6 +265,8 @@ public actor AgentLoop {
         let projectRules = config.agent.projectRulesEnabled
             ? ProjectRulesLoader.load(workspace: workspace)
             : .empty
+        let repoMapText = RepoIndexService.shared.snapshot(workspace: workspace)
+            .renderMap(maxChars: 4_000, maxSymbols: 60)
         return Session(
             persona: current,
             threadID: thread,
@@ -274,7 +276,9 @@ public actor AgentLoop {
             runID: runID,
             plan: plan,
             systemPrompt: buildSystemPrompt(persona: current),
-            dynamicContext: buildDynamicContext(memories: memories, plan: plan, projectRules: projectRules)
+            dynamicContext: buildDynamicContext(
+                memories: memories, plan: plan, projectRules: projectRules, repoMapText: repoMapText
+            )
         )
     }
 
@@ -375,11 +379,15 @@ public actor AgentLoop {
     private func buildDynamicContext(
         memories: [MemoryItem],
         plan: TaskPlan,
-        projectRules: ProjectRulesSnapshot = .empty
+        projectRules: ProjectRulesSnapshot = .empty,
+        repoMapText: String = ""
     ) -> String {
         var sections: [String] = []
         if let rulesText = projectRules.promptSection {
             sections.append(rulesText)
+        }
+        if !repoMapText.isEmpty {
+            sections.append(repoMapText)
         }
         let memoryText = memories.isEmpty
             ? "暂无长期记忆。"
@@ -532,6 +540,8 @@ public actor AgentLoop {
             BuiltinTools.WriteFileTool(workspace: workspace, policy: policy),
             GlobTool(workspace: workspace, policy: policy),
             GrepTool(workspace: workspace, policy: policy),
+            RepoMapTool(workspace: workspace),
+            SymbolSearchTool(workspace: workspace),
             EditFileTool(workspace: workspace, policy: policy),
             ReadPDFTool(workspace: workspace, policy: policy),
             WebSearchTool(),

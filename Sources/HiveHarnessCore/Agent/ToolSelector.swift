@@ -6,6 +6,7 @@ public enum ToolSelector {
     public static let core: Set<String> = [
         "read_file", "list_dir", "glob", "grep", "search_memory", "add_memory",
         "todowrite", "todoread", "list_skills", "run_skill", "ask_user",
+        "repo_map", "symbol_search",
     ]
 
     public static func select(

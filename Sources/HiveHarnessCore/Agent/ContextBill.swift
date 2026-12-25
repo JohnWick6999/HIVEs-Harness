@@ -116,6 +116,7 @@ public struct ContextBill: Codable, Sendable, Equatable {
         let systemMessages = view.filter { $0.role == .system }
         let systemText = systemMessages.map(\.content.plainText).joined(separator: "\n")
         let rules = section("[项目规则]", in: systemText)
+        let repoMap = section("[仓库地图]", in: systemText)
         let memory = section("[长期记忆]", in: systemText)
         let skills = section("[技能索引]", in: systemText)
         let plan = section("[当前会话任务进度]", in: systemText)
@@ -123,7 +124,7 @@ public struct ContextBill: Codable, Sendable, Equatable {
             .map(\.content.plainText)
             .filter { $0.hasPrefix("[会话压缩摘要") }
         let summaryText = summaryTexts.joined(separator: "\n")
-        let dynamicTokens = [rules, memory, skills, plan, summaryText]
+        let dynamicTokens = [rules, repoMap, memory, skills, plan, summaryText]
             .compactMap { $0 }
             .reduce(0) { $0 + TokenEstimator.estimate($1) }
         let systemTokens = max(0, TokenEstimator.estimate(systemText) - dynamicTokens)
@@ -163,6 +164,24 @@ public struct ContextBill: Codable, Sendable, Equatable {
                 tokens: TokenEstimator.estimate(rules),
                 count: ruleCount,
                 detail: preview(rules)
+            ))
+        }
+        if let repoMap {
+            var repoFileCount = 0
+            if let firstLine = repoMap.split(separator: "\n").first(where: { $0.contains("文件 ") }) {
+                let text = String(firstLine)
+                if let range = text.range(of: "文件 ") {
+                    let digits = text[range.upperBound...].prefix { $0.isNumber }
+                    repoFileCount = Int(digits) ?? 0
+                }
+            }
+            sections.append(ContextBillSection(
+                id: "repoMap",
+                title: "仓库地图",
+                symbol: "map",
+                tokens: TokenEstimator.estimate(repoMap),
+                count: repoFileCount,
+                detail: preview(repoMap)
             ))
         }
         if let memory {
