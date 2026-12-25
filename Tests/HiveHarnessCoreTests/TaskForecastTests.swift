@@ -135,6 +135,29 @@ struct TaskForecastTests {
         #expect(plan.items.first { $0.id == b.id }?.origin == .user)
     }
 
+    @Test("批量完成/取消只作用于未结束任务")
+    func bulkStatusUpdates() {
+        var plan = TaskPlan(items: [
+            TaskItem(content: "待办", status: .pending, round: 1),
+            TaskItem(content: "进行中", status: .inProgress, round: 1),
+            TaskItem(content: "已完成", status: .completed, round: 2),
+            TaskItem(content: "已取消", status: .cancelled, round: 2),
+        ])
+        plan.completeAllActive()
+        #expect(plan.items.map(\.status) == [.completed, .completed, .completed, .cancelled])
+        #expect(plan.items[0].origin == .user)
+        #expect(plan.items[1].origin == .user)
+        #expect(plan.items[2].origin == .agent)
+
+        var other = TaskPlan(items: [
+            TaskItem(content: "待办", status: .pending, round: 1),
+            TaskItem(content: "已完成", status: .completed, round: 2),
+        ])
+        other.cancelAllActive()
+        #expect(other.items.map(\.status) == [.cancelled, .completed])
+        #expect(other.items[0].origin == .user)
+    }
+
     @Test("AgentLoop 成功时滚动计划; 失败时不滚动")
     func rolloverOnlyOnSuccess() async throws {
         let store = try makeForecastStore()

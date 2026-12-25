@@ -159,6 +159,10 @@ struct TaskForecastPanel: View {
                 Text("本轮 \(currentCount) · 下一轮 \(nextCount) · 后续 \(laterCount)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                Text("rev \(state.taskPlan.revision) · \(state.taskPlan.lastEditedBy == .user ? "用户" : "Agent")")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .help("最近一次任务面板写回来源")
             }
             if let error = state.errorMessage, error.contains("任务面板") {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -170,6 +174,26 @@ struct TaskForecastPanel: View {
                 Label("执行中可编辑", systemImage: "pencil")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+            }
+            if !state.taskPlan.items.isEmpty {
+                Menu {
+                    Button {
+                        state.completeAllTaskPlanItems()
+                    } label: {
+                        Label("全部完成", systemImage: "checkmark.circle")
+                    }
+                    Button(role: .destructive) {
+                        state.cancelAllTaskPlanItems()
+                    } label: {
+                        Label("全部取消", systemImage: "xmark.circle")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .foregroundStyle(.secondary)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("批量修改未结束任务")
             }
             Button {
                 if !expanded { expanded = true }

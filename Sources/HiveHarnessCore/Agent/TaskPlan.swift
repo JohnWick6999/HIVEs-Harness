@@ -193,6 +193,22 @@ public struct TaskPlan: Codable, Sendable, Equatable {
         "\(completedCount)/\(items.count)"
     }
 
+    /// 批量完成当前未结束的任务(待办/进行中);已完成/取消项保持原状。
+    public mutating func completeAllActive() {
+        for index in items.indices where items[index].status == .pending || items[index].status == .inProgress {
+            items[index].status = .completed
+            items[index].origin = .user
+        }
+    }
+
+    /// 批量取消当前未结束的任务(待办/进行中);已完成项保持原状。
+    public mutating func cancelAllActive() {
+        for index in items.indices where items[index].status == .pending || items[index].status == .inProgress {
+            items[index].status = .cancelled
+            items[index].origin = .user
+        }
+    }
+
     /// 在同一预计轮次内上移/下移一项任务(不跨轮次)。返回是否发生移动。
     @discardableResult
     public mutating func moveItem(_ id: UUID, direction: Int) -> Bool {

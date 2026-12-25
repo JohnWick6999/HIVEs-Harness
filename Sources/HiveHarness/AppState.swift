@@ -710,6 +710,16 @@ final class AppState {
         }
     }
 
+    /// 批量完成所有待办/进行中任务。
+    func completeAllTaskPlanItems() {
+        editUserTaskPlan { plan in plan.completeAllActive() }
+    }
+
+    /// 批量取消所有待办/进行中任务。
+    func cancelAllTaskPlanItems() {
+        editUserTaskPlan { plan in plan.cancelAllActive() }
+    }
+
     /// 用户删除任务。
     func deleteTaskPlanItem(_ id: UUID) {
         editUserTaskPlan { plan in
