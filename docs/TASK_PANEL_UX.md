@@ -42,7 +42,7 @@
 
 ## 手动添加任务（面板隐藏时仍可预建计划）
 
-- Header 右侧新增 `checklist.badge.plus` 小按钮（仅一个图标,不占空间;始终可用）
+- Header 右侧新增「checklist 图标 + 任务」小胶囊按钮（不占空间;始终可用）。修复:`checklist.badge.plus` 在当前系统不存在导致入口空白,改用系统可用的 `checklist` 并显示「任务」文字（`showsTaskPill` 时高亮琥珀色）
 - 点击弹出 popover:任务内容 + 预计轮次（本轮/下一轮/后续）+ 添加
 - 添加后 `state.addTaskPlanItem(...)` → 右上角胶囊出现（默认收起）;可点击展开编辑
 - Agent `todowrite` 仍自动驱动任务计划;用户也可在展开卡片里原样编辑/加轮次/改状态/优先级/删除/归档

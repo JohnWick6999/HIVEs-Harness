@@ -223,14 +223,21 @@ struct ChatView: View {
             Button {
                 showTaskAdd.toggle()
             } label: {
-                Image(systemName: "checklist.badge.plus")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24, height: 24)
-                    .hiveGlass(corner: 8, tint: HiveTheme.amber.opacity(0.02), interactive: true)
+                HStack(spacing: 4) {
+                    // 注意:使用系统确实存在的 SF Symbol(checklist);checklist.badge.plus 在当前系统不存在会渲染空白。
+                    Image(systemName: "checklist")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text("任务")
+                        .font(.caption2)
+                }
+                .foregroundStyle(showsTaskPill ? HiveTheme.amberDeep : Color.secondary)
+                .padding(.horizontal, 7)
+                .frame(height: 24)
+                .hiveGlass(corner: 8, tint: HiveTheme.amber.opacity(showsTaskPill ? 0.08 : 0.02), interactive: true)
             }
             .buttonStyle(.plain)
-            .help("添加任务到任务面板")
+            .help("添加任务到任务看板")
+            .accessibilityLabel("添加任务")
             .popover(isPresented: $showTaskAdd, arrowEdge: .bottom) {
                 taskQuickAddPopover
             }
