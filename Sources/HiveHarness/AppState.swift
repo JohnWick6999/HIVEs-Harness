@@ -1100,19 +1100,29 @@ final class AppState {
         return config.models[id]
     }
 
-    /// 当前 API(同一 provider)下可切换的 Agent 模型。
+    /// 可切换的 Agent 模型:包含启用的本地 Ollama 模型(零 Key)与已配置 Key 的云模型。
+    /// 选择任意模型都会设为首选,因此本地/云可在同一面板直接切换。
     var selectableModels: [ModelConfig] {
-        guard let active = activeModelConfig else { return [] }
-        return config.models.values
-            .filter { $0.provider == active.provider && $0.enabled && $0.isAgentCapable }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        config.models.values
+            .filter { model in
+                guard model.enabled, model.isAgentCapable,
+                      let provider = config.providers[model.provider], provider.enabled
+                else { return false }
+                return provider.isOllama || !providerKey(model.provider).isEmpty
+            }
+            .sorted { lhs, rhs in
+                let lp = config.providers[lhs.provider]?.name ?? lhs.provider
+                let rp = config.providers[rhs.provider]?.name ?? rhs.provider
+                if lp != rp { return lp.localizedStandardCompare(rp) == .orderedAscending }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
     }
 
     func selectModel(_ id: String) {
-        guard let active = activeModelConfig,
-              let candidate = config.models[id],
-              candidate.provider == active.provider,
+        guard let candidate = config.models[id],
               candidate.enabled, candidate.isAgentCapable,
+              let provider = config.providers[candidate.provider], provider.enabled,
+              provider.isOllama || !providerKey(candidate.provider).isEmpty,
               var group = config.modelGroups[config.defaultModelGroup]
         else { return }
         group.models.removeAll { $0 == id }

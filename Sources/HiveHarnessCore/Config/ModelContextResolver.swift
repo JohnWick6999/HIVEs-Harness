@@ -18,6 +18,8 @@ public enum ModelContextResolver {
         if name.contains("claude") { return 200_000 }
         if name.contains("gemini-1.5") || name.contains("gemini-2") { return 2_000_000 }
         if name.contains("gemini") { return 1_000_000 }
+        if name.contains("qwen4") { return 262_144 }
+        if name.contains("flint") { return 262_144 }
         if name.contains("qwen") { return 131_072 }
         if name.contains("kimi") || name.contains("moonshot") { return 262_144 }
         if name.contains("glm-4") { return 128_000 }

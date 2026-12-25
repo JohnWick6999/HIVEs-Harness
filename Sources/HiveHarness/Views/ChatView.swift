@@ -947,7 +947,7 @@ struct ChatView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("模型与推理")
                         .font(.headline)
-                    Text("当前 API 可用模型")
+                    Text("所有可用模型 · 选择即设为首选")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -968,9 +968,14 @@ struct ChatView: View {
                                 .foregroundStyle(model.id == state.activeModelID
                                                  ? HiveTheme.amberDeep
                                                  : Color.secondary)
-                            Text(model.name)
-                                .font(.callout)
-                                .lineLimit(1)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(model.name)
+                                    .font(.callout)
+                                    .lineLimit(1)
+                                Text(state.config.providers[model.provider]?.name ?? model.provider)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
                             Spacer()
                             if model.id == state.activeModelID {
                                 Text("推理 \(state.config.agent.reasoningEffort.title)")

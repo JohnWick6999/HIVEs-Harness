@@ -383,15 +383,35 @@ public struct LocalOllamaClient: LLMClient {
     public let temperature: Double
     private let inner: OpenAICompatibleClient
 
-    public init(model: String = "qwen2.5", temperature: Double = 0.4, host: String = "http://127.0.0.1:11434") {
+    public init(
+        model: String = "qwen2.5",
+        temperature: Double = 0.4,
+        host: String = "http://127.0.0.1:11434",
+        apiKey: String = "",
+        session: URLSession = .shared
+    ) {
         self.model = model
         self.temperature = temperature
+        let normalized = Self.normalizedHost(host)
         self.inner = OpenAICompatibleClient(
-            baseURL: "\(host)/v1",
-            apiKey: "",
+            baseURL: "\(normalized)/v1",
+            apiKey: apiKey,
             model: model,
-            temperature: temperature
+            temperature: temperature,
+            session: session
         )
+    }
+
+    /// 兼容 provider.baseURL 可能是 http://host:port 或 http://host:port/v1。
+    static func normalizedHost(_ raw: String) -> String {
+        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        while value.hasSuffix("/") { value.removeLast() }
+        if value.lowercased().hasSuffix("/v1") {
+            value.removeLast(3)
+            while value.hasSuffix("/") { value.removeLast() }
+        }
+        if value.isEmpty { return "http://127.0.0.1:11434" }
+        return value
     }
 
     public func chat(messages: [ChatMessage], tools: [ToolSpec]?) async throws -> LLMResponse {

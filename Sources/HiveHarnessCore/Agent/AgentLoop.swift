@@ -429,7 +429,9 @@ public actor AgentLoop {
         if resolved.provider.isOllama {
             return LocalOllamaClient(
                 model: resolved.model.model,
-                temperature: resolved.model.temperature
+                temperature: resolved.model.temperature,
+                host: resolved.provider.baseURL,
+                apiKey: resolved.apiKey
             )
         }
         let isDeepSeek = resolved.model.model.lowercased().contains("deepseek")

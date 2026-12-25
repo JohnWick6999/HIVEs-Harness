@@ -25,7 +25,8 @@
 | P1-4d Memory v2c：记忆注入收据（id/预览/检索分/置信度/来源）写入 Context Bill 并展示 | ✅ | `b80af6d` |
 | P1-4e Memory v2d：时间衰减/使用权重排序、无损归档/恢复、搜索 offset 分页 | ✅ | `1f6089e` |
 | P1-4f Memory v2e：会话删除记忆级联/解绑孤儿来源；30 天未复核自动记忆归档 | ✅ | `aec8cad` |
-| P1-4g Memory v2f：管理页搜索框（待复核/已启用/已归档实时过滤） | ✅ | 本轮 |
+| P1-4g Memory v2f：管理页搜索框（待复核/已启用/已归档实时过滤） | ✅ | `59436d3` |
+| P1-5a 本地模型接入：Ollama 自动发现、一键设为首选、视觉/上下文识别、跨提供商切换、真实 flint live smoke | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -158,8 +159,9 @@ P1-4 上下文/记忆 → P1-5 产物 → P2 Computer Use / Governor
 
 ## 当前验收基线（第 16 轮）
 
-- HIVE:`Build complete`;`276 tests in 54 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- HIVE:`Build complete`;`282 tests in 56 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- 本地模型 live smoke:`HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests` → flint 经 AgentLoop 回复「本地接入成功。」(约 14s, engine=tool-loop)
 - Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
 - DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
-- 最近提交:`aec8cad`(Memory 生命周期) → 本轮(管理页搜索 + 验收基线)
+- 最近提交:`aec8cad`(Memory 生命周期) → `59436d3`(管理页搜索 + 验收基线) → 本轮(本地 Ollama 接入)
 - 仍待后续:DSH 真实 compaction e2e / 回放评测;P0-1 SIGKILL 部分文本、归档搜索 UI;P0-2 DNS pinning / gateway token Keychain / taint;Eval 真实模型重跑与 pass^k;Context Bill 发送前预检;P1-5 产物与 P2 Governor

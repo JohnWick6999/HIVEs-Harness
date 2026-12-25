@@ -42,6 +42,7 @@
 | 🧠 长期记忆 | 待复核收件箱、采纳/忽略、规范化去重、来源/置信度/检索次数可审计 | ✅ |
 | 🌐 本地网关 | Bearer Token 强制、只读工具白名单、独立会话;OpenAI 兼容 `/v1/models`、`/v1/chat/completions`(SSE) | ✅ |
 | 💻 工作台 | 文件浏览、Git status/diff、Shell(完全控制 + 确认) | ✅ |
+| 🖥️ 本地模型 | Ollama 自动发现、一键接入/设为首选、视觉/上下文识别、本地与云模型同面板切换 | ✅ |
 | 🔒 本地优先 | 数据在本地 SQLite / Documents;API Key 在钥匙串 | ✅ |
 
 ## 🎨 界面与交互
@@ -270,6 +271,25 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🖥️ 本地模型接入（Ollama）
+
+设置 → 模型 → **本地模型（Ollama）** 可一键接入本机模型,无需 API Key:
+
+- 默认地址 `http://127.0.0.1:11434`,自动调用 `/api/tags` + `/api/show` 发现模型
+- 展示参数量、量化、实际 serving 上下文(`serving_context_length` / `num_ctx`)、工具/视觉/思考能力
+- 「接入并设为首选」会创建/复用 Ollama 提供商、写入模型并置入 Agent 回退链首位
+- 模型能力映射:HIVE 的 `tools` / `vision` 自动标签;支持 qwen4 视觉与 flint 纯文本
+- 聊天模型面板现在列出**所有可用模型**(本地零 Key + 已配置 Key 的云模型),选择任意模型即设为首选
+- 支持自定义 localhost 端口(也兼容 rec 网关 `http://127.0.0.1:11500/v1` 的 OpenAI 兼容端点;provider 的 Key 会作为 Bearer token)
+- 本机实测:`qwen4-35b-a3b:latest`(56.4B, 模型上限 1,048,576,当前 serving 262144, 视觉)与 `flint:latest`(39.8B, 262144 serving ctx, 文本)
+
+真实本机模型 live smoke(默认跳过,显式开启):
+
+```bash
+HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests
+# 实测:flint 经 AgentLoop 返回「本地接入成功。」,engine=tool-loop,约 14 秒冷启动
+```
 
 ## 📏 模型上下文自动适配
 
@@ -567,7 +587,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 276 tests in 54 suites passed
+# 282 tests in 56 suites passed
 ```
 
 ## 🔄 与旧版的关系
