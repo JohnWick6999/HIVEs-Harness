@@ -153,6 +153,8 @@ public struct HeadlessRunner: Sendable {
     public let clientOverride: (any LLMClient)?
     public let approvalHandler: ApprovalHandler?
     public let keychain: any KeychainStoring
+    /// N10b: 可选模型覆盖(Eval A/B/重跑);nil 使用配置默认模型组
+    public let modelOverride: String?
 
     public static func defaultDataDirectory() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -167,7 +169,8 @@ public struct HeadlessRunner: Sendable {
         configURL: URL? = nil,
         clientOverride: (any LLMClient)? = nil,
         approvalHandler: ApprovalHandler? = nil,
-        keychain: any KeychainStoring = KeychainStore(service: "com.hiveharness.app")
+        keychain: any KeychainStoring = KeychainStore(service: "com.hiveharness.app"),
+        modelOverride: String? = nil
     ) {
         self.workspace = workspace.standardizedFileURL
         self.mode = mode
@@ -177,6 +180,7 @@ public struct HeadlessRunner: Sendable {
         self.clientOverride = clientOverride
         self.approvalHandler = approvalHandler
         self.keychain = keychain
+        self.modelOverride = modelOverride
     }
 
     public var isReadOnly: Bool { mode == .chat }
@@ -196,6 +200,10 @@ public struct HeadlessRunner: Sendable {
         }
         try? FileManager.default.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
         var config = ConfigStore(fileURL: configURL).load().normalized()
+        if let override = modelOverride?.trimmingCharacters(in: .whitespacesAndNewlines), !override.isEmpty {
+            let known = config.models.keys.contains(override) || config.models.values.contains { $0.model == override }
+            guard known else { throw HeadlessError.invalidRequest("未知模型覆盖: \(override)") }
+        }
         config.agent.workMode = mode == .chat ? .chat : .sandbox
         config.agent.clarificationMode = .off
         config.agent.autoEvolveSkills = false
@@ -221,7 +229,8 @@ public struct HeadlessRunner: Sendable {
             allowedToolNames: mode == .chat ? WorkMode.gatewayReadOnlyTools : nil,
             workspaceCheckpointStore: checkpoint,
             skillCatalog: "",
-            costLedgerDirectory: dataDirectory.appendingPathComponent("costs", isDirectory: true)
+            costLedgerDirectory: dataDirectory.appendingPathComponent("costs", isDirectory: true),
+            modelOverride: modelOverride
         )
         var finalResult: AgentResult?
         do {

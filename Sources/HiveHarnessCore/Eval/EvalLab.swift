@@ -41,6 +41,10 @@ public struct EvalCase: Codable, Sendable, Equatable, Identifiable {
     public var sourceRunID: String?
     public var expectations: EvalExpectations
     public var createdAt: Date
+    /// N10b: 可选 LLM judge 评分标准;提供 judge 执行器时生效。
+    public var judgeRubric: String?
+    /// judge 及格线(0...1);缺省用 judge 返回的 passed。
+    public var judgeMinScore: Double?
 
     public init(
         id: String = UUID().uuidString,
@@ -49,7 +53,9 @@ public struct EvalCase: Codable, Sendable, Equatable, Identifiable {
         persona: String = "assistant",
         sourceRunID: String? = nil,
         expectations: EvalExpectations = EvalExpectations(),
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        judgeRubric: String? = nil,
+        judgeMinScore: Double? = nil
     ) {
         self.id = id
         self.name = name
@@ -58,6 +64,8 @@ public struct EvalCase: Codable, Sendable, Equatable, Identifiable {
         self.sourceRunID = sourceRunID
         self.expectations = expectations
         self.createdAt = createdAt
+        self.judgeRubric = judgeRubric
+        self.judgeMinScore = judgeMinScore
     }
 }
 
@@ -164,6 +172,7 @@ public final class EvalLab: @unchecked Sendable {
     public let directory: URL
     private let casesFile: URL
     private let resultsFile: URL
+    private let suiteReportFile: URL
     private let lock = NSLock()
 
     public init(directory: URL? = nil) {
@@ -171,6 +180,7 @@ public final class EvalLab: @unchecked Sendable {
         self.directory = dir
         self.casesFile = dir.appendingPathComponent("cases.json")
         self.resultsFile = dir.appendingPathComponent("results.json")
+        self.suiteReportFile = dir.appendingPathComponent("suite-report.json")
     }
 
     public static var defaultDirectory: URL {
@@ -235,6 +245,69 @@ public final class EvalLab: @unchecked Sendable {
         }
         try saveCasesLocked(cases)
         return capturedCase
+    }
+
+    /// N10b: 失败→回归。把失败/未完成的运行提示词转成一个"应完成"的回归 case(不要求重复失败时的工具轨迹)。
+    /// 同一 sourceRunID 只保留一条;保留原 case id/createdAt。
+    @discardableResult
+    public func captureFailure(run: RunRecord) throws -> EvalCase {
+        guard run.status != .completed else {
+            throw EvalLabError.invalidDirectory("captureFailure 仅用于失败/中断运行;成功运行请用 capture")
+        }
+        let prompt = Self.prompt(in: run)
+        guard !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw EvalLabError.noPrompt(runID: run.id)
+        }
+        let label = "回归: " + String(prompt.replacingOccurrences(of: "\n", with: " ").prefix(44))
+        let captured = EvalCase(
+            name: label,
+            prompt: prompt,
+            persona: run.persona,
+            sourceRunID: run.id,
+            expectations: EvalExpectations(
+                requireCompleted: true,
+                requiredTools: [],
+                forbiddenTools: [],
+                maxToolErrors: nil,
+                maxApprovalRejects: nil,
+                maxTotalTokens: nil,
+                mustContain: [],
+                mustNotContain: []
+            )
+        )
+        lock.lock()
+        defer { lock.unlock() }
+        var cases = try loadCasesLocked()
+        if let index = cases.firstIndex(where: { $0.sourceRunID == run.id }) {
+            var updated = captured
+            updated.id = cases[index].id
+            updated.createdAt = cases[index].createdAt
+            cases[index] = updated
+        } else {
+            cases.append(captured)
+        }
+        try saveCasesLocked(cases)
+        return captured
+    }
+
+    /// 保存 Eval 2.0 suite 报告(默认 `suite-report.json`)。
+    public func saveSuiteReport(_ report: EvalSuiteReport) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        try ensureDirectory()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(report).write(to: suiteReportFile, options: .atomic)
+    }
+
+    public func latestSuiteReport() -> EvalSuiteReport? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let data = try? Data(contentsOf: suiteReportFile) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(EvalSuiteReport.self, from: data)
     }
 
     public static func prompt(in run: RunRecord) -> String {

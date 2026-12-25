@@ -31,6 +31,7 @@
 | 🖱️ 浏览器交互（N8b） | `browser_interact` click/type/press/wait/scroll 多步;步骤校验;输入文本审批脱敏;真实 httpbin 表单提交 | ✅ |
 | 🖥️ CLI / Headless / IDE 桥（N9） | `hive run --json/--jsonl`;`hive serve` loopback HTTP(health/run/stream);chat 只读 / sandbox 受控 + token;复用 AgentLoop/台账 | ✅ |
 | 💰 成本 Governor（N10a） | 价格表+JSONL 账本+每日/月/累计报表;运行前预算门禁;运行中达到预算暂停;设置→成本面板 | ✅ |
+| 🧪 Eval 2.0（N10b） | `rerun` 真实重跑、pass@k/pass^k、A/B 对比、LLM judge、失败→回归、CI 门禁 | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -225,9 +226,9 @@ Agent 内置 `http_get`(受审批保护的 HTTP GET):
 
 分项 token 为本地估算,分项之和与 `estimatedTokens` 对齐;账单随 `SessionContextState` 持久化,bill 缺失的旧记录自动兼容。当前展示的是**最近一次请求**的账单。
 
-## 🧪 私有回放评测 Lab
+## 🧪 私有回放评测 Lab + Eval 2.0
 
-`EvalLab` 把真实运行记录变成私有回归用例,离线评测不调用付费 API:
+`EvalLab` 把真实运行记录变成私有回归用例,离线评测不调用付费 API;N10b 增加真实重跑/pass^k/A-B/LLM judge/失败→回归/CI 门禁:
 
 ```bash
 # 1) 从一个已完成运行捕获 golden case
@@ -244,6 +245,10 @@ Agent 内置 `http_get`(受审批保护的 HTTP GET):
 - 数据位置:`~/Library/Application Support/HiveHarness/evals/cases.json` 与 `results.json`
 - 评测项:运行状态、必需/禁止工具、工具错误、审批拒绝、token 上限、回复包含/排除文本
 - case 可直接编辑 JSON;`evaluate` 按同 persona + 同 prompt 选择最新运行
+- **Eval 2.0**:`./scripts/eval.sh rerun --workspace <专用目录> [--trials k] [--models A,B] [--judge-model default] [--gate-pass-rate 0.8]` → `evals/suite-report.json`;`capture-failure <run-id>` 失败→回归
+- `--models A,B` A/B 对比;pass@k 与 pass^k 同时输出;LLM judge 由 case 的 `judgeRubric`/`judgeMinScore` 控制(fail-closed)
+- CI:`--gate-pass-rate` / `--gate-pass-power-k` + 退出码 + `--json`
+- 完整说明:[docs/EVAL_V2.md](docs/EVAL_V2.md)
 - 后续会接真实模型重跑、候选模型/人格/技能 A/B、pass^k 与 CI 门禁
 
 ## 🔐 API Key 与安全
@@ -294,8 +299,6 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - 运行事件新增 `cost`(成本预算/模型成本/成本预算暂停)；成功后写 CostRecord(`run_id/model/tokens/cost_usd/priced`)
 - 默认关闭预算保护；关闭时不记账、不限制
 - 详细定价/周期/限制：[docs/COST_GOVERNOR.md](docs/COST_GOVERNOR.md)
-- ⏳ N10b Eval 2.0(真实重跑/A-B/pass^k/LLM judge/失败→回归)待续
-
 ## 🖥️ CLI / Headless / IDE 桥（N9）
 
 - `swift build` → `.build/debug/hive`
@@ -730,7 +733,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 363 tests in 72 suites passed
+# 370 tests in 73 suites passed
 ```
 
 ## 🔄 与旧版的关系

@@ -123,6 +123,8 @@ public actor AgentLoop {
     private let diagnosticsService: DiagnosticsService?
     /// N10: 成本账本目录(nil 使用默认 App Support/costs)
     private let costLedgerDirectory: URL?
+    /// N10b: 可选模型覆盖(用于 Eval A/B/重跑;匹配 ResolvedModel.id 或 model.model)
+    private let modelOverride: String?
 
     /// 用户消息达到此长度自动写入长期记忆(对齐原版 12)
     private let autoMemoryThreshold = 12
@@ -145,7 +147,8 @@ public actor AgentLoop {
         workspaceCheckpointStore: WorkspaceCheckpointStore? = nil,
         skillCatalog: String = "",
         diagnosticsService: DiagnosticsService? = nil,
-        costLedgerDirectory: URL? = nil
+        costLedgerDirectory: URL? = nil,
+        modelOverride: String? = nil
     ) {
         self.store = store
         self.config = config
@@ -164,6 +167,7 @@ public actor AgentLoop {
         self.skillCatalog = skillCatalog
         self.diagnosticsService = diagnosticsService
         self.costLedgerDirectory = costLedgerDirectory
+        self.modelOverride = modelOverride
     }
 
     // MARK: - 会话准备
@@ -434,11 +438,18 @@ public actor AgentLoop {
         }
 
         let modelRegistry = ModelRegistry(config: config, keychain: keychain)
-        let candidates: [ResolvedModel]
+        var candidates: [ResolvedModel]
         do {
             candidates = try modelRegistry.agentCandidates()
         } catch {
             return .fallback(reply: localFallbackReply(session))
+        }
+        if let requested = modelOverride?.trimmingCharacters(in: .whitespacesAndNewlines), !requested.isEmpty {
+            let matched = candidates.filter { $0.id == requested || $0.model.model == requested }
+            guard !matched.isEmpty else {
+                return .fallback(reply: "模型覆盖不可用: \(requested) 不在默认 Agent 模型组或未启用,请使用配置中的模型 id。")
+            }
+            candidates = matched
         }
         // 没有 Key 且不是 Ollama 的候选跳过;全部跳过则本地回退
         let usable = candidates.filter { $0.provider.isOllama || !$0.apiKey.isEmpty }
