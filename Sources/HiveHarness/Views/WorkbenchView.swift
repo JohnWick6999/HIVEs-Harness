@@ -23,6 +23,23 @@ struct WorkbenchView: View {
     @State private var pendingShell = ""
     @State private var confirmShell = false
 
+    @State private var gitBranchName = ""
+    @State private var gitCommitMessage = ""
+    @State private var gitPRTitle = ""
+    @State private var gitPRBody = ""
+    @State private var gitOutput = ""
+    @State private var gitBusy = false
+    @State private var pendingGitConfirmation: GitConfirmation?
+
+    private struct GitConfirmation: Identifiable {
+        enum Action { case push, pr }
+        let id = UUID()
+        let title: String
+        let confirmLabel: String
+        let message: String
+        let action: Action
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -49,6 +66,19 @@ struct WorkbenchView: View {
             Button("取消", role: .cancel) {}
         } message: { command in
             Text(command)
+        }
+        .confirmationDialog(
+            pendingGitConfirmation?.title ?? "确认 Git 操作?",
+            isPresented: Binding(
+                get: { pendingGitConfirmation != nil },
+                set: { if !$0 { pendingGitConfirmation = nil } }
+            ),
+            presenting: pendingGitConfirmation
+        ) { confirmation in
+            Button(confirmation.confirmLabel, role: .destructive) { confirmGit(confirmation) }
+            Button("取消", role: .cancel) {}
+        } message: { confirmation in
+            Text(confirmation.message)
         }
     }
 
@@ -225,13 +255,145 @@ struct WorkbenchView: View {
                 ProgressView().padding(30)
             } else {
                 ScrollView {
-                    Text(changes)
-                        .font(.system(.caption, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(changes)
+                            .font(.system(.caption, design: .monospaced))
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                        Divider()
+                        gitActionsPanel
+                    }
                 }
             }
+        }
+    }
+
+    private var gitActionsPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.triangle.branch")
+                    .foregroundStyle(.secondary)
+                Text("Git 操作")
+                    .font(.caption.weight(.semibold))
+                Spacer()
+                Text("push / PR 会先确认; PR 使用本机 gh 登录")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                if gitBusy {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            HStack(spacing: 6) {
+                TextField("分支名(如 feature/foo)", text: $gitBranchName)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+                Button("创建/切换分支") { performGitBranch() }
+                    .disabled(gitBusy || gitBranchName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            HStack(spacing: 6) {
+                TextField("提交信息", text: $gitCommitMessage)
+                    .textFieldStyle(.roundedBorder)
+                Button("暂存全部并提交") { performGitCommit() }
+                    .disabled(gitBusy || gitCommitMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            HStack(spacing: 6) {
+                Button("推送当前分支") {
+                    pendingGitConfirmation = GitConfirmation(
+                        title: "推送当前分支?",
+                        confirmLabel: "推送",
+                        message: "将执行 git push -u origin <当前分支>(非强制)。推送前请确认 diff 与测试结果。",
+                        action: .push
+                    )
+                }
+                .disabled(gitBusy)
+                Spacer()
+            }
+            HStack(spacing: 6) {
+                TextField("PR 标题", text: $gitPRTitle)
+                    .textFieldStyle(.roundedBorder)
+                TextField("PR 描述(可选)", text: $gitPRBody)
+                    .textFieldStyle(.roundedBorder)
+                Button("创建 PR") {
+                    let title = gitPRTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let body = gitPRBody
+                    pendingGitConfirmation = GitConfirmation(
+                        title: "创建 Pull Request?",
+                        confirmLabel: "创建 PR",
+                        message: "将通过本机 gh 创建 PR:\n\(title)\n(不会自动 push;请确认分支已推送且有权限)",
+                        action: .pr
+                    )
+                    _ = body
+                }
+                .disabled(gitBusy || gitPRTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            if !gitOutput.isEmpty {
+                ScrollView {
+                    Text(gitOutput)
+                        .font(.system(.caption2, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 110)
+                .padding(6)
+                .background(.quaternary.opacity(0.2), in: RoundedRectangle(cornerRadius: 6))
+            }
+        }
+        .padding(10)
+    }
+
+    private func performGitBranch() {
+        let name = gitBranchName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        runGitOperation { service in
+            let text = try service.createOrSwitchBranch(name)
+            return text
+        }
+    }
+
+    private func performGitCommit() {
+        let message = gitCommitMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !message.isEmpty else { return }
+        runGitOperation { service in
+            let staged = try service.stage()
+            let commit = try service.commit(message: message)
+            return "\(staged)\n已提交 \(commit.shortHash) · \(commit.branch ?? "(detached)")\n\(commit.message)"
+        }
+    }
+
+    private func confirmGit(_ confirmation: GitConfirmation) {
+        pendingGitConfirmation = nil
+        switch confirmation.action {
+        case .push:
+            runGitOperation { service in
+                let result = try service.push()
+                return "已推送 \(result.branch) → \(result.remote)\n\(result.output)"
+            }
+        case .pr:
+            let title = gitPRTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            let body = gitPRBody
+            runGitOperation { service in
+                let head = try service.currentBranch() ?? ""
+                let base = try service.defaultBaseBranch()
+                let result = try service.createPullRequest(PullRequestDraft(title: title, body: body, base: base, head: head))
+                return result.url.map { "已创建 PR: \($0)" } ?? result.output
+            }
+        }
+    }
+
+    private func runGitOperation(_ operation: @escaping @Sendable (GitWorkflowService) throws -> String) {
+        gitBusy = true
+        gitOutput = ""
+        let service = GitWorkflowService(root: state.workspace)
+        Task {
+            do {
+                let text = try await Task.detached { try operation(service) }.value
+                gitOutput = text
+            } catch {
+                gitOutput = "Git 操作失败: \(error.localizedDescription)"
+            }
+            gitBusy = false
+            loadChanges()
         }
     }
 

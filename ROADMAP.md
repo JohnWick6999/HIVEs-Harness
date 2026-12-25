@@ -30,7 +30,8 @@
 | P1-5a 本地模型接入：Ollama 自动发现、一键设为首选、视觉/上下文识别、跨提供商切换、真实 flint live smoke | ✅ | `ca026b4` |
 | N1 工作区命令沙箱 + 策略引擎：`.hive/policy.json` 白名单、Seatbelt、默认禁网、敏感读取/越界写拒绝、审批/审计、真实 `swift test` 验收 | ✅ | `ea16df5` |
 | N2 项目规则层级：`HIVE.md`/`AGENTS.md`/`CLAUDE.md`/`.hive/rules` 目录就近优先级、安全/预算、Context Bill 来源、设置页查看/开关 | ✅ | `8136db8` |
-| N3 文件级 Checkpoint / Rewind：每轮文本快照、内容寻址 blob、diff、单文件/整轮恢复、hash 冲突保护、保留/GC | ✅ | 本轮 |
+| N3 文件级 Checkpoint / Rewind：每轮文本快照、内容寻址 blob、diff、单文件/整轮恢复、hash 冲突保护、保留/GC | ✅ | `9e0327f` |
+| N4 Git/PR 工作流：只读 review、branch/stage/commit/worktree、push/PR 强制审批、mock gh 测试、Workbench Git 面板 | ✅ | 本轮 |
 | DSH 续体插件：`/handoff`、阈值操作条、自动保存、compaction 前快照 | ✅（本地 profile） | `~/Documents/HermesProject/dsh-handoff`，未提交 HIVE 仓库 |
 
 ## P0 — 可信执行与不丢数据
@@ -161,7 +162,7 @@
 | N1 ✅ | **工作区命令沙箱 + 策略引擎**：Seatbelt 优先，容器适配可选；sandbox 模式可跑项目白名单命令；网络默认关闭/allowlist；结构化 stdout/stderr/exit/timeout 进运行台账；文档 [docs/COMMAND_SANDBOX.md](docs/COMMAND_SANDBOX.md) | sandbox 下真实 `swift test` 通过；越界写/敏感读/联网/危险命令被拒；审批与 tool.ok=false 进台账；全量测试通过 | P0 |
 | N2 ✅ | **项目指令/规则层级**：`.hive/rules/*.md` + `HIVE.md` + `AGENTS.md` + `CLAUDE.md`，按目录就近覆盖；设置→规则查看/开关；文档 [docs/PROJECT_RULES.md](docs/PROJECT_RULES.md) | 嵌套规则优先级；Context Bill 显示规则来源/token/条数；规则只读、不自动执行；关闭开关生效 | P0 |
 | N3 ✅ | **文件级 Checkpoint / Rewind**：每轮工作区 manifest + 受影响文件内容寻址快照；diff 审查；运行日志「文件」页签；恢复单文件/整轮；文档 [docs/FILE_CHECKPOINTS.md](docs/FILE_CHECKPOINTS.md) | 非 Git 工作区可用；保留/GC 可配置；hash 冲突保护不覆盖后续修改；整轮预检/force；自动测试 | P0 |
-| N4 | **Git/PR 工作流**：branch/worktree/stage/commit/PR 草稿与创建（`gh`/GitHub MCP）、PR review 摘要；push/PR 显式审批 | 临时仓库 branch/commit/diff 测试；mock `gh` PR 测试；无远端可本地完成；审计事件完整 | P0 |
+| N4 ✅ | **Git/PR 工作流**：branch/worktree/stage/commit/PR 草稿与创建（`gh`/GitHub MCP）、review 摘要；push/PR 显式审批；Workbench Git 面板；文档 [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md) | 真实临时仓库 branch/commit/diff 测试；bare remote push；mock `gh` PR 测试；无远端可本地完成；AgentLoop approval 事件完整；无 force/自动 push | P0 |
 | N5 | **安全收尾**：DNS pinning、gateway token 入 Keychain、`http_get` taint/egress 约束，与 N1 网络策略复用 | 复用现有 SSRF/网关测试矩阵；新增 egress/taint/Keychain 测试 | P0 |
 
 依赖：**N1 → N2 → N3 → N4**；N5 与 N1 并行，优先网络/凭据边界。
@@ -220,10 +221,10 @@ N12 worktree 并行 Agent 团队 → 远程/团队/多模态(可选，不强制�
 
 ## 当前验收基线（第 16 轮）
 
-- HIVE:`Build complete`;`304 tests in 60 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
+- HIVE:`Build complete`;`311 tests in 61 suites passed`;`Secret scan passed`(当前树 + 历史);HIVE App running
 - N1 工作区命令沙箱:`HIVE_SANDBOX_LIVE=1 ./scripts/test.sh --filter WorkspaceCommandLiveTests` → 默认策略下临时 Swift 包 `swift test` 通过(约 7.3s,网络 denied,executed 1 test);Seatbelt 越界写/敏感读/联网拒绝与审批/台账测试通过
 - 本地模型 live smoke:`HIVE_LOCAL_LLM_LIVE=1 ./scripts/test.sh --filter LocalModelLiveTests` → flint 经 AgentLoop 回复「本地接入成功。」(约 14s, engine=tool-loop)
 - Eval CLI smoke:`1/1 passed`(真实运行 `B26FE680-...`)
 - DSH Handoff:`HANDOFF_HARNESS_OK` / `HANDOFF_CONTROL_PLANE_OK` / `HANDOFF_THRESHOLD_TELEMETRY_OK` / `HANDOFF_CLIENT_HARNESS_OK`
-- 最近提交:`590578c`(竞品差距/下一阶段策划) → `ea16df5`(N1 工作区命令沙箱) → `8136db8`(N2 项目规则) → 本轮(N3 文件 Checkpoint)
-- 下一步(M1):N4 Git/PR 工作流 → N5 安全收尾
+- 最近提交:`ea16df5`(N1) → `8136db8`(N2) → `9e0327f`(N3) → 本轮(N4 Git/PR)
+- 下一步(M1 最后一项):N5 安全收尾(DNS pinning / gateway token Keychain / http_get taint / 网络边界)

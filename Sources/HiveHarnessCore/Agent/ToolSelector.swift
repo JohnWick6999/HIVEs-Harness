@@ -21,6 +21,7 @@ public enum ToolSelector {
         let writeWords = ["写", "改", "修", "创建", "保存", "删除", "重命名", "实现", "重构", "代码", "脚本", "文件", "write", "edit", "create", "fix", "implement", "refactor", "code", "save", "delete", "rename", "patch"]
         let netWords = ["天气", "联网", "网络", "搜索", "查询", "查一下", "网页", "网址", "http", "api", "最新", "新闻", "温度", "汇率", "股票", "weather", "search", "url", "fetch", "online"]
         let cliWords = ["cli", "命令", "终端", "shell", "codex", "opencode", "claude", "hermes", "本机", "命令行", "git", "测试", "构建"]
+        let gitWords = ["git", "commit", "提交", "分支", "branch", "pr", "pull request", "推送", "push", "worktree", "合并", "merge"]
         let pluginWords = ["插件", "扩展", "技能包", "plugin", "extension"]
         let subagentWords = ["调研", "研究", "审查", "并行", "多角度", "多视角", "比较", "长任务", "后台", "子代理", "research", "review", "parallel", "subagent", "background"]
         let mcpWords = ["mcp", "服务器", "工具集"]
@@ -33,11 +34,12 @@ public enum ToolSelector {
         let hasWrite = matches(writeWords)
         let hasNet = matches(netWords)
         let hasCLI = matches(cliWords)
+        let hasGit = matches(gitWords)
         let hasPlugin = matches(pluginWords)
         let hasSubagent = matches(subagentWords)
         let hasMCP = matches(mcpWords)
         let hasDoc = matches(docWords)
-        let anySpecial = hasWrite || hasNet || hasCLI || hasPlugin || hasSubagent || hasMCP || hasDoc
+        let anySpecial = hasWrite || hasNet || hasCLI || hasGit || hasPlugin || hasSubagent || hasMCP || hasDoc
         guard anySpecial else { return specs }
 
         var names = core
@@ -53,6 +55,10 @@ public enum ToolSelector {
         if hasCLI {
             names.insert("run_local_agent")
             names.insert("shell")
+            names.insert("run_command")
+        }
+        if hasGit {
+            names.insert("git_workflow")
             names.insert("run_command")
         }
         if hasPlugin { names.insert("create_plugin") }

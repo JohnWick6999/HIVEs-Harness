@@ -565,28 +565,24 @@ public actor AgentLoop {
         #if os(macOS)
         tools.append(BuiltinTools.RunLocalAgentTool())
         tools.append(ShellTool(workspace: workspace))
-        // run_command 的 policy 审批发生在工具内部;这里包装 approvalHandler 以把审批写入运行台账。
-        let commandApproval: ApprovalHandler?
-        if let approvalHandler {
-            if let recorder {
-                commandApproval = { request in
-                    let decision = await approvalHandler(request)
-                    recorder.add(
-                        .approval,
-                        title: "run_command",
-                        detail: request.detail,
-                        ok: decision != .reject,
-                        metadata: ["decision": decision.rawValue, "subject": request.subject ?? ""]
-                    )
-                    return decision
-                }
-            } else {
-                commandApproval = approvalHandler
+        // 策略型工具(policy-gated)在工具内部请求审批;这里包装 approvalHandler 以把审批写入运行台账。
+        func auditedApproval(_ toolName: String) -> ApprovalHandler? {
+            guard let approvalHandler else { return nil }
+            guard let recorder else { return approvalHandler }
+            return { request in
+                let decision = await approvalHandler(request)
+                recorder.add(
+                    .approval,
+                    title: toolName,
+                    detail: request.detail,
+                    ok: decision != .reject,
+                    metadata: ["decision": decision.rawValue, "subject": request.subject ?? ""]
+                )
+                return decision
             }
-        } else {
-            commandApproval = nil
         }
-        tools.append(RunCommandTool(workspace: workspace, approval: commandApproval))
+        tools.append(RunCommandTool(workspace: workspace, approval: auditedApproval("run_command")))
+        tools.append(GitWorkflowTool(workspace: workspace, approval: auditedApproval("git_workflow")))
         tools.append(OfficeReadTool(workspace: workspace))
         tools.append(OfficeCreateTool(workspace: workspace))
         tools.append(OfficeExportPDFTool(workspace: workspace))

@@ -76,7 +76,7 @@ public enum WorkMode: String, Codable, Sendable, Equatable, CaseIterable {
     ]
 
     /// 由工具自身做 policy + 审批的受控执行工具(不进入 full-only 外部执行集)。
-    public static let policyGatedTools: Set<String> = ["run_command"]
+    public static let policyGatedTools: Set<String> = ["run_command", "git_workflow"]
 }
 
 /// 审批类型。

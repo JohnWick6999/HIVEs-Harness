@@ -139,7 +139,7 @@ HIVE 目前在“运行命令（默认 sandbox 禁止 shell）→ 文件级回�
 | N1 ✅ | 工作区命令沙箱 + 策略引擎（Seatbelt 优先，容器适配可选） | sandbox 模式可跑白名单测试命令；网络默认关闭、越界读写/外部路径/危险命令被拒；结构化事件进运行台账；不破坏现有 282 测试 |
 | N2 ✅ | 项目指令/规则层级（`.hive/rules`、`HIVE.md`、`AGENTS.md`、`CLAUDE.md`） | 嵌套目录最近规则优先；Context Bill 显示规则来源/ token；规则无法触发自动执行 |
 | N3 ✅ | 文件级 Checkpoint / Rewind | 写入后可从运行日志恢复单文件/整轮；非 Git 工作区可用；保留/GC 有测试；不破坏用户未提交改动 |
-| N4 | Git/PR 工作流 | 临时仓库测试 branch/commit/diff；PR 创建走显式审批与 mock `gh`；无远端时仅本地操作；审计事件完整 |
+| N4 ✅ | Git/PR 工作流 | 临时仓库测试 branch/commit/diff；PR 创建走显式审批与 mock `gh`；无远端时仅本地操作；审计事件完整 |
 | N5 | 安全收尾（并入 M1） | 保留 P0-2 未完成项：DNS pinning、gateway token 入 Keychain、http_get taint/egress 约束；N1 的网络策略复用 |
 
 依赖顺序：**N1 → N2 → N3 → N4**；N5 可与 N1 并行，先做网络/凭据边界。

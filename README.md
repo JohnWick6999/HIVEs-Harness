@@ -21,6 +21,7 @@
 | 🛡️ 工作区命令沙箱 | sandbox 模式可在 Seatbelt 内运行白名单测试/构建命令;网络默认关闭、敏感读取/越界写/危险命令拦截、审批与运行台账 | ✅ |
 | 📜 项目规则 | 自动加载 `HIVE.md`/`AGENTS.md`/`CLAUDE.md`/`.hive/rules`;目录越深越优先;Context Bill 来源/条数;设置页查看/开关 | ✅ |
 | 🧷 文件检查点 | 每轮自动快照文本文件;运行日志「文件」页签看 diff;恢复单文件/整轮;hash 冲突保护、force、保留/GC | ✅ |
+| 🌿 Git/PR 工作流 | 分支/暂存/提交/worktree/推送/PR;变更与远端操作强制审批;从不 force/自动 push | ✅ |
 | 📎 对话附件 | 上传文件到工作区、附件卡片、Agent 可读取 | ✅ |
 | 🧠 模型/推理 | 底部切换当前 API 模型、弹出面板 5 档推理粗滑块、能量轨道/彗尾 | ✅ |
 | 🪟 沉浸式界面 | 隐藏标题栏、HIVE'S 品牌、全区域可调 Liquid Glass、主题切换 | ✅ |
@@ -274,6 +275,16 @@ Provider 现在支持三种 API 协议,在「设置 → 模型 → 提供商 →
 - Anthropic 使用 `x-api-key`、顶层 `system`、`tool_use` / `tool_result` 内容块
 - DeepSeek 填 `https://api.deepseek.com` 时会自动补 `/anthropic`;自定义代理请填写完整 base URL
 - Ollama 只支持 Chat Completions,格式选择会自动忽略
+
+## 🌿 Git / PR 工作流（N4）
+
+- 只读:`status` / `diff` / `branches` / `review`(分支、状态、diff stat、提交前检查)免审批
+- 本地变更:`branch` 创建/切换、`stage`、`commit`、`worktree` 需审批
+- 远端:`push`(非强制)、`pr`(本机 `gh`,不自动 push)始终需明确审批
+- 模型可用 `git_workflow` 工具;工作台 →「变更」新增 Git 操作面板(分支/提交/推送/PR 确认)
+- 审批事件写入运行台账;从不 force push、不自动提交/推送
+- PR 需要 `gh auth login`;先推送 head 分支;缺 gh/未登录给出可操作错误
+- 详细参数、审批 subject、限制与测试:[docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md)
 
 ## 🧷 文件级 Checkpoint / Rewind（N3）
 
@@ -627,7 +638,7 @@ SCALW_APPLE/
 
 ```bash
 ./scripts/test.sh
-# 304 tests in 60 suites passed
+# 311 tests in 61 suites passed
 ```
 
 ## 🔄 与旧版的关系

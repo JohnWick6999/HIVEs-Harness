@@ -12,6 +12,7 @@ struct ToolSelectorTests {
             ToolSpec(name: "edit_file", description: "edit"),
             ToolSpec(name: "shell", description: "shell"),
             ToolSpec(name: "run_command", description: "controlled command"),
+            ToolSpec(name: "git_workflow", description: "git workflow"),
             ToolSpec(name: "web_search", description: "search"),
             ToolSpec(name: "read_pdf", description: "pdf"),
             ToolSpec(name: "office_read", description: "office"),
@@ -62,6 +63,8 @@ struct ToolSelectorTests {
         let shell = Set(ToolSelector.select(specs: specs(), query: "运行测试并构建", mode: .full).map(\.name))
         #expect(shell.contains("shell"))
         #expect(shell.contains("run_command"))
+        let git = Set(ToolSelector.select(specs: specs(), query: "提交代码并创建 PR", mode: .sandbox).map(\.name))
+        #expect(git.contains("git_workflow"))
 
         let web = Set(ToolSelector.select(specs: specs(), query: "搜索最新新闻", mode: .full).map(\.name))
         #expect(web.contains("web_search"))
